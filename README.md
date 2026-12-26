@@ -4,24 +4,23 @@ This is a Rust/GPUI UI-only implementation of the supplied Headroom reference bu
 
 ## Build and run on Windows
 
-Prerequisites: current stable Rust using the MSVC target, Cargo and rustfmt; Visual Studio C++ Build Tools and a Windows SDK. The app pins `gpui` to 0.2.2 and uses a single Cargo package. The initial dependency resolution and build require network access to Cargo registries. The Rust edition is 2024.
+Use stable Rust with the Windows MSVC target, Cargo, and rustfmt. Install Visual Studio C++ Build Tools with the Windows SDK. The app uses Rust edition 2024 and pins `gpui` to 0.2.2. `Cargo.lock` records the dependency versions for reproducible builds.
 
 From a Developer PowerShell / x64 Native Tools shell in the Headroom directory:
 
 ```powershell
-rustc --version
-cargo --version
-cargo fmt
-cargo generate-lockfile
+cargo run --locked
+```
+
+To verify the preview source and fixtures:
+
+```powershell
 cargo fmt --check
-cargo check
-cargo test
-cargo run
+cargo check --locked
+cargo test --locked
 ```
 
 For a later performance review, compare the release executable (`cargo build --release`) against the debug executable. No performance claims are made before measurement.
-
-**Current implementation status: uncompiled source.** The agent environment reported neither Rust, Cargo nor rustfmt on PATH; network DNS lookups for the Rust download host and Crates.io failed. Visual Studio 2019 Build Tools and Windows SDK directories were detected, but compiler compatibility was not validated. The environment also denied `git init -b main` while Git identity was already configured. No `Cargo.lock`, Git repository/commits, binary, or native screenshots could be produced. Build/API errors and visual differences may remain. After prerequisites are available, run the build and every acceptance check before calling this phase done.
 
 ## Preview routes
 
@@ -62,7 +61,7 @@ After compiling, visually compare the default and Dot Matrices against `referenc
 - [ ] Check icon-only accessibility behavior with Windows accessibility tools.
 - [ ] `cargo fmt --check`, `cargo check`, `cargo test` and manual native smoke test.
 
-The optional skin preference file import/export is not ported. Simulated hover-close currently uses a grace period and immediate removal; click/Escape dismissal uses exit animation. The chart reveal is a restrained fade rather than the reference's staggered bar-height animation. Native accessibility exposure, actual visual parity, OS reduced-motion discovery and profiling are pending build and review.
+The optional skin preference file import/export is not ported. Simulated hover-close currently uses a grace period and immediate removal; click/Escape dismissal uses exit animation. The chart reveal is a restrained fade rather than the reference's staggered bar-height animation. Native accessibility exposure, actual visual parity, OS reduced-motion discovery and profiling are pending review.
 
 ## Local Git checkpoint
 
