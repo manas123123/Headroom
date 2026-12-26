@@ -301,37 +301,45 @@ fn sparkline(remaining: u8) -> Div {
             canvas(
                 |_, _, _| (),
                 move |b, _, w, _| {
-                    let mut path = PathBuilder::stroke(px(1.35));
-                    for (i, offset) in LINE_OFFSETS.iter().enumerate() {
-                        let v = remaining.saturating_add(*offset).min(100) as f32;
-                        segment(
-                            &mut path,
-                            b,
+                    // The reference fills the area two percentage points above and below the trace.
+                    let points = LINE_OFFSETS.iter().enumerate().map(|(i, offset)| {
+                        let reading = f32::from(remaining.saturating_add(*offset).min(100));
+                        (
                             i as f32 / (LINE_OFFSETS.len() - 1) as f32,
-                            0.05 + (100. - v) * 0.009,
-                            i == 0,
-                        );
+                            0.05 + (100. - reading) * 0.009,
+                        )
+                    });
+                    let mut path = PathBuilder::fill();
+                    for (index, (x, y)) in points.clone().enumerate() {
+                        segment(&mut path, b, x, y - 0.02, index == 0);
                     }
-                    stroke(w, path, TEXT);
+                    for (x, y) in points.rev() {
+                        segment(&mut path, b, x, y + 0.02, false);
+                    }
+                    path.close();
+                    if let Ok(path) = path.build() {
+                        w.paint_path(path, rgb(TEXT));
+                    }
                 },
             )
             .size_full(),
         )
 }
 fn columns(remaining: u8) -> Div {
-    let height = scaled(24.);
     let mut group = row()
         .items_end()
         .w_full()
-        .h(height)
+        .h(scaled(24.))
         .gap(scaled(2.))
         .border_b_1()
         .border_color(rgb(TRACK));
     for (i, off) in COLUMN_OFFSETS.into_iter().enumerate() {
+        let fraction = f32::from(remaining.saturating_add(off).min(100)) / 100.;
         group = group.child(
             div()
                 .flex_1()
-                .h(height * (remaining.saturating_add(off).min(100) as f32 / 100.))
+                .h(relative(fraction))
+                .min_h(scaled(1.))
                 .rounded_t(scaled(2.))
                 .bg(rgb(if i == 7 { TEXT } else { 0x777777 })),
         );
