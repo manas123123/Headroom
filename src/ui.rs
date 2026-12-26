@@ -571,16 +571,6 @@ impl Preview {
             value.child("— unavailable")
         }
     }
-    fn value(&self, q: Quota, size: f32) -> Div {
-        div()
-            .text_size(scaled(size))
-            .font_weight(FontWeight::SEMIBOLD)
-            .child(
-                q.remaining
-                    .map(|v| format!("{v}% left"))
-                    .unwrap_or_else(|| "— unavailable".into()),
-            )
-    }
     fn quota_row(
         &self,
         skin: Skin,
@@ -596,7 +586,6 @@ impl Preview {
             self.small_text(format!("Resets in {r}"))
                 .font(quota_font(FontWeight::NORMAL))
         });
-        let value = self.value(q, 12.);
         let bar = || meters::track(q.remaining, scaled(3.));
         let remaining = q.remaining.unwrap_or(0);
         let body = match skin {
@@ -621,22 +610,33 @@ impl Preview {
                 .child(
                     row()
                         .gap(scaled(8.))
-                        .child(label.w(scaled(64.)))
+                        .child(label.line_height(relative(1.35)).w(scaled(48.)).flex_none())
                         .child(bar().flex_1())
-                        .child(value),
+                        .child(
+                            row()
+                                .min_w(scaled(55.))
+                                .flex_none()
+                                .justify_end()
+                                .child(self.quota_value(q, 12., 10.).line_height(relative(1.35))),
+                        ),
                 )
-                .children(reset.map(|r| row().justify_end().child(r))),
+                .children(reset.map(|r| row().justify_end().child(r.line_height(relative(1.35))))),
             Skin::QuotaColumns => col()
                 .gap(scaled(3.))
-                .child(label)
-                .child(self.value(q, 18.))
+                .child(label.line_height(relative(1.35)))
+                .child(self.quota_value(q, 18., 15.).line_height(relative(1.35)))
                 .child(bar())
-                .children(reset),
+                .children(reset.map(|r| r.line_height(relative(1.35)))),
             Skin::ProviderColumns => col()
                 .gap(scaled(3.))
-                .child(row().justify_between().child(label).child(value))
+                .child(
+                    row()
+                        .gap(scaled(8.))
+                        .child(label.flex_1().min_w_0().line_height(relative(1.35)))
+                        .child(self.quota_value(q, 12., 10.).line_height(relative(1.35))),
+                )
                 .child(bar())
-                .children(reset),
+                .children(reset.map(|r| r.line_height(relative(1.35)))),
             Skin::Dots => col()
                 .gap(scaled(3.))
                 .child(label)
@@ -728,7 +728,12 @@ impl Preview {
             .rounded(scaled(14.))
             .bg(rgb(SURFACE))
             .hover(|s| s.border_color(rgb(0x515151)));
-        let head = title(p.name, 11.7).line_height(relative(1.45));
+        let line_height = relative(if matches!(skin, Skin::Inline | Skin::Dots) {
+            1.45
+        } else {
+            1.35
+        });
+        let head = title(p.name, 11.7).line_height(line_height);
         card = card.child(if available {
             div()
                 .id(SharedString::from(format!("{prefix}-provider-{id}")))
@@ -784,11 +789,12 @@ impl Preview {
         if available {
             let inner = width - f32::from(scaled(2. * (9. + 1.)));
             if skin == Skin::QuotaColumns {
-                let half = (inner - 10.) / 2.;
+                let gap = scaled(12.);
+                let half = (inner - f32::from(gap)) / 2.;
                 card = card.child(
                     row()
                         .items_start()
-                        .gap(px(10.))
+                        .gap(gap)
                         .child(div().w(px(half)).child(self.quota_row(
                             skin,
                             id,
@@ -815,17 +821,19 @@ impl Preview {
                 );
             }
             if let Some(credits) = self.s.credits(id) {
-                let credits_row = row().flex_wrap().child(self.small_text("Resets available"));
-                let credits_row = if skin == Skin::Dots {
-                    credits_row.gap(scaled(6.))
+                let credits_row = row()
+                    .flex_wrap()
+                    .child(self.small_text("Resets available").line_height(line_height));
+                let credits_row = if matches!(skin, Skin::Inline | Skin::CompactRows) {
+                    credits_row.justify_between().gap(scaled(8.))
                 } else {
-                    credits_row.justify_between().gap(scaled(4.))
+                    credits_row.gap_x(scaled(6.)).gap_y(scaled(3.))
                 };
                 card = card.child(
                     credits_row.child(
                         title(format!("{credits} left"), 9.9)
                             .font(quota_font(FontWeight::SEMIBOLD))
-                            .line_height(relative(1.45)),
+                            .line_height(line_height),
                     ),
                 );
             }
@@ -892,13 +900,7 @@ impl Preview {
         } else {
             let half = (p_width - f32::from(scaled(7.))) / 2.;
             for (r, pair) in ids.chunks(2).enumerate() {
-                let mut line =
-                    if matches!(skin, Skin::Dots | Skin::Numerals | Skin::NumeralsCompact) {
-                        div().flex()
-                    } else {
-                        row().items_start()
-                    }
-                    .gap(scaled(7.));
+                let mut line = div().flex().gap(scaled(7.));
                 for (i, &id) in pair.iter().enumerate() {
                     let c = self.provider_card(skin, id, half, prefix, cx);
                     line = line.child(self.card_motion(c, id, r * 2 + i, interactive));
