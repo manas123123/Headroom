@@ -638,10 +638,14 @@ impl Preview {
                 .child(bar())
                 .children(reset),
             Skin::Dots => col()
-                .gap(scaled(4.))
+                .gap(scaled(3.))
                 .child(label)
-                .child(self.value(q, 16.))
-                .children(q.remaining.map(|v| meters::dots(v)))
+                .child(
+                    col()
+                        .gap(scaled(5.))
+                        .child(self.quota_value(q, 16., 16.))
+                        .children(q.remaining.map(|v| meters::dots(v, px(width)))),
+                )
                 .children(reset),
             Skin::Numerals | Skin::NumeralsCompact => col()
                 .gap(scaled(3.))
@@ -801,17 +805,18 @@ impl Preview {
                 );
             }
             if let Some(credits) = self.s.credits(id) {
+                let credits_row = row().flex_wrap().child(self.small_text("Resets available"));
+                let credits_row = if skin == Skin::Dots {
+                    credits_row.gap(scaled(6.))
+                } else {
+                    credits_row.justify_between().gap(scaled(4.))
+                };
                 card = card.child(
-                    row()
-                        .justify_between()
-                        .flex_wrap()
-                        .gap(scaled(4.))
-                        .child(self.small_text("Resets available"))
-                        .child(
-                            title(format!("{credits} left"), 9.9)
-                                .font(quota_font(FontWeight::SEMIBOLD))
-                                .line_height(relative(1.45)),
-                        ),
+                    credits_row.child(
+                        title(format!("{credits} left"), 9.9)
+                            .font(quota_font(FontWeight::SEMIBOLD))
+                            .line_height(relative(1.45)),
+                    ),
                 );
             }
         }
@@ -878,7 +883,12 @@ impl Preview {
         } else {
             let half = (p_width - f32::from(scaled(7.))) / 2.;
             for (r, pair) in ids.chunks(2).enumerate() {
-                let mut line = row().items_start().gap(scaled(7.));
+                let mut line = if skin == Skin::Dots {
+                    div().flex()
+                } else {
+                    row().items_start()
+                }
+                .gap(scaled(7.));
                 for (i, &id) in pair.iter().enumerate() {
                     let c = self.provider_card(skin, id, half, prefix, cx);
                     line = line.child(self.card_motion(c, id, r * 2 + i, interactive));

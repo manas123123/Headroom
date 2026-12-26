@@ -4,8 +4,8 @@ use crate::{
     theme::*,
 };
 use gpui::{
-    AnyElement, Bounds, Div, FontWeight, PathBuilder, Pixels, Window, canvas, div, point,
-    prelude::*, px, relative, rgb,
+    AnyElement, Bounds, Div, FontWeight, PathBuilder, Pixels, Window, canvas, div,
+    linear_color_stop, linear_gradient, point, prelude::*, px, relative, rgb,
 };
 
 fn segment(path: &mut PathBuilder, b: Bounds<Pixels>, x: f32, y: f32, first: bool) {
@@ -153,24 +153,27 @@ pub fn readout(s: &State, style: Readout, bg: u32) -> Div {
     output
 }
 
-pub fn dots(remaining: u8) -> Div {
-    let mut all = col().gap(scaled(3.));
-    for row_index in 0..2 {
-        let mut line = row().gap(scaled(3.));
-        for c in 0..10 {
-            let f = model::dot_fraction(remaining, row_index * 10 + c);
-            line = line.child(
-                div()
-                    .size(scaled(8.3))
-                    .rounded_full()
-                    .bg(rgb(TRACK))
-                    .overflow_hidden()
-                    .child(div().w(scaled(8.3 * f)).h_full().bg(rgb(TEXT))),
-            );
-        }
-        all = all.child(line);
-    }
-    all
+pub fn dots(remaining: u8, width: Pixels) -> Div {
+    const COLUMNS: usize = 10;
+    let gap = scaled(3.);
+    let width = width.min(scaled(110.));
+    let diameter = (width - gap * (COLUMNS - 1)) / COLUMNS as f32;
+    col().w(width).gap(gap).children((0..2).map(|row_index| {
+        row().gap(gap).children((0..COLUMNS).map(|column| {
+            let fraction = model::dot_fraction(remaining, row_index * COLUMNS + column);
+            let fill = match fraction {
+                0. => rgb(TRACK).into(),
+                1. => rgb(TEXT).into(),
+                // Separate the stops slightly because GPUI divides by the distance between them.
+                _ => linear_gradient(
+                    90.,
+                    linear_color_stop(rgb(TEXT), fraction - 0.001),
+                    linear_color_stop(rgb(TRACK), fraction + 0.001),
+                ),
+            };
+            div().size(diameter).flex_none().rounded_full().bg(fill)
+        }))
+    }))
 }
 pub fn square_grid(remaining: u8) -> Div {
     let mut all = col().gap(scaled(1.));
@@ -347,7 +350,7 @@ pub fn columns(remaining: u8, width: f32) -> Div {
 }
 pub fn graphic(skin: Skin, remaining: u8, width: f32) -> AnyElement {
     match skin {
-        Skin::Dots => dots(remaining).into_any_element(),
+        Skin::Dots => dots(remaining, px(width)).into_any_element(),
         Skin::Numerals | Skin::NumeralsCompact => numeral(remaining).into_any_element(),
         Skin::Hatched => hatched(remaining, width),
         Skin::Balance => balance(remaining, width).into_any_element(),
