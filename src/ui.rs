@@ -1,7 +1,8 @@
 use crate::{meters, model::*, theme::*};
 use gpui::{
     Animation, AnimationExt, AnyElement, Context, Div, FocusHandle, FontWeight, MouseButton,
-    Render, SharedString, Stateful, Window, div, prelude::*, px, relative, rgb,
+    Render, SharedString, Stateful, Window, div, ease_out_quint, prelude::*, px, quadratic,
+    relative, rgb,
 };
 use std::time::Duration;
 
@@ -914,6 +915,7 @@ impl Preview {
         }
         let total = 150 + 20 * index as u64;
         let wait = (20 * index as u64) as f32 / total as f32;
+        let ease_out = ease_out_quint();
         card.with_animation(
             SharedString::from(format!(
                 "card-{id}-{}-{}",
@@ -921,8 +923,10 @@ impl Preview {
             )),
             Animation::new(Duration::from_millis(total)),
             move |el, t| {
-                let t = ((t - wait) / (1. - wait)).clamp(0., 1.);
-                el.opacity(0.5 + 0.5 * t)
+                let progress = ease_out(((t - wait) / (1. - wait)).clamp(0., 1.));
+                el.relative()
+                    .top(scaled(3. * (1. - progress)))
+                    .opacity(0.5 + 0.5 * progress)
             },
         )
         .into_any_element()
@@ -1212,23 +1216,21 @@ impl Preview {
                 desktop = desktop.child(layer);
             } else {
                 let id = SharedString::from(format!("popup-motion-{}", self.animation_id));
-                desktop = desktop.child(
-                    layer.with_animation(
-                        id,
-                        Animation::new(Duration::from_millis(if closing { 110 } else { 165 }))
-                            .with_easing(|t| 1. - (1. - t).powi(3)),
-                        move |layer, t| {
-                            let visibility = if closing { 1. - t } else { t };
-                            let margin = (1. - visibility) * 6.;
-                            let v = layer.opacity(visibility);
-                            if corner.top() {
-                                v.mt(px(-margin))
-                            } else {
-                                v.mb(px(-margin))
-                            }
-                        },
-                    ),
-                );
+                let animation = if closing {
+                    Animation::new(Duration::from_millis(110)).with_easing(quadratic)
+                } else {
+                    Animation::new(Duration::from_millis(165)).with_easing(ease_out_quint())
+                };
+                desktop = desktop.child(layer.with_animation(id, animation, move |layer, t| {
+                    let visibility = if closing { 1. - t } else { t };
+                    let margin = (1. - visibility) * 6.;
+                    let v = layer.opacity(visibility);
+                    if corner.top() {
+                        v.mt(px(-margin))
+                    } else {
+                        v.mb(px(-margin))
+                    }
+                }));
             }
         }
         if let Some(Menu::Trigger(source)) = self.s.menu {
