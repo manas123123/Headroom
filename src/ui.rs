@@ -1,8 +1,8 @@
 use crate::{meters, model::*, theme::*};
 use gpui::{
-    Animation, AnimationExt, AnyElement, Context, Div, FocusHandle, FontWeight, MouseButton,
-    Render, SharedString, Stateful, Window, div, ease_out_quint, prelude::*, px, quadratic,
-    relative, rgb,
+    Animation, AnimationExt, AnyElement, BoxShadow, Context, Div, FocusHandle, FontWeight,
+    MouseButton, Render, SharedString, Stateful, Window, div, ease_out_quint, point, prelude::*,
+    px, quadratic, relative, rgb, rgba,
 };
 use std::time::Duration;
 
@@ -863,7 +863,6 @@ impl Preview {
             .p(scaled(8.))
             .rounded(scaled(18.))
             .bg(rgb(SURFACE))
-            .shadow_lg()
             .child(head);
         let mut providers = col().gap(scaled(7.));
         if ids.is_empty() {
@@ -1193,22 +1192,30 @@ impl Preview {
             let corner = self.s.anchor(p.source);
             let panel = self.panel(self.s.skin, "popup", !closing, cx);
             let layer = self.anchor(
-                div().flex().flex_col().child(
-                    div()
-                        .id("popup-surface")
-                        .max_h(px(500.))
-                        .overflow_y_scroll()
-                        .occlude()
-                        .on_hover(cx.listener(|this, entered, _, cx| {
-                            this.inside_popup = *entered;
-                            if *entered {
-                                this.close_ticket += 1;
-                            } else {
-                                this.schedule_hover_close(cx);
-                            }
-                        }))
-                        .child(panel),
-                ),
+                col()
+                    .rounded(scaled(18.))
+                    .shadow(vec![BoxShadow {
+                        color: rgba(0x00000099).into(),
+                        offset: point(px(0.), scaled(12.)),
+                        blur_radius: scaled(32.),
+                        spread_radius: px(0.),
+                    }])
+                    .child(
+                        div()
+                            .id("popup-surface")
+                            .max_h(px(500.))
+                            .overflow_y_scroll()
+                            .occlude()
+                            .on_hover(cx.listener(|this, entered, _, cx| {
+                                this.inside_popup = *entered;
+                                if *entered {
+                                    this.close_ticket += 1;
+                                } else {
+                                    this.schedule_hover_close(cx);
+                                }
+                            }))
+                            .child(panel),
+                    ),
                 p.source,
                 0.,
             );
