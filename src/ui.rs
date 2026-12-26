@@ -654,7 +654,7 @@ impl Preview {
                     row()
                         .items_end()
                         .gap(scaled(3.6))
-                        .child(meters::numeral(remaining))
+                        .child(meters::Numeral(remaining))
                         .child(
                             self.small_text("left")
                                 .text_size(scaled(10.))

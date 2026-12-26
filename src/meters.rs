@@ -4,8 +4,9 @@ use crate::{
     theme::*,
 };
 use gpui::{
-    AnyElement, Bounds, Div, FontWeight, PathBuilder, Pixels, Window, canvas, div,
-    linear_color_stop, linear_gradient, pattern_slash, point, prelude::*, px, relative, rgb,
+    AnyElement, App, Bounds, Div, FontWeight, PathBuilder, Pixels, SharedString, TextRun, Window,
+    canvas, div, linear_color_stop, linear_gradient, pattern_slash, point, prelude::*, px,
+    relative, rgb,
 };
 
 fn segment(path: &mut PathBuilder, b: Bounds<Pixels>, x: f32, y: f32, first: bool) {
@@ -254,42 +255,72 @@ fn balance(remaining: u8) -> Div {
         );
     div().w_full().px(scaled(2.)).child(rail)
 }
-pub fn numeral(remaining: u8) -> Div {
-    let height = scaled(29.);
-    let text = format!("{remaining}%");
-    let glyph = |color| {
-        row()
-            .text_size(scaled(29.))
-            .line_height(relative(1.))
-            .font(quota_font(FontWeight(650.)))
-            .text_color(rgb(color))
-            .whitespace_nowrap()
-            .children(text.chars().enumerate().map(|(index, character)| {
+#[derive(IntoElement)]
+pub struct Numeral(pub u8);
+
+impl RenderOnce for Numeral {
+    fn render(self, window: &mut Window, _: &mut App) -> impl IntoElement {
+        let remaining = self.0;
+        let height = scaled(29.);
+        let tracking = height * -0.06;
+        let font = quota_font(FontWeight(650.));
+        let run = TextRun {
+            len: 1,
+            font: font.clone(),
+            color: rgb(TEXT).into(),
+            background_color: None,
+            underline: None,
+            strikethrough: None,
+        };
+        let glyphs: Vec<_> = format!("{remaining}%")
+            .chars()
+            .map(|character| {
+                let text = SharedString::from(character.to_string());
+                let width = window
+                    .text_system()
+                    .shape_line(text.clone(), height, std::slice::from_ref(&run), None)
+                    .width;
+                (text, width)
+            })
+            .collect();
+        let width = glyphs
+            .iter()
+            .fold(tracking * (glyphs.len() - 1), |total, (_, width)| {
+                total + *width
+            });
+        let glyph_layer = |color| {
+            row()
+                .w(width)
+                .text_size(height)
+                .line_height(relative(1.))
+                .font(font.clone())
+                .text_color(rgb(color))
+                .whitespace_nowrap()
+                .children(glyphs.iter().enumerate().map(|(index, (text, width))| {
+                    div()
+                        .w(*width)
+                        .flex_none()
+                        .ml(if index > 0 { tracking } else { px(0.) })
+                        .child(text.clone())
+                }))
+        };
+        div()
+            .relative()
+            .flex_none()
+            .w(width)
+            .h(height)
+            .child(glyph_layer(if remaining == 100 { TEXT } else { 0x777777 }))
+            .children((0 < remaining && remaining < 100).then(|| {
                 div()
-                    .flex_none()
-                    .ml(if index > 0 {
-                        scaled(-29. * 0.06)
-                    } else {
-                        px(0.)
-                    })
-                    .child(character.to_string())
+                    .absolute()
+                    .bottom_0()
+                    .left_0()
+                    .w_full()
+                    .h(height * (f32::from(remaining) / 100.))
+                    .overflow_hidden()
+                    .child(glyph_layer(TEXT).absolute().bottom_0().left_0())
             }))
-    };
-    div()
-        .relative()
-        .flex_none()
-        .h(height)
-        .child(glyph(if remaining == 100 { TEXT } else { 0x777777 }))
-        .children((0 < remaining && remaining < 100).then(|| {
-            div()
-                .absolute()
-                .bottom_0()
-                .left_0()
-                .w_full()
-                .h(height * (f32::from(remaining) / 100.))
-                .overflow_hidden()
-                .child(glyph(TEXT).absolute().bottom_0().left_0())
-        }))
+    }
 }
 fn sparkline(remaining: u8) -> Div {
     col()
@@ -349,7 +380,7 @@ fn columns(remaining: u8) -> Div {
 pub fn graphic(skin: Skin, remaining: u8, width: Option<Pixels>) -> Div {
     let graphic = match skin {
         Skin::Dots => return dots(remaining, width.unwrap_or(scaled(110.))),
-        Skin::Numerals | Skin::NumeralsCompact => return numeral(remaining),
+        Skin::Numerals | Skin::NumeralsCompact => return div().child(Numeral(remaining)),
         Skin::Grid => return square_grid(remaining, width.unwrap_or(scaled(100.))),
         Skin::Hatched => hatched(remaining),
         Skin::Balance => balance(remaining),
