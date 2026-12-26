@@ -11,6 +11,30 @@ pub const TASKBAR: u32 = 0x172230;
 pub const HOVER: u32 = 0x222222;
 pub const SCALE: f32 = 0.9;
 
+#[cfg(windows)]
+pub fn system_prefers_reduced_motion() -> bool {
+    use windows_sys::Win32::UI::WindowsAndMessaging::{
+        SPI_GETCLIENTAREAANIMATION, SystemParametersInfoW,
+    };
+
+    let mut animations_enabled = 0i32;
+    // The query takes a writable pointer to a Win32 BOOL and does not update system settings.
+    let success = unsafe {
+        SystemParametersInfoW(
+            SPI_GETCLIENTAREAANIMATION,
+            0,
+            (&mut animations_enabled as *mut i32).cast(),
+            0,
+        )
+    };
+    success != 0 && animations_enabled == 0
+}
+
+#[cfg(not(windows))]
+pub fn system_prefers_reduced_motion() -> bool {
+    false
+}
+
 pub fn scaled(v: f32) -> gpui::Pixels {
     px(v * SCALE)
 }

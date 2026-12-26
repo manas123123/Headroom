@@ -71,7 +71,10 @@ pub struct Preview {
 impl Preview {
     pub fn new(cx: &mut Context<Self>) -> Self {
         Self {
-            s: State::default(),
+            s: State {
+                reduced_motion: system_prefers_reduced_motion(),
+                ..State::default()
+            },
             root_focus: cx.focus_handle(),
             taskbar_focus: cx.focus_handle(),
             tray_focus: cx.focus_handle(),
@@ -1220,6 +1223,7 @@ impl Preview {
             let panel = self.panel(self.s.skin, "popup", !closing, cx);
             let layer = self.anchor(
                 col()
+                    .max_h(relative(0.8))
                     .rounded(scaled(18.))
                     .shadow(vec![BoxShadow {
                         color: rgba(0x00000099).into(),
@@ -1230,7 +1234,7 @@ impl Preview {
                     .child(
                         div()
                             .id("popup-surface")
-                            .max_h(px(500.))
+                            .min_h_0()
                             .overflow_y_scroll()
                             .occlude()
                             .on_hover(cx.listener(|this, entered, _, cx| {

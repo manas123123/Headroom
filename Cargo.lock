@@ -1937,6 +1937,7 @@ name = "headroom"
 version = "0.1.0"
 dependencies = [
  "gpui",
+ "windows-sys 0.61.2",
 ]
 
 [[package]]
