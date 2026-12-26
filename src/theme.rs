@@ -1,4 +1,5 @@
-use gpui::{Div, FontWeight, div, prelude::*, px, rgb};
+use gpui::{Div, EdgesRefinement, Font, FontFeatures, FontWeight, div, font, prelude::*, px, rgb};
+use std::sync::{Arc, OnceLock};
 
 pub const CANVAS: u32 = 0x000000;
 pub const SURFACE: u32 = 0x090909;
@@ -12,6 +13,25 @@ pub const SCALE: f32 = 0.9;
 
 pub fn scaled(v: f32) -> gpui::Pixels {
     px(v * SCALE)
+}
+pub fn popup_outline(mut element: Div) -> Div {
+    let width = Some(scaled(1.).into());
+    element.style().border_widths = EdgesRefinement {
+        top: width,
+        right: width,
+        bottom: width,
+        left: width,
+    };
+    element.border_color(rgb(EDGE))
+}
+pub fn quota_font(weight: FontWeight) -> Font {
+    static TABULAR: OnceLock<FontFeatures> = OnceLock::new();
+    let mut font = font("Segoe UI");
+    font.weight = weight;
+    font.features = TABULAR
+        .get_or_init(|| FontFeatures(Arc::new(vec![("tnum".into(), 1)])))
+        .clone();
+    font
 }
 pub fn col() -> Div {
     div().flex().flex_col()

@@ -1,7 +1,7 @@
 use crate::{meters, model::*, theme::*};
 use gpui::{
     Animation, AnimationExt, AnyElement, Context, Div, FocusHandle, FontWeight, MouseButton,
-    Render, SharedString, Stateful, Window, div, prelude::*, px, rgb,
+    Render, SharedString, Stateful, Window, div, prelude::*, px, relative, rgb,
 };
 use std::time::Duration;
 
@@ -546,8 +546,29 @@ impl Preview {
     fn small_text(&self, t: impl Into<gpui::SharedString>) -> Div {
         div()
             .text_size(scaled(11.))
+            .line_height(relative(1.45))
             .text_color(rgb(MUTED))
             .child(t.into())
+    }
+    fn quota_value(&self, quota: Quota, size: f32, unit_size: f32) -> Div {
+        let value = row()
+            .items_baseline()
+            .gap(scaled(3.))
+            .flex_none()
+            .whitespace_nowrap()
+            .text_size(scaled(size))
+            .line_height(relative(1.45))
+            .font(quota_font(FontWeight::SEMIBOLD));
+        if let Some(remaining) = quota.remaining {
+            value.child(div().child(format!("{remaining}%"))).child(
+                div()
+                    .text_size(scaled(unit_size))
+                    .text_color(rgb(MUTED))
+                    .child("left"),
+            )
+        } else {
+            value.child("— unavailable")
+        }
     }
     fn value(&self, q: Quota, size: f32) -> Div {
         div()
@@ -570,9 +591,12 @@ impl Preview {
     ) -> AnyElement {
         let q = self.s.quota(id, w);
         let label = self.small_text(w.label());
-        let reset = q.reset.map(|r| self.small_text(format!("Resets in {r}")));
+        let reset = q.reset.map(|r| {
+            self.small_text(format!("Resets in {r}"))
+                .font(quota_font(FontWeight::NORMAL))
+        });
         let value = self.value(q, 12.);
-        let bar = || meters::track(q.remaining, width, scaled(3.));
+        let bar = || meters::track(q.remaining, scaled(3.));
         let remaining = q.remaining.unwrap_or(0);
         let visual_width = (width - 77.).max(54.);
         let body = match skin {
@@ -580,11 +604,16 @@ impl Preview {
                 .gap(scaled(3.))
                 .child(
                     row()
-                        .justify_between()
-                        .gap(scaled(6.))
-                        .child(label.flex_1())
-                        .child(value)
-                        .children(reset),
+                        .gap(scaled(8.))
+                        .child(label.flex_1().min_w_0())
+                        .child(self.quota_value(q, 12., 10.))
+                        .children(reset.map(|reset| {
+                            reset
+                                .min_w(scaled(77.))
+                                .flex_none()
+                                .text_right()
+                                .whitespace_nowrap()
+                        })),
                 )
                 .child(bar()),
             Skin::CompactRows => col()
@@ -593,10 +622,7 @@ impl Preview {
                     row()
                         .gap(scaled(8.))
                         .child(label.w(scaled(64.)))
-                        .child(
-                            meters::track(q.remaining, (width - 125.).max(30.), scaled(3.))
-                                .flex_1(),
-                        )
+                        .child(bar().flex_1())
                         .child(value),
                 )
                 .children(reset.map(|r| row().justify_end().child(r))),
@@ -681,16 +707,14 @@ impl Preview {
         let p = PROVIDERS[id];
         let connection = self.s.connection(id);
         let available = connection.can_read();
-        let mut card = col()
+        let mut card = popup_outline(col())
             .gap(scaled(9.))
             .w(px(width))
             .p(scaled(9.))
             .rounded(scaled(14.))
-            .border_1()
-            .border_color(rgb(EDGE))
             .bg(rgb(SURFACE))
             .hover(|s| s.border_color(rgb(0x515151)));
-        let head = title(p.name, 11.7);
+        let head = title(p.name, 11.7).line_height(relative(1.45));
         card = card.child(if available {
             div()
                 .id(SharedString::from(format!("{prefix}-provider-{id}")))
@@ -744,7 +768,7 @@ impl Preview {
             card = card.child(status);
         }
         if available {
-            let inner = (width - 18.).max(60.);
+            let inner = width - f32::from(scaled(2. * (9. + 1.)));
             if skin == Skin::QuotaColumns {
                 let half = (inner - 10.) / 2.;
                 card = card.child(
@@ -783,7 +807,11 @@ impl Preview {
                         .flex_wrap()
                         .gap(scaled(4.))
                         .child(self.small_text("Resets available"))
-                        .child(title(format!("{credits} left"), 9.9)),
+                        .child(
+                            title(format!("{credits} left"), 9.9)
+                                .font(quota_font(FontWeight::SEMIBOLD))
+                                .line_height(relative(1.45)),
+                        ),
                 );
             }
         }
@@ -792,13 +820,18 @@ impl Preview {
     fn panel(&self, skin: Skin, prefix: &str, interactive: bool, cx: &mut Context<Self>) -> Div {
         let width = skin.width();
         let ids = self.s.providers();
-        let p_width = width - 16.;
-        let mut head = row().justify_between().child(
-            row()
-                .gap(scaled(8.))
-                .child(mark(18.))
-                .child(title("Headroom", 11.7)),
-        );
+        let p_width = width - f32::from(scaled(2. * (8. + 1.)));
+        let mut head = row()
+            .justify_between()
+            .min_h(scaled(33.))
+            .px(scaled(3.))
+            .pb(scaled(7.))
+            .child(
+                row()
+                    .gap(scaled(8.))
+                    .child(mark(18.))
+                    .child(title("Headroom", 11.7).line_height(relative(1.45))),
+            );
         if interactive {
             head = head.child(
                 self.button(
@@ -811,53 +844,49 @@ impl Preview {
                     cx,
                 )
                 .track_focus(&self.overflow_focus)
-                .h(px(23.))
-                .w(px(26.))
+                .size(scaled(26.))
                 .p_0()
                 .border_color(rgb(SURFACE))
                 .bg(rgb(SURFACE))
                 .tooltip(|_, cx| cx.new(|_| Tip("More actions".into())).into()),
             );
         }
-        let mut panel = col()
+        let mut panel = popup_outline(col())
             .relative()
             .w(px(width))
-            .gap(scaled(7.))
             .p(scaled(8.))
             .rounded(scaled(18.))
             .bg(rgb(SURFACE))
-            .border_1()
-            .border_color(rgb(EDGE))
             .shadow_lg()
             .child(head);
+        let mut providers = col().gap(scaled(7.));
         if ids.is_empty() {
-            panel = panel.child(
-                card()
-                    .child(muted("No providers enabled."))
-                    .child(self.button(
-                        format!("{prefix}-choose"),
-                        "Choose providers",
-                        false,
-                        Command::Page(Page::Settings),
-                        cx,
-                    )),
-            );
+            providers = providers.child(card().child(muted("No providers enabled.")).child(
+                self.button(
+                    format!("{prefix}-choose"),
+                    "Choose providers",
+                    false,
+                    Command::Page(Page::Settings),
+                    cx,
+                ),
+            ));
         } else if skin.stacked() || ids.len() == 1 {
             for (i, id) in ids.into_iter().enumerate() {
                 let c = self.provider_card(skin, id, p_width, prefix, cx);
-                panel = panel.child(self.card_motion(c, id, i, interactive));
+                providers = providers.child(self.card_motion(c, id, i, interactive));
             }
         } else {
-            let half = (p_width - 6.3) / 2.;
+            let half = (p_width - f32::from(scaled(7.))) / 2.;
             for (r, pair) in ids.chunks(2).enumerate() {
                 let mut line = row().items_start().gap(scaled(7.));
                 for (i, &id) in pair.iter().enumerate() {
                     let c = self.provider_card(skin, id, half, prefix, cx);
                     line = line.child(self.card_motion(c, id, r * 2 + i, interactive));
                 }
-                panel = panel.child(line);
+                providers = providers.child(line);
             }
         }
+        panel = panel.child(providers);
         if interactive && self.s.menu == Some(Menu::Overflow) {
             panel = panel.child(
                 self.menu(true, cx)
@@ -1451,7 +1480,7 @@ impl Preview {
                         col()
                             .gap(px(3.))
                             .child(title("68% left", 12.))
-                            .child(meters::track(Some(68), 62., px(3.)))
+                            .child(meters::track(Some(68), px(3.)).w(px(62.)))
                             .into_any_element()
                     } else {
                         meters::graphic(s, 68, 62.)
