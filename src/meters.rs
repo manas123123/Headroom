@@ -5,7 +5,7 @@ use crate::{
 };
 use gpui::{
     AnyElement, Bounds, Div, FontWeight, PathBuilder, Pixels, Window, canvas, div,
-    linear_color_stop, linear_gradient, point, prelude::*, px, relative, rgb,
+    linear_color_stop, linear_gradient, pattern_slash, point, prelude::*, px, relative, rgb,
 };
 
 fn segment(path: &mut PathBuilder, b: Bounds<Pixels>, x: f32, y: f32, first: bool) {
@@ -175,12 +175,15 @@ pub fn dots(remaining: u8, width: Pixels) -> Div {
         }))
     }))
 }
-pub fn square_grid(remaining: u8) -> Div {
-    let mut all = col().gap(scaled(1.));
+fn square_grid(remaining: u8, width: Pixels) -> Div {
+    let gap = scaled(1.);
+    let width = width.min(scaled(100.));
+    let square = (width - gap * 24) / 25.;
+    let mut all = col().w(width).gap(gap);
     for r in 0..4 {
-        let mut line = row().gap(scaled(1.));
+        let mut line = row().gap(gap);
         for c in 0..25 {
-            line = line.child(div().size(scaled(3.)).bg(rgb(
+            line = line.child(div().size(square).flex_none().bg(rgb(
                 if model::grid_filled(remaining, r, c) {
                     TEXT
                 } else {
@@ -192,55 +195,35 @@ pub fn square_grid(remaining: u8) -> Div {
     }
     all
 }
-pub fn hatched(remaining: u8, width: f32) -> AnyElement {
-    let f = remaining as f32 / 100.;
+fn hatched(remaining: u8) -> Div {
+    let radius = scaled(3.);
+    let stripe_unit = f32::from(scaled(std::f32::consts::SQRT_2));
     div()
         .relative()
-        .w(px(width))
+        .w_full()
         .h(scaled(14.))
-        .rounded(scaled(3.))
-        .overflow_hidden()
+        .rounded(radius)
         .bg(rgb(0x242424))
-        .child(
-            canvas(
-                |_, _, _| (),
-                move |b, _, w, _| {
-                    let mut p = PathBuilder::stroke(px(0.85));
-                    let steps = (width / 3.5).ceil() as usize;
-                    for i in 0..=steps + 4 {
-                        let x = i as f32 / steps as f32 - 0.2;
-                        let x2 = x + 0.15;
-                        if x2 < 0. || x > 1. {
-                            continue;
-                        }
-                        let start = x.max(0.);
-                        let end = x2.min(1.);
-                        let y1 = 1. - (start - x) / 0.15;
-                        let y2 = 1. - (end - x) / 0.15;
-                        segment(&mut p, b, start, y1, true);
-                        segment(&mut p, b, end, y2, false);
-                    }
-                    stroke(w, p, 0x585858);
-                },
-            )
-            .size_full(),
-        )
+        .child(div().size_full().rounded(radius).bg(pattern_slash(
+            rgb(0x585858).into(),
+            stripe_unit,
+            3. * stripe_unit,
+        )))
         .child(
             div()
                 .absolute()
                 .top_0()
                 .left_0()
                 .h_full()
-                .w(px(width * f))
+                .w(relative(f32::from(remaining) / 100.))
+                .rounded_l(radius)
                 .bg(rgb(TEXT)),
         )
-        .into_any_element()
 }
-pub fn balance(remaining: u8, width: f32) -> Div {
-    let f = remaining as f32 / 100.;
-    div()
+fn balance(remaining: u8) -> Div {
+    let rail = div()
         .relative()
-        .w(px(width))
+        .w_full()
         .h(scaled(15.))
         .border_1()
         .border_color(rgb(0x5a5a5a))
@@ -248,21 +231,28 @@ pub fn balance(remaining: u8, width: f32) -> Div {
         .child(
             div()
                 .absolute()
-                .left(px(width / 2.))
+                .left(relative(0.5))
                 .top(scaled(3.))
                 .bottom(scaled(3.))
-                .w(px(1.))
+                .w(scaled(1.))
                 .bg(rgb(0x777777)),
         )
         .child(
-            div()
+            row()
                 .absolute()
-                .left(px((width * f - 3.6).clamp(0., width - 7.2)))
-                .top(scaled(2.5))
-                .size(scaled(8.))
-                .rounded_full()
-                .bg(rgb(TEXT)),
-        )
+                .left(relative(f32::from(remaining) / 100.))
+                .top_0()
+                .bottom_0()
+                .child(
+                    div()
+                        .ml(scaled(-4.))
+                        .size(scaled(8.))
+                        .flex_none()
+                        .rounded_full()
+                        .bg(rgb(TEXT)),
+                ),
+        );
+    div().w_full().px(scaled(2.)).child(rail)
 }
 pub fn numeral(remaining: u8) -> Div {
     let height = scaled(29.);
@@ -301,9 +291,9 @@ pub fn numeral(remaining: u8) -> Div {
                 .child(glyph(TEXT).absolute().bottom_0().left_0())
         }))
 }
-pub fn sparkline(remaining: u8, width: f32) -> AnyElement {
+fn sparkline(remaining: u8) -> Div {
     col()
-        .w(px(width))
+        .w_full()
         .h(scaled(36.))
         .border_b_1()
         .border_color(rgb(TRACK))
@@ -327,22 +317,20 @@ pub fn sparkline(remaining: u8, width: f32) -> AnyElement {
             )
             .size_full(),
         )
-        .into_any_element()
 }
-pub fn columns(remaining: u8, width: f32) -> Div {
+fn columns(remaining: u8) -> Div {
     let height = scaled(24.);
     let mut group = row()
         .items_end()
-        .w(px(width))
+        .w_full()
         .h(height)
         .gap(scaled(2.))
         .border_b_1()
         .border_color(rgb(TRACK));
-    let bw = (width - 7. * 1.8) / 8.;
     for (i, off) in COLUMN_OFFSETS.into_iter().enumerate() {
         group = group.child(
             div()
-                .w(px(bw))
+                .flex_1()
                 .h(height * (remaining.saturating_add(off).min(100) as f32 / 100.))
                 .rounded_t(scaled(2.))
                 .bg(rgb(if i == 7 { TEXT } else { 0x777777 })),
@@ -350,18 +338,21 @@ pub fn columns(remaining: u8, width: f32) -> Div {
     }
     group
 }
-pub fn graphic(skin: Skin, remaining: u8, width: f32) -> AnyElement {
-    match skin {
-        Skin::Dots => dots(remaining, px(width)).into_any_element(),
-        Skin::Numerals | Skin::NumeralsCompact => numeral(remaining).into_any_element(),
-        Skin::Hatched => hatched(remaining, width),
-        Skin::Balance => balance(remaining, width).into_any_element(),
-        Skin::Grid => square_grid(remaining).into_any_element(),
-        Skin::Lines => sparkline(remaining, width),
-        Skin::Columns => columns(remaining, width).into_any_element(),
-        _ => track(Some(remaining), px(2.7))
-            .w(px(width))
-            .into_any_element(),
+pub fn graphic(skin: Skin, remaining: u8, width: Option<Pixels>) -> Div {
+    let graphic = match skin {
+        Skin::Dots => return dots(remaining, width.unwrap_or(scaled(110.))),
+        Skin::Numerals | Skin::NumeralsCompact => return numeral(remaining),
+        Skin::Grid => return square_grid(remaining, width.unwrap_or(scaled(100.))),
+        Skin::Hatched => hatched(remaining),
+        Skin::Balance => balance(remaining),
+        Skin::Lines => sparkline(remaining),
+        Skin::Columns => columns(remaining),
+        _ => track(Some(remaining), scaled(3.)),
+    };
+    if let Some(width) = width {
+        graphic.w(width)
+    } else {
+        graphic
     }
 }
 pub fn history_chart(samples: Vec<Observation>) -> Div {

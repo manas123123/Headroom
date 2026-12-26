@@ -599,7 +599,6 @@ impl Preview {
         let value = self.value(q, 12.);
         let bar = || meters::track(q.remaining, scaled(3.));
         let remaining = q.remaining.unwrap_or(0);
-        let visual_width = (width - 77.).max(54.);
         let body = match skin {
             Skin::Inline => col()
                 .gap(scaled(3.))
@@ -673,18 +672,21 @@ impl Preview {
                     && !(q.unused && matches!(skin, Skin::Lines | Skin::Columns));
                 col()
                     .gap(scaled(3.))
-                    .child(label)
+                    .child(label.line_height(relative(1.35)))
                     .child(
                         row()
-                            .justify_between()
                             .gap(scaled(5.))
-                            .children(
-                                graphic_visible
-                                    .then(|| meters::graphic(skin, remaining, visual_width)),
-                            )
-                            .child(value),
+                            .children(graphic_visible.then(|| {
+                                div()
+                                    .flex_1()
+                                    .min_w_0()
+                                    .child(meters::graphic(skin, remaining, None))
+                            }))
+                            .child(self.quota_value(q, 13., 10.).line_height(relative(1.35))),
                     )
-                    .children(reset)
+                    .children(
+                        reset.map(|reset| reset.text_size(scaled(10.)).line_height(relative(1.35))),
+                    )
             }
         };
         div()
@@ -1510,7 +1512,7 @@ impl Preview {
                             .child(meters::track(Some(68), px(3.)).w(px(62.)))
                             .into_any_element()
                     } else {
-                        meters::graphic(s, 68, 62.)
+                        meters::graphic(s, 68, Some(px(62.))).into_any_element()
                     };
                     skins = skins.child(
                         self.button(
