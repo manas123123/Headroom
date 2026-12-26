@@ -1,0 +1,312 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Headroom design studies</title>
+<style>
+:root {
+  color-scheme: dark;
+  --canvas: #000;
+  --surface: #090909;
+  --edge: #292929;
+  --text: #f0f0f0;
+  --muted: #a8a8a8;
+  --track: #353535;
+}
+* { box-sizing: border-box; }
+body { margin: 0; padding: 30px 14px; background: var(--canvas); color: var(--text); font: 13px/1.35 system-ui, sans-serif; }
+main { max-width: 860px; margin: auto; }
+h1, h2, h3, h4, p { margin: 0; }
+.board-header, .controls { display: flex; align-items: center; flex-wrap: wrap; gap: 10px; }
+.board-header { justify-content: space-between; margin-bottom: 20px; }
+h1 { font-size: 18px; font-weight: 600; }
+.controls { color: var(--muted); font-size: 12px; }
+.controls label { display: inline-flex; align-items: center; gap: 4px; }
+input { accent-color: #eee; }
+.studies { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 350px), 1fr)); gap: 20px 14px; align-items: start; }
+.study { min-width: 0; }
+.variant-title { margin: 0 0 6px 7px; font-size: 12px; font-weight: 500; color: var(--muted); }
+.panel, .provider { background: var(--surface); border: 1px solid var(--edge); }
+.panel { display: grid; gap: 7px; padding: 8px; border-radius: 18px; }
+.study .panel { scale: .9; transform-origin: top left; }
+.app-title { padding: 3px 5px; font-size: 12px; font-weight: 600; }
+.providers { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 7px; }
+.provider { display: grid; align-content: start; gap: 9px; min-width: 0; padding: 9px; border-radius: 14px; }
+.provider-title { font-size: 13px; font-weight: 600; }
+.windows { display: grid; gap: 10px; }
+.window { display: grid; min-width: 0; gap: 3px; }
+.window-label, .reset, .credits { color: var(--muted); font-size: 11px; }
+.reset, .value, .credits strong { font-variant-numeric: tabular-nums; }
+.value { color: var(--text); font-weight: 600; white-space: nowrap; }
+.credits { display: flex; gap: 3px 6px; flex-wrap: wrap; align-items: baseline; }
+.credits strong { color: var(--text); font-weight: 600; }
+
+.dots .value small { font-size: inherit; font-weight: inherit; }
+
+.dots .meter { display: grid; gap: 5px; }
+.dots .value { grid-row: 1; font-size: 16px; }
+.dots .graphic { display: grid; grid-template-columns: repeat(10, minmax(0, 1fr)); gap: 3px; max-width: 110px; }
+.dot { aspect-ratio: 1; border-radius: 50%; background: linear-gradient(90deg, var(--text) var(--part), var(--track) 0); }
+
+/* Every study uses the same provider card and the same quota data. */
+.visual-study .window { gap: 3px; }
+.visual-study .meter { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 5px; align-items: center; }
+.visual-study .value { font-size: 13px; }
+.visual-study .value small { font-size: 10px; font-weight: 500; }
+.visual-study .graphic { display: block; position: relative; min-width: 0; height: 24px; }
+.visual-study .reset { font-size: 10px; }
+.visual-study .graphic[hidden] { display: none; }
+.visual-study .meter:has(.graphic[hidden]) { grid-template-columns: 1fr; }
+
+.fill-type .meter { display: flex; align-items: baseline; gap: 5px; }
+.fill-type .graphic { display: none; }
+.fill-type .number { font-size: 29px; line-height: 1; font-weight: 650; letter-spacing: -.06em;
+  background: linear-gradient(0deg, #f0f0f0 var(--remaining), #777 0);
+  color: transparent; background-clip: text;
+}
+.fill-type .value small { color: var(--muted); font-size: 10px; }
+.fill-compact { width: min(100%, 328px); }
+
+.history-bars .graphic { display: flex; align-items: end; gap: 2px; }
+
+.split .graphic { height: 14px; }
+.split .graphic::before {
+  content: ""; position: absolute; inset: 0; border-radius: 3px;
+  background: repeating-linear-gradient(135deg, #585858 0 1px, #242424 1px 4px);
+}
+.split .graphic::after {
+  content: ""; position: absolute; inset: 0 auto 0 0; width: var(--remaining);
+  border-radius: 3px 0 0 3px; background: var(--text);
+}
+
+.balance .graphic { height: 15px; border: 1px solid #5a5a5a; border-radius: 999px; margin-inline: 2px; }
+.balance .graphic::before { content: ""; position: absolute; top: 3px; bottom: 3px; left: 50%; width: 1px; background: #777; }
+.balance .graphic::after {
+  content: ""; position: absolute; top: 50%; left: var(--remaining);
+  width: 8px; height: 8px; border-radius: 50%; background: var(--text); transform: translate(-50%, -50%);
+}
+
+.square-grid .graphic {
+  display: grid;
+  grid-template-columns: repeat(25, minmax(0, 1fr));
+  grid-template-rows: repeat(4, auto);
+  grid-auto-flow: column;
+  direction: ltr;
+  transform: scaleY(-1);
+  gap: 1px;
+  width: 100%;
+  max-width: 100px;
+  height: auto;
+}
+.square-grid .mark {
+  aspect-ratio: 1;
+  background: linear-gradient(to right, var(--text) var(--part), var(--track) 0);
+}
+
+.history-line .graphic { height: 36px; border-bottom: 1px solid var(--track); }
+.history-line .trace {
+  position: absolute;
+  inset: 0;
+  background: var(--text);
+  clip-path: var(--trace);
+}
+.history-bars .graphic { align-items: end; border-bottom: 1px solid var(--track); }
+.history-bars .mark { flex: 1; height: var(--height); background: #777; min-height: 1px; border-radius: 2px 2px 0 0; }
+.history-bars .mark:last-child { background: var(--text); }
+
+.featured .studies { grid-template-columns: minmax(0, 320px); }
+.study-group + .study-group { margin-top: 24px; }
+.group-title { margin: 0 0 10px 7px; font-size: 14px; font-weight: 600; }
+.layout-study:not(.providers-side) .providers { grid-template-columns: 1fr; }
+.layout-study .window { align-items: center; gap: 3px 8px; }
+.layout-study .window-label { grid-area: label; }
+.layout-study .value { grid-area: value; font-size: 12px; }
+.layout-study .reset { grid-area: reset; }
+.layout-study .track { grid-area: meter; height: 3px; background: var(--track); border-radius: 2px; overflow: hidden; }
+.layout-study .fill { display: block; width: var(--remaining); height: 100%; background: var(--text); border-radius: inherit; }
+.rows .window { grid-template: "label meter value" "reset reset reset" / 48px minmax(0, 1fr) 55px; }
+.rows .window:not(:has(.reset)) { grid-template: "label meter value" / 48px minmax(0, 1fr) 55px; }
+.rows .value, .rows .reset { justify-self: end; }
+.rows .credits { display: flex; justify-content: space-between; gap: 8px; }
+.inline .window { grid-template: "label value reset" "meter meter meter" / minmax(0, 1fr) auto auto; }
+.inline .window:not(:has(.reset)) { grid-template: "label value" "meter meter" / minmax(0, 1fr) auto; }
+.inline .reset { min-width: 77px; text-align: right; }
+.inline .credits { display: flex; justify-content: space-between; gap: 8px; }
+.quota .windows { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+.quota .window { grid-template: "label" "value" "meter" "reset"; align-content: start; }
+.quota .window:not(:has(.reset)) { grid-template: "label" "value" "meter"; }
+.quota .value { font-size: 18px; letter-spacing: -.025em; }
+.quota .credits { display: flex; gap: 6px; }
+.providers-side .providers { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.providers-side .window { grid-template: "label value" "meter meter" "reset reset" / minmax(0, 1fr) auto; }
+.providers-side .window:not(:has(.reset)) { grid-template: "label value" "meter meter" / minmax(0, 1fr) auto; }
+.providers-side .credits { display: flex; flex-wrap: wrap; gap: 3px 6px; }
+@media (max-width: 320px) {
+  .inline .window { grid-template: "label value" "meter meter" "reset reset" / minmax(0, 1fr) auto; }
+  .inline .reset { min-width: 0; text-align: left; }
+  .providers-side .providers { grid-template-columns: 1fr; }
+}
+</style>
+</head>
+<body>
+<main>
+  <div class="board-header">
+    <h1>Headroom design studies</h1>
+    <div class="controls">
+      <span>Sample data</span>
+      <label><input type="checkbox" id="unused"> Unused 5h</label>
+      <label><input type="checkbox" id="extra"> Third provider</label>
+    </div>
+  </div>
+  <section class="study-group featured" aria-labelledby="default-heading">
+    <h2 class="group-title" id="default-heading">Default</h2>
+    <div class="studies" id="default-design"></div>
+  </section>
+  <section class="study-group" aria-labelledby="meter-heading">
+    <h2 class="group-title" id="meter-heading">Favorites</h2>
+    <div class="studies" id="meters"></div>
+  </section>
+  <section class="study-group" aria-labelledby="layout-heading">
+    <h2 class="group-title" id="layout-heading">Other layouts</h2>
+    <div class="studies" id="layouts"></div>
+  </section>
+</main>
+<script>
+const providers = [
+  {name:'Codex', credits:2, windows:[
+    {label:'5h limit', remaining:68, reset:'2h 14m'},
+    {label:'Weekly', remaining:42, reset:'3d 6h'}
+  ]},
+  {name:'Gemini', windows:[
+    {label:'5h limit', remaining:81, reset:'4h 02m'},
+    {label:'Weekly', remaining:56, reset:'5d 2h'}
+  ]}
+];
+const extraProvider = {name: 'Sample provider', credits: 0, windows: [
+  {label: '5h limit', remaining: 24, reset: '1h 8m'},
+  {label: 'Weekly', remaining: 73, reset: '2d 5h'},
+]};
+const defaultDesign = {style: 'inline', name: 'Inline countdowns', layout: true};
+const layoutDesigns = [
+  {style: 'rows', name: 'Compact rows', layout: true},
+  {style: 'quota', name: 'Quota columns', layout: true},
+  {style: 'providers-side', name: 'Provider columns', layout: true},
+];
+const meterDesigns = [
+  {style: 'dots', name: 'Dot matrices'},
+  {style: 'fill-type', name: 'Filled numerals', visual: true},
+  {style: 'fill-type', name: 'Filled numerals · compact', visual: true, compact: true},
+  {style: 'split', name: 'Solid and hatched', visual: true},
+  {style: 'balance', name: 'Balance rails', visual: true},
+  {style: 'square-grid', name: 'Square grid', visual: true},
+  {style: 'history-line', name: 'History lines', visual: true, history: true},
+  {style: 'history-bars', name: 'History columns', visual: true, history: true},
+];
+const defaultPreview = document.querySelector('#default-design');
+const layouts = document.querySelector('#layouts');
+const meters = document.querySelector('#meters');
+const unusedToggle = document.querySelector('#unused');
+const extraToggle = document.querySelector('#extra');
+
+const segmentedMeters = {
+  dots: 20,
+  'square-grid': 100,
+};
+// Denser sample observations for the line preview. The last point is the current reading.
+const lineOffsets = [
+  36, 36, 35, 33, 33, 31, 31, 30, 30, 29, 27, 26, 26, 24, 24, 23,
+  21, 20, 20, 17, 16, 16, 14, 13, 13, 10, 9, 7, 6, 5, 2, 0,
+];
+
+function renderHistoryTrace(remaining) {
+  const points = lineOffsets.map((offset, index) => {
+    const reading = Math.min(100, remaining + offset);
+    return {
+      x: 100 * index / (lineOffsets.length - 1),
+      y: 5 + 90 * (100 - reading) / 100,
+    };
+  });
+  const top = points.map(({x, y}) => x + '% ' + (y - 2) + '%');
+  const bottom = points.map(({x, y}) => x + '% ' + (y + 2) + '%').reverse();
+  return '<span class="trace" style="--trace:polygon(' + [...top, ...bottom].join(',') + ')"></span>';
+}
+
+function renderGraphic(style, remaining, unused) {
+  const history = style === 'history-line' || style === 'history-bars';
+  if (history && unused) return '<span class="graphic" hidden aria-hidden="true"></span>';
+  const count = segmentedMeters[style];
+  let marks = '';
+  if (count) {
+    marks = Array.from({length: count}, (_, index) => {
+      const part = Math.max(0, Math.min(100, remaining * count - index * 100));
+      const className = style === 'dots' ? 'dot' : 'mark';
+      return '<span class="' + className + '" style="--part:' + part + '%"></span>';
+    }).join('');
+  }
+  if (history) {
+    const readings = [36, 31, 29, 27, 21, 17, 9, 0].map(offset => Math.min(100, remaining + offset));
+    if (style === 'history-bars') {
+      marks = readings.map(reading => '<span class="mark" style="--height:' + reading + '%"></span>').join('');
+    } else {
+      marks = renderHistoryTrace(remaining);
+    }
+  }
+  return '<span class="graphic" aria-hidden="true" >' + marks + '</span>';
+}
+
+function renderProvider(provider, design) {
+  const windows = provider.windows.map(window => {
+    const unused = unusedToggle.checked && provider.name === 'Codex' && window.label === '5h limit';
+    const remaining = unused ? 100 : window.remaining;
+    const label = `<p class="window-label">${window.label}</p>`;
+    const value = `<span class="value"><span class="number">${remaining}%</span> <small>left</small></span>`;
+    const reset = unused ? '' : `<p class="reset">Resets in ${window.reset}</p>`;
+    const meterAttributes = `role="meter" aria-label="${provider.name} ${window.label} remaining" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${remaining}" style="--remaining:${remaining}%"`;
+    if (design.layout) {
+      return `<div class="window">
+        ${label}
+        <span class="track" ${meterAttributes}><span class="fill"></span></span>
+        ${value}
+        ${reset}
+      </div>`;
+    }
+    return `<div class="window">
+      ${label}
+      <div class="meter" ${meterAttributes}>
+        ${renderGraphic(design.style, remaining, unused)}
+        ${value}
+      </div>
+      ${reset}
+    </div>`;
+  }).join('');
+  const credits = provider.credits === undefined ? '' : `<p class="credits"><span>Resets available</span> <strong>${provider.credits} left</strong></p>`;
+  return `<section class="provider" aria-label="${provider.name}">
+    <h4 class="provider-title">${provider.name}</h4>
+    <div class="windows">${windows}</div>
+    ${credits}
+  </section>`;
+}
+
+function renderStudy(design, visibleProviders) {
+  const studyClass = design.layout ? 'layout-study' : design.visual ? 'visual-study' : '';
+  return `<section class="study ${design.style} ${studyClass}${design.compact ? ' fill-compact' : ''}" aria-label="${design.name}">
+    <h3 class="variant-title">${design.name}${design.history ? ' · sample history' : ''}</h3>
+    <div class="panel">
+      <p class="app-title">Headroom</p>
+      <div class="providers">${visibleProviders.map(provider => renderProvider(provider, design)).join('')}</div>
+    </div>
+  </section>`;
+}
+
+function render() {
+  const visibleProviders = extraToggle.checked ? [...providers, extraProvider] : providers;
+  defaultPreview.innerHTML = renderStudy(defaultDesign, visibleProviders);
+  meters.innerHTML = meterDesigns.map(design => renderStudy(design, visibleProviders)).join('');
+  layouts.innerHTML = layoutDesigns.map(design => renderStudy(design, visibleProviders)).join('');
+}
+[unusedToggle, extraToggle].forEach(toggle => toggle.addEventListener('change', render));
+render();
+</script>
+</body>
+</html>

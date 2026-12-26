@@ -1,0 +1,74 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Headroom</title>
+<style>
+:root{color-scheme:dark;--canvas:#000;--panel:#090909;--outline:#252525;--text:#f0f0f0;--muted:#a8a8a8;--track:#303030}
+*{box-sizing:border-box}
+body{min-height:100vh;margin:0;display:grid;place-items:center;padding:20px 12px;background:var(--canvas);color:var(--text);font:13px/1.4 system-ui,sans-serif}
+main{width:min(100%,324px)}
+.panel,.provider{background:var(--panel);border:1px solid var(--outline)}
+.panel{display:grid;gap:8px;padding:8px;border-radius:18px}
+header{padding:3px 8px}
+h1,h2,p{margin:0}
+h1,h2{font-size:13px;font-weight:600}
+#providers{display:grid;gap:6px}
+.provider{display:grid;gap:7px;padding:9px 10px;border-radius:14px}
+.window{display:grid;grid-template-columns:56px minmax(0,1fr) 62px;gap:1px 8px;align-items:center;font-size:12px}
+.label,.hint,.credits,.demo{color:var(--muted)}
+.track{height:3px;border-radius:2px;background:var(--track);overflow:hidden}
+.fill{height:100%;width:var(--value);background:var(--text);border-radius:inherit;transition:width 220ms ease}
+.value,.hint,.credits strong{font-variant-numeric:tabular-nums}
+.value{justify-self:end;white-space:nowrap;font-weight:600}
+.hint{grid-column:2/-1;justify-self:end;font-size:11px}
+.credits{display:flex;justify-content:space-between;gap:8px;font-size:11px}
+.credits strong{color:var(--text);font-weight:600}
+.demo{margin:7px 6px 0;display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:6px;font-size:11px}
+.switch{display:flex;gap:8px}
+button{background:transparent;color:var(--muted);border:0;padding:4px 2px;font:inherit;cursor:pointer}
+button[aria-pressed=true]{color:var(--text);text-decoration:underline;text-underline-offset:3px}
+button:focus-visible{outline:1px solid var(--text);outline-offset:2px}
+@media(prefers-reduced-motion:reduce){.fill{transition:none}}
+</style>
+<main>
+  <div class="panel">
+    <header><h1>Headroom</h1></header>
+    <div id="providers"></div>
+  </div>
+  <div class="demo"><span>Sample data</span><div class="switch" role="group" aria-label="Preview state"><button data-state="active" aria-pressed="true">Active</button><button data-state="unused" aria-pressed="false">Unused 5h</button></div></div>
+</main>
+<script>
+const providers = [
+  {name:'Codex', credits:2, windows:[
+    {label:'5h limit', remaining:68, reset:'2h 14m'},
+    {label:'Weekly', remaining:42, reset:'3d 6h'}
+  ]},
+  {name:'Gemini', windows:[
+    {label:'5h limit', remaining:81, reset:'4h 02m'},
+    {label:'Weekly', remaining:56, reset:'5d 2h'}
+  ]}
+];
+const output = document.querySelector('#providers');
+const buttons = [...document.querySelectorAll('[data-state]')];
+function render(state) {
+  output.innerHTML = providers.map((provider, providerIndex) => {
+    const windows = provider.windows.map((window, index) => {
+      const unused = state === 'unused' && providerIndex === 0 && index === 0;
+      const remaining = unused ? 100 : window.remaining;
+      return `<div class="window">
+        <span class="label">${window.label}</span>
+        <div class="track" role="meter" aria-label="${provider.name} ${window.label} remaining" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${remaining}"><div class="fill" style="--value:${remaining}%"></div></div>
+        <span class="value">${remaining}% left</span>
+        ${unused ? '' : `<span class="hint">Resets in ${window.reset}</span>`}
+      </div>`;
+    }).join('');
+    const credits = provider.credits === undefined ? '' : `<p class="credits"><span>Resets available</span><strong>${provider.credits} left</strong></p>`;
+    return `<section class="provider" aria-label="${provider.name}"><h2>${provider.name}</h2>${windows}${credits}</section>`;
+  }).join('');
+  buttons.forEach(button => button.setAttribute('aria-pressed', String(button.dataset.state === state)));
+}
+buttons.forEach(button => button.addEventListener('click', () => render(button.dataset.state)));
+render('active');
+</script>
+</html>
