@@ -1,7 +1,7 @@
 use crate::{meters, model::*, theme::*};
 use gpui::{
     Animation, AnimationExt, AnyElement, Context, Div, FocusHandle, FontWeight, MouseButton,
-    Render, Stateful, Window, div, prelude::*, px, rgb,
+    Render, SharedString, Stateful, Window, div, prelude::*, px, rgb,
 };
 use std::time::Duration;
 
@@ -446,14 +446,14 @@ impl Preview {
     }
     fn button(
         &self,
-        id: impl Into<gpui::ElementId>,
+        id: impl Into<SharedString>,
         content: impl IntoElement,
         selected: bool,
         command: Command,
         cx: &mut Context<Self>,
     ) -> Stateful<Div> {
         div()
-            .id(id)
+            .id(id.into())
             .flex()
             .items_center()
             .justify_center()
@@ -650,7 +650,7 @@ impl Preview {
             }
         };
         div()
-            .id(format!("{prefix}-quota-{id}-{w:?}"))
+            .id(SharedString::from(format!("{prefix}-quota-{id}-{w:?}")))
             .w_full()
             .rounded(px(3.))
             .cursor_pointer()
@@ -693,7 +693,7 @@ impl Preview {
         let head = title(p.name, 11.7);
         card = card.child(if available {
             div()
-                .id(format!("{prefix}-provider-{id}"))
+                .id(SharedString::from(format!("{prefix}-provider-{id}")))
                 .cursor_pointer()
                 .focusable()
                 .tab_stop(true)
@@ -876,7 +876,10 @@ impl Preview {
         let total = 150 + 20 * index as u64;
         let wait = (20 * index as u64) as f32 / total as f32;
         card.with_animation(
-            format!("card-{id}-{}-{}", self.animation_id, self.s.revision),
+            SharedString::from(format!(
+                "card-{id}-{}-{}",
+                self.animation_id, self.s.revision
+            )),
             Animation::new(Duration::from_millis(total)),
             move |el, t| {
                 let t = ((t - wait) / (1. - wait)).clamp(0., 1.);
@@ -1169,7 +1172,7 @@ impl Preview {
             if self.s.reduced_motion {
                 desktop = desktop.child(layer);
             } else {
-                let id = format!("popup-motion-{}", self.animation_id);
+                let id = SharedString::from(format!("popup-motion-{}", self.animation_id));
                 desktop = desktop.child(
                     layer.with_animation(
                         id,
@@ -1358,7 +1361,7 @@ impl Preview {
                 chart = chart.child(graph);
             } else {
                 chart = chart.child(graph.with_animation(
-                    format!("history-chart-{}", self.s.revision),
+                    SharedString::from(format!("history-chart-{}", self.s.revision)),
                     Animation::new(Duration::from_millis(175)),
                     |el, t| el.opacity(0.45 + 0.55 * t),
                 ));
@@ -1448,7 +1451,7 @@ impl Preview {
                         col()
                             .gap(px(3.))
                             .child(title("68% left", 12.))
-                            .child(meters::track(Some(68), 62., 3.))
+                            .child(meters::track(Some(68), 62., px(3.)))
                             .into_any_element()
                     } else {
                         meters::graphic(s, 68, 62.)

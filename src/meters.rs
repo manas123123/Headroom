@@ -25,11 +25,11 @@ fn stroke(w: &mut Window, p: PathBuilder, color: u32) {
     }
 }
 
-pub fn track(level: Option<u8>, width: f32, height: f32) -> Div {
+pub fn track(level: Option<u8>, width: f32, height: Pixels) -> Div {
     div()
         .w(px(width))
-        .h(px(height))
-        .rounded(px(height / 2.))
+        .h(height)
+        .rounded(height / 2.)
         .bg(rgb(TRACK))
         .overflow_hidden()
         .child(
@@ -37,7 +37,7 @@ pub fn track(level: Option<u8>, width: f32, height: f32) -> Div {
                 .h_full()
                 .w(px(width * level.unwrap_or(0) as f32 / 100.))
                 .bg(rgb(TEXT))
-                .rounded(px(height / 2.)),
+                .rounded(height / 2.),
         )
 }
 fn arc(w: &mut Window, b: Bounds<Pixels>, fraction: f32, color: u32) {
@@ -354,7 +354,7 @@ pub fn graphic(skin: Skin, remaining: u8, width: f32) -> AnyElement {
         Skin::Grid => square_grid(remaining).into_any_element(),
         Skin::Lines => sparkline(remaining, width),
         Skin::Columns => columns(remaining, width).into_any_element(),
-        _ => track(Some(remaining), width, 2.7).into_any_element(),
+        _ => track(Some(remaining), width, px(2.7)).into_any_element(),
     }
 }
 pub fn history_chart(samples: Vec<Observation>) -> Div {
