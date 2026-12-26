@@ -650,17 +650,24 @@ impl Preview {
                 .children(reset),
             Skin::Numerals | Skin::NumeralsCompact => col()
                 .gap(scaled(3.))
-                .child(label)
-                .child(if q.remaining.is_some() {
+                .child(label.line_height(relative(1.35)))
+                .child(if let Some(remaining) = q.remaining {
                     row()
                         .items_end()
-                        .gap(scaled(2.))
+                        .gap(scaled(3.6))
                         .child(meters::numeral(remaining))
-                        .child(self.small_text("left"))
+                        .child(
+                            self.small_text("left")
+                                .text_size(scaled(10.))
+                                .line_height(relative(1.35))
+                                .font_weight(FontWeight::MEDIUM),
+                        )
                 } else {
-                    row().child(value)
+                    self.quota_value(q, 13., 10.)
                 })
-                .children(reset),
+                .children(
+                    reset.map(|reset| reset.text_size(scaled(10.)).line_height(relative(1.35))),
+                ),
             _ => {
                 let graphic_visible = q.remaining.is_some()
                     && !(q.unused && matches!(skin, Skin::Lines | Skin::Columns));
@@ -883,12 +890,13 @@ impl Preview {
         } else {
             let half = (p_width - f32::from(scaled(7.))) / 2.;
             for (r, pair) in ids.chunks(2).enumerate() {
-                let mut line = if skin == Skin::Dots {
-                    div().flex()
-                } else {
-                    row().items_start()
-                }
-                .gap(scaled(7.));
+                let mut line =
+                    if matches!(skin, Skin::Dots | Skin::Numerals | Skin::NumeralsCompact) {
+                        div().flex()
+                    } else {
+                        row().items_start()
+                    }
+                    .gap(scaled(7.));
                 for (i, &id) in pair.iter().enumerate() {
                     let c = self.provider_card(skin, id, half, prefix, cx);
                     line = line.child(self.card_motion(c, id, r * 2 + i, interactive));

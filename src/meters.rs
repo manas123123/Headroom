@@ -265,39 +265,41 @@ pub fn balance(remaining: u8, width: f32) -> Div {
         )
 }
 pub fn numeral(remaining: u8) -> Div {
-    // Bottom-up clipping achieves the design's partially illuminated text without raster art.
-    let h = scaled(34.);
-    let f = remaining as f32 / 100.;
+    let height = scaled(29.);
     let text = format!("{remaining}%");
-    let glyph = |color, value: String| {
-        div()
+    let glyph = |color| {
+        row()
             .text_size(scaled(29.))
-            .font_weight(FontWeight::SEMIBOLD)
+            .line_height(relative(1.))
+            .font(quota_font(FontWeight(650.)))
             .text_color(rgb(color))
-            .h(h)
-            .child(value)
+            .whitespace_nowrap()
+            .children(text.chars().enumerate().map(|(index, character)| {
+                div()
+                    .flex_none()
+                    .ml(if index > 0 {
+                        scaled(-29. * 0.06)
+                    } else {
+                        px(0.)
+                    })
+                    .child(character.to_string())
+            }))
     };
     div()
         .relative()
-        .w(scaled(88.))
-        .h(h)
-        .child(glyph(0x777777, text.clone()))
-        .child(
+        .flex_none()
+        .h(height)
+        .child(glyph(if remaining == 100 { TEXT } else { 0x777777 }))
+        .children((0 < remaining && remaining < 100).then(|| {
             div()
                 .absolute()
                 .bottom_0()
                 .left_0()
                 .w_full()
-                .h(h * f)
+                .h(height * (f32::from(remaining) / 100.))
                 .overflow_hidden()
-                .child(
-                    div()
-                        .absolute()
-                        .bottom_0()
-                        .left_0()
-                        .child(glyph(TEXT, text)),
-                ),
-        )
+                .child(glyph(TEXT).absolute().bottom_0().left_0())
+        }))
 }
 pub fn sparkline(remaining: u8, width: f32) -> AnyElement {
     col()
