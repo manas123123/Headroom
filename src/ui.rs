@@ -57,6 +57,7 @@ pub struct Preview {
     tray_focus: FocusHandle,
     hot_focus: FocusHandle,
     overflow_focus: FocusHandle,
+    menu_focus: FocusHandle,
     closing: Option<Popup>,
     tip: Option<Source>,
     hovered: Option<Source>,
@@ -76,6 +77,7 @@ impl Preview {
             tray_focus: cx.focus_handle(),
             hot_focus: cx.focus_handle(),
             overflow_focus: cx.focus_handle(),
+            menu_focus: cx.focus_handle(),
             closing: None,
             tip: None,
             hovered: None,
@@ -105,15 +107,16 @@ impl Preview {
         self.closing = None;
         self.close_ticket += 1;
         self.tip = None;
+        self.inside_popup = false;
         self.s.panel_open(source, hover);
         self.animation_id += 1;
     }
-    fn dismiss(&mut self, window: &mut Window, cx: &mut Context<Self>, restore: bool) {
+    fn dismiss(&mut self, restore_focus: Option<&mut Window>, cx: &mut Context<Self>) {
         self.s.menu = None;
         self.tip = None;
         self.hover_ticket += 1;
         if let Some(p) = self.s.popup.take() {
-            if restore {
+            if let Some(window) = restore_focus {
                 self.source_focus(p.source).focus(window);
             }
             if !self.s.reduced_motion {
@@ -146,9 +149,11 @@ impl Preview {
         if enter {
             self.hovered = Some(source);
             self.hover_ticket += 1;
-            self.close_ticket += 1;
+            if self.s.popup.is_some_and(|popup| popup.source == source) {
+                self.close_ticket += 1;
+            }
             let ticket = self.hover_ticket;
-            let opens = source == Source::Hot || self.s.hover_open;
+            let opens = self.s.can_hover_open(source);
             let delay = if source == Source::Hot {
                 self.s.delay_ms
             } else if opens {
@@ -167,10 +172,8 @@ impl Preview {
                     {
                         return;
                     }
-                    if opens {
-                        if this.s.popup.is_none_or(|p| p.source != source) {
-                            this.open_popup(source, true);
-                        }
+                    if opens && this.s.can_hover_open(source) {
+                        this.open_popup(source, true);
                     } else if this.s.popup.is_none() && this.s.menu.is_none() {
                         this.tip = Some(source);
                     }
@@ -182,7 +185,9 @@ impl Preview {
             self.hovered = None;
             self.hover_ticket += 1;
             self.tip = None;
-            self.schedule_hover_close(cx);
+            if self.s.popup.is_some_and(|popup| popup.source == source) {
+                self.schedule_hover_close(cx);
+            }
             cx.notify();
         }
     }
@@ -194,18 +199,17 @@ impl Preview {
         let ticket = self.close_ticket;
         cx.spawn(async move |this, cx| {
             cx.background_executor()
-                .timer(Duration::from_millis(230))
+                .timer(Duration::from_millis(270))
                 .await;
             let _ = this.update(cx, |this, cx| {
                 if this.close_ticket == ticket
                     && !this.inside_popup
-                    && this.hovered.is_none()
-                    && this.s.popup.is_some_and(|p| p.hover)
+                    && this
+                        .s
+                        .popup
+                        .is_some_and(|p| p.hover && this.hovered != Some(p.source))
                 {
-                    this.s.popup = None;
-                    this.s.menu = None;
-                    this.closing = None;
-                    cx.notify();
+                    this.dismiss(None, cx);
                 }
             });
         })
@@ -375,8 +379,8 @@ impl Preview {
             Command::Trigger(source) => {
                 self.hover_ticket += 1;
                 self.tip = None;
-                if self.s.popup.is_some_and(|p| p.source == source) {
-                    self.dismiss(window, cx, true);
+                if self.s.popup.is_some_and(|p| p.source == source && !p.hover) {
+                    self.dismiss(Some(window), cx);
                 } else {
                     self.open_popup(source, false);
                     self.overflow_focus.focus(window);
@@ -387,13 +391,19 @@ impl Preview {
                 self.s.popup = None;
                 self.closing = None;
                 self.s.menu = Some(Menu::Trigger(source));
+                self.menu_focus.focus(window);
             }
             Command::Overflow => {
-                self.s.menu = if self.s.menu == Some(Menu::Overflow) {
-                    None
+                if self.s.menu == Some(Menu::Overflow) {
+                    self.s.menu = None;
+                    self.overflow_focus.focus(window);
                 } else {
-                    Some(Menu::Overflow)
-                };
+                    self.s.menu = Some(Menu::Overflow);
+                    if let Some(popup) = &mut self.s.popup {
+                        popup.hover = false;
+                    }
+                    self.menu_focus.focus(window);
+                }
             }
             Command::Dismiss => {
                 if self.s.scenario_picker {
@@ -406,15 +416,19 @@ impl Preview {
                 } else if self.s.confirm_clear {
                     self.s.confirm_clear = false;
                 } else {
-                    self.dismiss(window, cx, true);
+                    self.dismiss(Some(window), cx);
                 }
             }
             Command::Outside => {
                 self.s.scenario_picker = false;
-                self.dismiss(window, cx, false);
+                self.dismiss(None, cx);
             }
             Command::RefreshNow => {
-                self.s.menu = None;
+                match self.s.menu.take() {
+                    Some(Menu::Overflow) => self.overflow_focus.focus(window),
+                    Some(Menu::Trigger(source)) => self.source_focus(source).focus(window),
+                    None => {}
+                }
                 self.s.revision += 1;
                 let enabled = self.s.providers();
                 for id in enabled.iter().copied().filter(|&id| id < 2) {
@@ -960,6 +974,7 @@ impl Preview {
                     Command::Page(Page::Settings),
                     cx,
                 )
+                .track_focus(&self.menu_focus)
                 .justify_start(),
             )
             .child(

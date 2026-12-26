@@ -633,6 +633,17 @@ impl State {
         self.menu = None;
         self.revision += 1;
     }
+    pub fn can_hover_open(&self, source: Source) -> bool {
+        self.menu.is_none()
+            && self.popup.is_none_or(|popup| {
+                popup.source != source && (source == Source::Hot || popup.hover)
+            })
+            && if source == Source::Hot {
+                self.hot
+            } else {
+                self.hover_open
+            }
+    }
     pub fn toggle_hot(&mut self) {
         self.hot = !self.hot;
         if !self.hot && self.popup.is_some_and(|p| p.source == Source::Hot) {
@@ -649,6 +660,21 @@ impl State {
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[test]
+    fn hover_respects_the_current_popup_and_open_menu() {
+        let mut s = State {
+            hover_open: true,
+            hot: true,
+            ..State::default()
+        };
+        assert!(!s.can_hover_open(Source::Tray));
+        assert!(s.can_hover_open(Source::Hot));
+        s.panel_open(Source::Hot, true);
+        assert!(s.can_hover_open(Source::Tray));
+        assert!(!s.can_hover_open(Source::Hot));
+        s.menu = Some(Menu::Overflow);
+        assert!(!s.can_hover_open(Source::Tray));
+    }
     #[test]
     fn default_and_provider_filtering() {
         let mut s = State::default();
