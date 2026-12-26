@@ -4,10 +4,11 @@ use crate::{
     theme::*,
 };
 use gpui::{
-    AnyElement, App, Bounds, Div, FontWeight, PathBuilder, Pixels, SharedString, TextRun, Window,
-    canvas, div, linear_color_stop, linear_gradient, pattern_slash, point, prelude::*, px,
-    relative, rgb,
+    Animation, AnimationExt, AnyElement, App, Bounds, Div, FontWeight, PathBuilder, Pixels,
+    SharedString, TextRun, Window, canvas, div, ease_out_quint, linear_color_stop, linear_gradient,
+    pattern_slash, point, prelude::*, px, relative, rgb,
 };
+use std::time::Duration;
 
 fn segment(path: &mut PathBuilder, b: Bounds<Pixels>, x: f32, y: f32, first: bool) {
     let p = point(
@@ -394,7 +395,7 @@ pub fn graphic(skin: Skin, remaining: u8, width: Option<Pixels>) -> Div {
         graphic
     }
 }
-pub fn history_chart(samples: Vec<Observation>) -> Div {
+pub fn history_chart(samples: Vec<Observation>, motion_revision: Option<u64>) -> Div {
     let mut chart = row()
         .items_end()
         .w_full()
@@ -403,15 +404,37 @@ pub fn history_chart(samples: Vec<Observation>) -> Div {
         .border_b_1()
         .border_color(rgb(0x555555));
     let count = samples.len();
+    let mut reading_index = 0;
     for (i, item) in samples.into_iter().enumerate() {
         let bar = match item {
-            Observation::Reading(v) => col().justify_end().h_full().child(
-                div()
-                    .h(px(130. * v as f32 / 100.))
+            Observation::Reading(v) => {
+                let height = px(130. * f32::from(v) / 100.);
+                let bar = div()
+                    .h(height)
                     .w_full()
                     .rounded_t(px(2.))
-                    .bg(rgb(if i + 1 == count { TEXT } else { 0x818181 })),
-            ),
+                    .bg(rgb(if i + 1 == count { TEXT } else { 0x818181 }));
+                let delay = 8 * reading_index;
+                reading_index += 1;
+                let bar = if let Some(revision) = motion_revision {
+                    let duration = 175 + delay;
+                    let ease = ease_out_quint();
+                    bar.with_animation(
+                        SharedString::from(format!("history-bar-{revision}-{i}")),
+                        Animation::new(Duration::from_millis(duration)),
+                        move |bar, fraction| {
+                            let elapsed = fraction * duration as f32 - delay as f32;
+                            let progress = ease((elapsed / 175.).clamp(0., 1.));
+                            bar.h(height * (0.35 + 0.65 * progress))
+                                .opacity(0.45 + 0.55 * progress)
+                        },
+                    )
+                    .into_any_element()
+                } else {
+                    bar.into_any_element()
+                };
+                col().justify_end().h_full().child(bar)
+            }
             Observation::Gap => col().h_full().bg(rgb(0x131313)).child(
                 canvas(
                     |_, _, _| (),

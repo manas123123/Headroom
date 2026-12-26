@@ -1025,7 +1025,10 @@ impl Preview {
         .on_hover(cx.listener(move |this, enter, _, cx| this.hover_trigger(source, *enter, cx)))
         .on_mouse_down(
             MouseButton::Right,
-            cx.listener(move |this, _, win, cx| this.apply(Command::Context(source), win, cx)),
+            cx.listener(move |this, _, win, cx| {
+                win.prevent_default();
+                this.apply(Command::Context(source), win, cx);
+            }),
         )
         .debug_selector(move || label.into())
     }
@@ -1164,6 +1167,7 @@ impl Preview {
                     cx,
                 )
                 .track_focus(&self.hot_focus)
+                .occlude()
                 .absolute()
                 .text_size(px(10.))
                 .px(px(6.))
@@ -1435,16 +1439,10 @@ impl Preview {
                 .quota(self.s.provider, self.s.window)
                 .remaining
                 .unwrap_or(0);
-            let graph = meters::history_chart(history(self.s.range, remaining));
-            if self.s.reduced_motion {
-                chart = chart.child(graph);
-            } else {
-                chart = chart.child(graph.with_animation(
-                    SharedString::from(format!("history-chart-{}", self.s.revision)),
-                    Animation::new(Duration::from_millis(175)),
-                    |el, t| el.opacity(0.45 + 0.55 * t),
-                ));
-            }
+            chart = chart.child(meters::history_chart(
+                history(self.s.range, remaining),
+                (!self.s.reduced_motion).then_some(self.s.revision),
+            ));
             chart=chart.child(row().justify_between().child(muted(self.s.range.start())).child(muted("Now"))).child(muted("Sample snapshots · dashed lines mark resets · striped gaps mark missing readings."));
         }
         out.child(chart)
