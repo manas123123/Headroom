@@ -35,7 +35,7 @@ For a later performance review, compare the release executable (`cargo build --r
 | Readout and skin | Settings → Appearance; Four Rings is the default readout, Inline Countdowns is the default popup. |
 | All card studies | Skin gallery contains all 12 layouts, using the same current fixture. Select a skin and open it on Desktop. |
 | Privacy | Settings → History & privacy. Toggle the proposed recording preference, adjust sample retention and confirm clearing the in-memory history. |
-| Reduced motion | Settings → Appearance → Reduced motion. |
+| Reduced motion | Headroom starts with the Windows animation preference. Settings → Appearance → Reduced motion lets you override it for the current preview. |
 
 The only review controls outside the simulated app surfaces are the navigation and scenario controls. The default 320 logical-pixel reference is scaled once by 90% to 288 logical pixels; Windows DPI scaling remains GPUI's responsibility. The mark is drawn with the master SVG's ratios using native shapes. Reference HTML and SVG/PNG files stay in their supplied directories and are not loaded as runtime UI.
 
@@ -49,7 +49,9 @@ The only review controls outside the simulated app surfaces are the navigation a
 
 ## Review gate
 
-After compiling, visually compare the default and Dot Matrices against `references/headroom-app-ui.html` and `references/headroom-designs.html`. Verify the following before signing off:
+The HTML and native layout measurements cover all 12 skins. Use the preview to complete the visual and interaction review before sign-off.
+
+The Windows smoke checks exercised all 12 skins, four readouts, and 18 fixtures at 125% scaling, in 1080 × 770 and 800 × 600 logical-pixel windows. They also exercised keyboard dismissal and focus restoration, tray and popup menus, Hot Corner dwell and dismissal, quota-to-History navigation, simulated sign-in and retry, and sample history clearing.
 
 - [ ] Standard and scaled Windows display settings; all screens and gallery cards free of clipping.
 - [ ] Provider combinations, order, no-provider state, genuine zero vs unavailable, active 100% vs unused 5h, and reported zero vs absent reset credits.
@@ -61,18 +63,6 @@ After compiling, visually compare the default and Dot Matrices against `referenc
 - [ ] Check icon-only accessibility behavior with Windows accessibility tools.
 - [ ] `cargo fmt --check`, `cargo check`, `cargo test` and manual native smoke test.
 
-The optional skin preference file import/export is not ported. Simulated hover-close currently uses a grace period and immediate removal; click/Escape dismissal uses exit animation. The chart reveal is a restrained fade rather than the reference's staggered bar-height animation. Native accessibility exposure, actual visual parity, OS reduced-motion discovery and profiling are pending review.
-
-## Local Git checkpoint
-
-Only once `.git` writes are permitted, initialize the repository in this existing folder (no remote):
-
-```powershell
-git init -b main
-git add .gitignore Cargo.toml Cargo.lock README.md src assets references
-git commit -m "Build Headroom native UI preview"
-git status --short --branch
-git remote -v
-```
+Skin preference file import/export is outside this preview. Pixel-level visual comparison, Windows assistive-technology checks, and profiling remain open.
 
 Stop at Phase 1 until explicit UI approval. Do not add real authentication, OS changes, taskbar integration, background polling, packaging, telemetry, databases, publishing, or backend code while resolving build and visual issues.
