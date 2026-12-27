@@ -562,7 +562,7 @@ body[data-reduced-motion="true"] .ins-tl-tip { transition: none !important; }
   background-color: var(--mica);
   background-image: repeating-linear-gradient(45deg, transparent, transparent 10px, color-mix(in srgb, var(--text) 3.5%, transparent) 10px, color-mix(in srgb, var(--text) 3.5%, transparent) 20px);
 }
-.rd-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(245px, 1fr)); gap: 12px; }
+.rd-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(290px, 1fr)); gap: 12px; }
 .rd-card { padding: 14px; border-radius: 8px; background: var(--card); border: 1px solid var(--stroke); display: flex; flex-direction: column; gap: 10px; text-align: left; }
 .rd-card:hover { border-color: var(--stroke-strong); }
 .rd-card.active { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent); }
@@ -773,6 +773,11 @@ const READOUTS = [
   { id: "Numbers", name: "Percentages", desc: "Numeric 5h / weekly" },
   { id: "Ticks", name: "Mini Bars", desc: "Paired vertical bars" },
   { id: "Cells", name: "Tiles", desc: "2×2 luminance grid" },
+  { id: "Heat", name: "Heat", desc: "Logo + warm usage gradient" },
+  { id: "Traffic", name: "Traffic Light", desc: "Logo + green / amber / red mono" },
+  { id: "Cool", name: "Cool", desc: "Logo + cyan / violet condensed" },
+  { id: "Plain", name: "Plain", desc: "Logo + session only, no %" },
+  { id: "LogoRings", name: "Logo Rings", desc: "Usage ring around each logo" },
 ];
 const POSITIONS = [
   { id: "top-left", label: "Top Left", s: "TL" }, { id: "top-center", label: "Top Center", s: "TC" }, { id: "top-right", label: "Top Right", s: "TR" },
@@ -827,23 +832,28 @@ function insightsProviders() {
 }
 function isEnabled(id) { return st.enabledOrder.includes(id); }
 
+const PROVIDER_BRANDS = {
+  0: { bg: "rgba(16,163,127,0.14)", bd: "rgba(16,163,127,0.34)", url: "https://cdn.simpleicons.org/openai/10a37f" },
+  1: { bg: "rgba(139,92,246,0.14)", bd: "rgba(139,92,246,0.38)", url: "https://www.google.com/s2/favicons?domain=antigravity.google&sz=64" },
+  2: { bg: "rgba(66,133,244,0.14)", bd: "rgba(56,189,248,0.38)", url: "https://cdn.simpleicons.org/googlegemini/8ab4f8" },
+  3: { bg: "rgba(26,115,232,0.14)", bd: "rgba(52,211,153,0.38)", url: "https://www.google.com/s2/favicons?domain=aistudio.google.com&sz=64" },
+  4: { bg: "rgba(217,119,87,0.16)", bd: "rgba(217,119,87,0.38)", url: "https://cdn.simpleicons.org/claude/d97757" },
+  5: { bg: "rgba(24,24,27,0.8)",    bd: "rgba(228,228,231,0.28)", url: "https://cdn.simpleicons.org/cursor/ffffff" },
+  6: { bg: "rgba(139,92,246,0.16)", bd: "rgba(139,92,246,0.4)",  url: "https://cdn.simpleicons.org/githubcopilot/a78bfa" },
+  7: { bg: "rgba(6,182,212,0.14)",  bd: "rgba(20,184,166,0.4)",  url: "https://www.google.com/s2/favicons?domain=windsurf.com&sz=64" },
+  8: { bg: "rgba(99,102,241,0.16)", bd: "rgba(99,102,241,0.4)",  url: "https://cdn.simpleicons.org/openrouter/818cf8" },
+};
+function providerIconImg(id, size = 15) {
+  const b = PROVIDER_BRANDS[id];
+  if (!b) return `<span style="width:${size}px;height:${size}px;display:inline-flex;align-items:center;justify-content:center;font-size:${Math.max(8, size - 6)}px;font-weight:700">${esc(PROVIDERS[id]?.abbr || "?")}</span>`;
+  return `<img src="${b.url}" alt="${esc(PROVIDERS[id]?.name || "")}" width="${size}" height="${size}" style="width:${size}px;height:${size}px;object-fit:contain;border-radius:3px;display:block;flex:none" loading="lazy" />`;
+}
 function providerLogo(id, small = false) {
   const cls = small ? "prov-logo sm" : "prov-logo";
   const imgSize = small ? 18 : 20;
-  const brands = {
-    0: { bg: "rgba(16,163,127,0.14)", bd: "rgba(16,163,127,0.34)", url: "https://cdn.simpleicons.org/openai/10a37f" },
-    1: { bg: "rgba(139,92,246,0.14)", bd: "rgba(139,92,246,0.38)", url: "https://www.google.com/s2/favicons?domain=antigravity.google&sz=64" },
-    2: { bg: "rgba(66,133,244,0.14)", bd: "rgba(56,189,248,0.38)", url: "https://cdn.simpleicons.org/googlegemini/8ab4f8" },
-    3: { bg: "rgba(26,115,232,0.14)", bd: "rgba(52,211,153,0.38)", url: "https://www.google.com/s2/favicons?domain=aistudio.google.com&sz=64" },
-    4: { bg: "rgba(217,119,87,0.16)", bd: "rgba(217,119,87,0.38)", url: "https://cdn.simpleicons.org/claude/d97757" },
-    5: { bg: "rgba(24,24,27,0.8)",    bd: "rgba(228,228,231,0.28)", url: "https://cdn.simpleicons.org/cursor/ffffff" },
-    6: { bg: "rgba(139,92,246,0.16)", bd: "rgba(139,92,246,0.4)",  url: "https://cdn.simpleicons.org/githubcopilot/a78bfa" },
-    7: { bg: "rgba(6,182,212,0.14)",  bd: "rgba(20,184,166,0.4)",  url: "https://www.google.com/s2/favicons?domain=windsurf.com&sz=64" },
-    8: { bg: "rgba(99,102,241,0.16)", bd: "rgba(99,102,241,0.4)",  url: "https://cdn.simpleicons.org/openrouter/818cf8" },
-  };
-  const b = brands[id];
+  const b = PROVIDER_BRANDS[id];
   if (!b) return `<span class="${cls}" style="background:var(--card-solid);border-color:var(--stroke-strong)">${PROVIDERS[id]?.abbr || "?"}</span>`;
-  return `<span class="${cls}" style="background:${b.bg};border-color:${b.bd}" aria-hidden="true"><img src="${b.url}" alt="${esc(PROVIDERS[id].name)}" width="${imgSize}" height="${imgSize}" style="width:${imgSize}px;height:${imgSize}px;object-fit:contain;border-radius:3px;display:block" loading="lazy" /></span>`;
+  return `<span class="${cls}" style="background:${b.bg};border-color:${b.bd}" aria-hidden="true">${providerIconImg(id, imgSize)}</span>`;
 }
 function getConn(id, ov) { return ov||st.connections[id]||"Ready"; }
 function getQuota(id, w, opts = {}) {
@@ -897,15 +907,79 @@ function notchFillets(pos) {
   if(pos==="bottom-right")return filletSvg("bottom:0;left:-18px",BR)+filletSvg("right:0;top:-18px",BR);
   return "";
 }
+function readoutTone(palette, usedPct) {
+  if (usedPct === null) return "var(--text-3)";
+  if (palette === "Heat") {
+    if (usedPct <= 35) return "#fef3c7";
+    if (usedPct <= 60) return "#facc15";
+    if (usedPct <= 80) return "#fb923c";
+    return "#f87171";
+  }
+  if (palette === "Traffic") {
+    if (usedPct <= 35) return "#4ade80";
+    if (usedPct <= 65) return "#facc15";
+    if (usedPct <= 80) return "#fb923c";
+    return "#f87171";
+  }
+  // Cool
+  if (usedPct <= 35) return "#7dd3fc";
+  if (usedPct <= 60) return "#38bdf8";
+  if (usedPct <= 80) return "#c084fc";
+  return "#f472b6";
+}
 function renderReadout(id, sample = false) {
-  const t=activeTheme(); const ids=sample?[0,1]:activeProviders(); const vis=ids.slice(0,2); const ov=Math.max(0,ids.length-2);
+  const t=activeTheme();
+  if(["Heat","Traffic","Cool","Plain","LogoRings"].includes(id)){
+    const logoIds=sample?[4,0,5]:activeProviders();
+    const visLogo=logoIds.slice(0,3);
+    const ovLogo=Math.max(0,logoIds.length-3);
+    if(!visLogo.length) return `<span class="mono" style="font-size:10px;color:${t.text}88">—</span>`;
+    const samplePairs={4:[34,58],0:[12,91],5:[82,null]};
+    const getVals=(pid)=>{
+      if(sample&&samplePairs[pid]) return samplePairs[pid];
+      const r0=getQuota(pid,0,{sample}).remaining;
+      const r1=getQuota(pid,1,{sample}).remaining;
+      return [r0===null?null:(st.showUsed?100-r0:r0), r1===null?null:(st.showUsed?100-r1:r1)];
+    };
+    const getUsedPct=(pid, wi)=>{
+      if(sample&&samplePairs[pid]){const v=samplePairs[pid][wi];return v===null?null:v;}
+      const r=getQuota(pid,wi,{sample}).remaining;
+      return r===null?null:(100-r);
+    };
+    let items="";
+    if(id==="Plain"){
+      items=visLogo.map(pid=>{
+        const [v0]=getVals(pid);
+        return `<span style="display:inline-flex;align-items:center;gap:4px">${providerIconImg(pid,15)}<span style="font-size:11px;font-weight:600;color:${t.text};line-height:1">${v0===null?"—":v0}</span></span>`;
+      }).join("");
+    } else if(id==="LogoRings"){
+      const c=2*Math.PI*9.5;
+      items=visLogo.map(pid=>{
+        const r0=sample&&samplePairs[pid]?100-samplePairs[pid][0]:getQuota(pid,0,{sample}).remaining;
+        const arcColor=r0===null?t.text+"28":r0<=st.alertThreshold?t.alert:t.accent;
+        const dash=r0===null?0:(c*r0/100);
+        return `<span style="position:relative;width:22px;height:22px;display:inline-flex;align-items:center;justify-content:center;flex:none"><svg width="22" height="22" viewBox="0 0 22 22" style="position:absolute;inset:0;transform:rotate(-90deg)"><circle cx="11" cy="11" r="9.5" fill="none" stroke="${t.text}28" stroke-width="1.8"/><circle cx="11" cy="11" r="9.5" fill="none" stroke="${arcColor}" stroke-width="1.8" stroke-linecap="round" stroke-dasharray="${dash.toFixed(1)} ${c.toFixed(1)}"/></svg><span style="position:relative;z-index:1;display:inline-flex">${providerIconImg(pid,12)}</span></span>`;
+      }).join("");
+    } else {
+      const fontCss=id==="Traffic"?"font-family:var(--mono);":id==="Cool"?"font-stretch:condensed;letter-spacing:-0.02em;":"";
+      items=visLogo.map(pid=>{
+        const [v0,v1]=getVals(pid);
+        const c0=readoutTone(id,getUsedPct(pid,0));
+        const c1=readoutTone(id,getUsedPct(pid,1));
+        const two=v1!==null;
+        return `<span style="display:inline-flex;align-items:center;gap:4px">${providerIconImg(pid,15)}<span style="display:inline-flex;flex-direction:column;justify-content:center;${fontCss}font-size:${two?'9.5px':'10.5px'};line-height:1.08;font-weight:700;text-align:right"><span style="color:${c0}">${v0===null?"—":`${v0}%`}</span>${two?`<span style="color:${c1}">${v1}%</span>`:""}</span></span>`;
+      }).join("");
+    }
+    return `<span style="display:inline-flex;align-items:center;gap:${id==='LogoRings'?'6px':'9px'};white-space:nowrap">${items}${ovLogo>0?`<span class="mono" style="font-size:9px;padding:0 4px;border-radius:99px;background:${t.accent};color:${t.bg};font-weight:700">+${ovLogo}</span>`:""}</span>`;
+  }
+  const ids=sample?[0,1]:activeProviders(); const vis=ids.slice(0,2); const ov=Math.max(0,ids.length-2);
   const flat=[0,1].flatMap(i=>vis[i]!==undefined?[getQuota(vis[i],0,{sample}).remaining,getQuota(vis[i],1,{sample}).remaining]:[null,null]);
   let body="";
   if(id==="Rings"){const c=2*Math.PI*5;body=flat.map(v=>`<svg width="13" height="13" viewBox="0 0 13 13"><circle cx="6.5" cy="6.5" r="5" fill="none" stroke="${t.text}24" stroke-width="2"/><circle cx="6.5" cy="6.5" r="5" fill="none" stroke="${v===null?t.text+'24':v<=st.alertThreshold?t.alert:t.accent}" stroke-width="2" stroke-dasharray="${v===null?0:(c*v/100).toFixed(1)} ${c.toFixed(1)}" transform="rotate(-90 6.5 6.5)"/></svg>`).join("");}
   else if(id==="Numbers"){const f=v=>v===null?"—":(st.showUsed?100-v:v);body=`<span class="mono" style="font-size:10px;color:${t.text};font-weight:700">${f(flat[0])}/${f(flat[1])}${ids.length>1?` · ${f(flat[2])}/${f(flat[3])}`:""}</span>`;}
   else if(id==="Ticks"){body=`<span style="display:inline-flex;align-items:flex-end;gap:2px;height:13px">${flat.map(v=>`<span style="width:3px;border-radius:1px;height:${v===null?2:Math.max(2,Math.round(v/100*13))}px;background:${v!==null&&v<=st.alertThreshold?t.alert:t.accent}"></span>`).join("")}</span>`;}
   else{body=`<span style="display:grid;grid-template-columns:repeat(2,6px);gap:2px">${flat.map(v=>`<span style="width:6px;height:6px;border-radius:1px;background:${v===null?t.text+'24':v<=st.alertThreshold?t.alert:t.accent};opacity:${v===null?1:Math.max(0.28,v/100).toFixed(2)}"></span>`).join("")}</span>`;}
-  return `<span style="display:inline-flex;align-items:center;gap:4px">${body}${ov>0?`<span class="mono" style="font-size:9px;padding:0 4px;border-radius:99px;background:${t.accent};color:${t.bg};font-weight:700">+${ov}</span>`:""}</span>`;
+  return `<span style="display:inline-flex;align-items:center;gap:4px;white-space:nowrap">${body}${ov>0?`<span class="mono" style="font-size:9px;padding:0 4px;border-radius:99px;background:${t.accent};color:${t.bg};font-weight:700">+${ov}</span>`:""}</span>`;
 }
 function renderSkinVis(skinId, q) {
   const rem=q.remaining; if(rem===null) return `<div class="hr-bar"><span style="width:0%"></span></div>`;
@@ -1640,8 +1714,8 @@ function pageStudio() {
     <div class="skin-grid">${filtered.map(s=>`<div class="skin-card ${st.skin===s.id?'active':''}" role="button" tabindex="0" data-action="skin" data-id="${s.id}"><div style="display:flex;justify-content:space-between;align-items:center"><div><strong>${s.name}</strong><div style="font-size:11px;color:var(--text-3)">${s.desc}</div></div><span class="badge ${st.skin===s.id?'ok':''}">${st.skin===s.id?'Active':'Use'}</span></div><div class="skin-well">${renderPopup(s.id,{live:false})}</div></div>`).join("")}</div>`;
   } else {
     tabBody=`<div class="rd-grid">${READOUTS.map(r=>`<button type="button" class="rd-card ${st.readout===r.id?'active':''}" data-action="readout" data-id="${r.id}">
-      <div style="display:flex;justify-content:space-between;width:100%"><strong>${r.name}</strong>${st.readout===r.id?`<span class="badge ok">Active</span>`:''}</div>
-      <div class="tb-sim"><span class="tb-sim-l"><span class="tb-app-dot"></span><span class="tb-app-dot"></span><span class="tb-app-dot"></span></span><span class="tb-sim-r"><span style="padding:3px 7px;border-radius:5px;background:${th.bg}">${renderReadout(r.id,true)}</span><span class="tb-clock">3:42 PM</span></span></div>
+      <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:8px;width:100%"><div><strong>${r.name}</strong><div style="font-size:11px;color:var(--text-3)">${r.desc}</div></div>${st.readout===r.id?`<span class="badge ok">Active</span>`:''}</div>
+      <div class="tb-sim"><span class="tb-sim-l"><span class="tb-app-dot"></span><span class="tb-app-dot"></span></span><span class="tb-sim-r"><span style="display:inline-flex;align-items:center;padding:4px 8px;border-radius:5px;background:${th.bg};white-space:nowrap">${renderReadout(r.id,true)}</span><span class="tb-clock">3:42 PM</span></span></div>
     </button>`).join("")}</div>`;
   }
   return `<div style="display:flex;justify-content:space-between;align-items:center"><h1>Studio</h1><button type="button" class="f-btn" data-action="restore">Restore defaults</button></div>
