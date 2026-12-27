@@ -866,6 +866,8 @@ const st = {
   provider: 0, windowIdx: 0, range: "Current", historyCleared: false, confirmClear: false,
   insSelected: null, insWindow: 0, insRange: "7d",
   insComparePrev: true, insSelectedDay: null, insSelectedWinIdx: null,
+  insCustomizeOpen: false,
+  insCards: { burndown: true, timeline: true, outcomes: true, daily: true, routing: true, resets: true, heatmap: true, efficiency: true },
   trayOnly: false, hoverOpen: true, hot: true, corner: "top-center", delayMs: 350, secondDisplay: false, launch: false,
   alertEnabled: true, alertThreshold: 20, alertScope: "both", alertReset: true,
   refreshSec: 120, retentionDays: 30, recordHistory: true,
@@ -1288,6 +1290,16 @@ function insTimeLabels(range, count) {
   return out;
 }
 
+const INS_CARD_LIST = [
+  { id: "burndown", name: "Burn-Down & Bursts", tag: "Story" },
+  { id: "timeline", name: "Multi-Period History", tag: "Classic" },
+  { id: "outcomes", name: "Window Outcomes", tag: "Story" },
+  { id: "daily", name: "Daily Burn & YoY", tag: "Story" },
+  { id: "routing", name: "Routing Matrix", tag: "Story" },
+  { id: "resets", name: "Resets & Pace", tag: "Story" },
+  { id: "heatmap", name: "Activity Heatmap", tag: "Classic" },
+  { id: "efficiency", name: "Efficiency & Share", tag: "Classic" },
+];
 function pageInsights() {
   const active = activeProviders();
   if (!active.length) {
@@ -1559,12 +1571,88 @@ function pageInsights() {
   const resetRows = (isSolo ? [0, 1].map(wi => ({ id: sel[0], wi, label: `${PROVIDERS[sel[0]].short} · ${wi === 0 ? "5h" : "Weekly"}`, q: getQuota(sel[0], wi), col: wi === 0 ? providerColor(sel[0], active) : "color-mix(in srgb, " + providerColor(sel[0], active) + " 65%, var(--text))" }))
     : sel.map(id => ({ id, wi: win, label: PROVIDERS[id].short, q: getQuota(id, win), col: providerColor(id, active) })));
 
+  // Classic cards data (Multi-Period History, Activity Heatmap, Quota Efficiency & Share)
+  const cards = st.insCards || {};
+  const enabledCardsCount = INS_CARD_LIST.filter(c => cards[c.id] !== false).length;
+
+  const classicTimelineSeries = new Map();
+  sel.forEach(id => classicTimelineSeries.set(id, insSeriesData(id, win, range)));
+  const cPtCount = classicTimelineSeries.get(sel[0]).length;
+  const cLabels = insTimeLabels(range, cPtCount);
+  const cW = 820, cH = 200, cPL = 38, cPR = 16, cPT = 16, cPB = 22;
+  const cCW = cW - cPL - cPR, cCH = cH - cPT - cPB, cNX = Math.max(1, cPtCount - 1);
+  const cGrid = [0, 25, 50, 75, 100].map(v => {
+    const y = cPT + (1 - v / 100) * cCH;
+    return `<line x1="${cPL}" y1="${y.toFixed(1)}" x2="${cW - cPR}" y2="${y.toFixed(1)}" stroke="color-mix(in srgb,var(--text) 8%,transparent)" stroke-width="1"/><text x="${cPL - 7}" y="${(y + 3.5).toFixed(1)}" text-anchor="end" font-size="9.5" fill="var(--text-3)" font-family="var(--mono)">${v}%</text>`;
+  }).join("");
+  const cThY = cPT + (1 - st.alertThreshold / 100) * cCH;
+  const cThLine = `<line x1="${cPL}" y1="${cThY.toFixed(1)}" x2="${cW - cPR}" y2="${cThY.toFixed(1)}" stroke="var(--err)" stroke-width="1.3" stroke-dasharray="5 4" opacity="0.72"/><text x="${cW - cPR - 2}" y="${(cThY - 4).toFixed(1)}" text-anchor="end" font-size="9" fill="var(--err)" font-family="var(--mono)" opacity="0.88">Alert ${st.alertThreshold}%</text>`;
+  const cResetIdxs = [...new Set(sel.flatMap(id => (classicTimelineSeries.get(id) || []).map((pt, i) => pt.k === "reset" ? i : -1).filter(i => i >= 0)))];
+  const cResetMarks = cResetIdxs.map(i => {
+    const x = cPL + (i / cNX) * cCW;
+    return `<line x1="${x.toFixed(1)}" y1="${cPT}" x2="${x.toFixed(1)}" y2="${cPT + cCH}" stroke="var(--warn)" stroke-width="1.2" stroke-dasharray="3 3" opacity="0.55"/><text x="${x.toFixed(1)}" y="${cPT - 4}" text-anchor="middle" font-size="8.5" fill="var(--warn)" font-family="var(--mono)" opacity="0.8">reset</text>`;
+  }).join("");
+  const cDefs = sel.map(id => {
+    const c = providerColor(id, active);
+    return `<linearGradient id="ins-hist-g-${id}" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="${c}" stop-opacity="0.2"/><stop offset="100%" stop-color="${c}" stop-opacity="0.01"/></linearGradient>`;
+  }).join("");
+  const cSeriesSvg = sel.map(id => {
+    const col = providerColor(id, active);
+    const pts = classicTimelineSeries.get(id) || [];
+    const segs = []; let cur = []; const dots = [];
+    const flush = () => {
+      if (cur.length > 1) {
+        const lineStr = cur.map(p => `${p.x.toFixed(1)},${p.y.toFixed(1)}`).join(" ");
+        const areaStr = `${cur[0].x.toFixed(1)},${(cPT + cCH).toFixed(1)} ${lineStr} ${cur[cur.length - 1].x.toFixed(1)},${(cPT + cCH).toFixed(1)}`;
+        segs.push(`<polygon points="${areaStr}" fill="url(#ins-hist-g-${id})"/>`);
+        segs.push(`<polyline points="${lineStr}" fill="none" stroke="${col}" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"/>`);
+      }
+      cur = [];
+    };
+    pts.forEach((pt, idx) => {
+      const x = cPL + (idx / cNX) * cCW;
+      if (pt.k === "val" || pt.k === "reset") {
+        const y = cPT + (1 - pt.v / 100) * cCH;
+        cur.push({ x, y });
+        if (pt.k === "val") dots.push(`<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="2.5" fill="var(--card-solid)" stroke="${col}" stroke-width="1.7"/>`);
+      } else flush();
+    });
+    flush();
+    return segs.join("") + dots.join("");
+  }).join("");
+  const cXAxis = [0, Math.floor(cNX / 2), cNX].map(i => {
+    const x = cPL + (i / cNX) * cCW;
+    const anchor = i === 0 ? "start" : i === cNX ? "end" : "middle";
+    return `<text x="${x.toFixed(1)}" y="${cH - 5}" text-anchor="${anchor}" font-size="9.5" fill="var(--text-3)" font-family="var(--mono)">${esc(cLabels[i])}</text>`;
+  }).join("");
+
+  const hmTint = isSolo ? providerColor(sel[0], active) : "var(--accent)";
+  const hmSeed = sel.reduce((s, id) => s + id * 7 + 3, win * 5);
+
+  const rangeDays = range === "24h" ? 1 : range === "7d" ? 7 : 30;
+  const effRows = sel.map(id => {
+    const q = getQuota(id, win);
+    const rem = q.remaining;
+    const used = rem === null ? 0 : 100 - rem;
+    const wasted = rem === null ? 0 : Math.round(rem * ((100 - Math.min(95, q.elapsed)) / 240 + 0.14));
+    const usable = rem === null ? 0 : Math.max(0, rem - wasted);
+    const provAvgDay = Math.round(dayTotals.reduce((s, day) => s + ((day.parts.find(p => p.id === id) || {}).val || 0), 0) / 7);
+    const cumPct = rem === null ? null : Math.round(provAvgDay * (win === 0 ? rangeDays : rangeDays / 7));
+    return { id, rem, used, wasted, usable, cumPct, col: providerColor(id, active) };
+  });
+  const shareVals = sel.map(id => {
+    const q = getQuota(id, win);
+    return { id, val: q.remaining === null ? 0 : Math.max(4, 100 - q.remaining), col: providerColor(id, active) };
+  });
+  const shareSum = shareVals.reduce((s, x) => s + x.val, 0) || 1;
+
   return `<div style="display:flex;justify-content:space-between;align-items:flex-end;gap:12px;flex-wrap:wrap">
     <div>
       <h1>Insights</h1>
       <div class="subtitle">${isAll ? `All ${active.length} active providers` : sel.map(id => PROVIDERS[id].short).join(", ")} · ${winLbl} · ${rangeLbl}</div>
     </div>
     <div style="display:flex;gap:8px;flex-wrap:wrap">
+      <button type="button" class="f-btn ${st.insCustomizeOpen ? 'accent' : ''}" data-action="ins-toggle-customize">Cards (${enabledCardsCount}/${INS_CARD_LIST.length})</button>
       <button type="button" class="f-btn" data-action="ins-export">Export JSON</button>
       <button type="button" class="f-btn accent" data-action="refresh">↻ Refresh</button>
     </div>
@@ -1595,6 +1683,24 @@ function pageInsights() {
     </div>
   </div>
 
+  ${st.insCustomizeOpen ? `<div class="f-card panel-reveal" style="gap:10px;padding:12px 14px">
+    <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap">
+      <strong style="font-size:12.5px">Choose Insights cards</strong>
+      <div style="display:flex;gap:6px">
+        <button type="button" class="f-btn sm" data-action="ins-cards-all">Show all</button>
+        <button type="button" class="f-btn sm" data-action="ins-cards-story">Story only</button>
+      </div>
+    </div>
+    <div class="ins-chips">
+      ${INS_CARD_LIST.map(c => {
+        const on = cards[c.id] !== false;
+        return `<button type="button" class="ins-chip ${on ? 'active' : ''}" style="--chip-c:${c.tag === 'Story' ? 'var(--accent)' : 'var(--ok)'}" data-action="ins-toggle-card" data-card="${c.id}">
+          <span class="ins-chip-dot"></span>${esc(c.name)} <span style="font-size:9.5px;color:var(--text-3);font-weight:500">${c.tag}</span>
+        </button>`;
+      }).join("")}
+    </div>
+  </div>` : ""}
+
   <div class="ins-story ${storyTone}">
     <div style="min-width:0">${storyHeadline}</div>
     <span class="badge ${storyTone === 'err' ? 'err' : storyTone === 'warn' ? 'warn' : 'ok'}" style="flex:none">${esc(storyMeta)}</span>
@@ -1623,7 +1729,13 @@ function pageInsights() {
     </div>
   </div>
 
-  <div class="f-card">
+  ${enabledCardsCount === 0 ? `<div class="f-card" style="align-items:center;padding:38px;text-align:center;gap:10px">
+    <strong>All Insights cards are hidden</strong>
+    <span class="subtitle">Pick the visualizations you want to keep.</span>
+    <button type="button" class="f-btn accent" data-action="ins-cards-all">Show all cards</button>
+  </div>` : ""}
+
+  ${cards.burndown !== false ? `<div class="f-card">
     <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap">
       <div style="display:flex;align-items:center;gap:14px;flex-wrap:wrap">
         <strong>Burn-Down Forecast &amp; Bursts · ${winLbl}</strong>
@@ -1645,10 +1757,29 @@ function pageInsights() {
       <svg class="chart-svg" viewBox="0 0 ${W} ${HB}" style="width:100%;height:auto;display:block">${burstBarsSvg}</svg>
       <div class="ins-tl-tip hidden" id="ins-tl-tip"></div>
     </div>`}
-  </div>
+  </div>` : ""}
 
-  <div class="ins-grid-2">
-    <div class="f-card">
+  ${cards.timeline !== false ? `<div class="f-card">
+    <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap">
+      <div style="display:flex;align-items:center;gap:14px;flex-wrap:wrap">
+        <strong>Multi-Period History · ${winLbl}</strong>
+        <div style="display:flex;gap:10px;font-size:11.5px;color:var(--text-2);flex-wrap:wrap">
+          ${sel.map(id => `<span style="display:inline-flex;align-items:center;gap:5px"><span style="width:9px;height:3px;border-radius:99px;background:${providerColor(id, active)}"></span>${esc(PROVIDERS[id].short)} <span class="mono" style="color:var(--text-3)">${fmtPct(getQuota(id, win).remaining)}</span></span>`).join("")}
+        </div>
+      </div>
+      <span class="badge" style="font-size:10px">Classic</span>
+    </div>
+    ${tlEmpty ? `<div style="padding:34px;text-align:center;color:var(--text-3)">No recorded readings for this range yet.</div>` : `
+    <div class="ins-tl-wrap">
+      <svg class="chart-svg" viewBox="0 0 ${cW} ${cH}" style="width:100%;height:auto;display:block">
+        <defs>${cDefs}</defs>
+        ${cGrid}${cThLine}${cResetMarks}${cSeriesSvg}${cXAxis}
+      </svg>
+    </div>`}
+  </div>` : ""}
+
+  ${(cards.outcomes !== false || cards.daily !== false || cards.routing !== false || cards.resets !== false || cards.heatmap !== false || cards.efficiency !== false) ? `<div class="ins-grid-2">
+    ${cards.outcomes !== false ? `<div class="f-card">
       <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap">
         <strong>Completed Window Outcomes</strong>
         <span style="font-size:11px;color:var(--text-3)">${wallHitsCount} wall · ${optCount} optimal · ${underCount} low</span>
@@ -1671,9 +1802,9 @@ function pageInsights() {
         <span><strong>${activeWf.lbl}</strong> · <span class="mono">${activeWf.usedPct}%</span> used · Peak burst <span class="mono">${activeWf.peakBurst}%</span></span>
         <span class="badge ${activeWf.state === 'wall' ? 'err' : activeWf.state === 'optimal' ? 'ok' : ''}">${activeWf.state === "wall" ? `Hit wall · ${activeWf.lockoutMin}m wait` : activeWf.state === "optimal" ? "Well utilized" : `${100 - activeWf.usedPct}% left unspent`}</span>
       </div>` : ""}
-    </div>
+    </div>` : ""}
 
-    <div class="f-card">
+    ${cards.daily !== false ? `<div class="f-card">
       <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap">
         <strong>Daily Burn &amp; Week-over-Week</strong>
         <span class="badge ${avgDay > 100 ? 'warn' : ''}">Avg ${avgDay}%</span>
@@ -1701,9 +1832,9 @@ function pageInsights() {
         <span><strong>${selDayObj.name}</strong> · <span class="mono">${selDayObj.sum}%</span> (${(selDayObj.sum / 100).toFixed(1)}×) · ${selDayObj.parts.map(p => `${esc(PROVIDERS[p.id].short)} ${p.val}%`).join(" · ")}</span>
         <span class="mono" style="color:${selDayObj.sum > selDayObj.prevSum ? 'var(--warn)' : 'var(--ok)'}">${selDayObj.sum >= selDayObj.prevSum ? "+" : ""}${selDayObj.sum - selDayObj.prevSum}% vs prev</span>
       </div>` : `<div style="font-size:11px;color:var(--text-3)">${st.insComparePrev ? "Dashed outline = previous week · " : ""}Click any day to break down providers</div>`}
-    </div>
+    </div>` : ""}
 
-    <div class="f-card">
+    ${cards.routing !== false ? `<div class="f-card">
       <div style="display:flex;justify-content:space-between;align-items:center;gap:8px">
         <strong>Routing Matrix</strong>
         <span style="font-size:11px;color:var(--text-3)">Headroom vs velocity</span>
@@ -1732,9 +1863,9 @@ function pageInsights() {
           }).join("")}
         </svg>
       </div>
-    </div>
+    </div>` : ""}
 
-    <div class="f-card">
+    ${cards.resets !== false ? `<div class="f-card">
       <div style="display:flex;justify-content:space-between;align-items:center;gap:8px">
         <strong>Upcoming Resets &amp; Pace</strong>
         <span style="font-size:11px;color:var(--text-3)">${win === 0 ? "0h → 5h" : "0d → 7d"}</span>
@@ -1762,8 +1893,64 @@ function pageInsights() {
           </div>`;
         }).join("")}
       </div>
-    </div>
-  </div>`;
+    </div>` : ""}
+
+    ${cards.heatmap !== false ? `<div class="f-card">
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:8px">
+        <strong>Activity Heatmap</strong>
+        <span style="font-size:11px;color:var(--text-3)">${isSolo ? esc(PROVIDERS[sel[0]].short) : "Combined"} · 7d · Classic</span>
+      </div>
+      <div class="ins-hm-grid">
+        ${["Mon","Tue","Wed","Thu","Fri","Sat","Sun"].map((day, r) =>
+          `<span class="ins-hm-lbl">${day}</span>` +
+          Array.from({ length: 12 }, (_, c) => {
+            const lvl = ((r * 5 + c * 3 + hmSeed + (r === 3 ? 4 : 0) + (c >= 4 && c <= 8 ? 2 : 0)) % 5);
+            const alpha = [0.06, 0.22, 0.42, 0.68, 0.94][lvl];
+            const hr = `${String(c * 2).padStart(2, "0")}:00–${String(c * 2 + 2).padStart(2, "0")}:00`;
+            return `<div class="ins-hm-cell" title="${day} ${hr} · Intensity ${lvl}/4" style="background:${lvl === 0 ? 'color-mix(in srgb,var(--text) 6%,transparent)' : `color-mix(in srgb,${hmTint} ${Math.round(alpha * 100)}%,transparent)`}"></div>`;
+          }).join("")
+        ).join("")}
+      </div>
+      <div style="display:flex;justify-content:space-between;align-items:center;font-size:10px;color:var(--text-3);padding-left:32px" class="mono">
+        <span>00:00</span><span>08:00</span><span>16:00</span><span>22:00</span>
+      </div>
+    </div>` : ""}
+
+    ${cards.efficiency !== false ? `<div class="f-card">
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap">
+        <strong>Quota Efficiency${sel.length >= 2 ? " &amp; Share" : ""}</strong>
+        <div style="display:flex;gap:8px;font-size:10.5px;color:var(--text-3)">
+          <span style="display:inline-flex;align-items:center;gap:4px"><span style="width:7px;height:7px;border-radius:2px;background:var(--accent)"></span>Used</span>
+          <span style="display:inline-flex;align-items:center;gap:4px"><span style="width:7px;height:7px;border-radius:2px;background:var(--ok)"></span>Headroom</span>
+          <span style="display:inline-flex;align-items:center;gap:4px"><span style="width:7px;height:7px;border-radius:2px;background:color-mix(in srgb,var(--text) 22%,transparent)"></span>Unused</span>
+        </div>
+      </div>
+      <div class="ins-eff-list">
+        ${effRows.map(row => `
+          <div class="ins-eff-row">
+            <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:12px">
+              <span style="display:inline-flex;align-items:center;gap:6px;font-weight:580"><span style="width:8px;height:8px;border-radius:99px;background:${row.col}"></span>${esc(PROVIDERS[row.id].short)}${row.cumPct !== null ? `<span class="badge ${row.cumPct > 100 ? 'warn' : ''}" style="padding:0 5px;font-size:9.5px;font-family:var(--mono)">${row.cumPct}% · ${(row.cumPct / 100).toFixed(1)}×</span>` : ""}</span>
+              <span class="mono" style="font-size:11px;color:var(--text-2)">${row.rem === null ? "—" : `${row.used}% used · ${row.usable}% left · ${row.wasted}% est. unused`}</span>
+            </div>
+            <div class="ins-eff-bar">
+              <div class="ins-eff-seg" style="width:${row.used}%;background:${row.col}"></div>
+              <div class="ins-eff-seg" style="width:${row.usable}%;background:color-mix(in srgb,var(--ok) 72%,transparent)"></div>
+              <div class="ins-eff-seg" style="width:${row.wasted}%;background:color-mix(in srgb,var(--text) 20%,transparent)"></div>
+            </div>
+          </div>`).join("")}
+      </div>
+      ${sel.length >= 2 ? `
+      <div style="padding-top:10px;border-top:1px solid var(--stroke);display:flex;flex-direction:column;gap:7px">
+        <div style="display:flex;justify-content:space-between;font-size:11.5px;color:var(--text-2)"><span>Usage share</span><span class="mono" style="font-size:10.5px;color:var(--text-3)">${sel.length} selected</span></div>
+        <div class="ins-share-bar">
+          ${shareVals.map(s => `<div style="width:${((s.val / shareSum) * 100).toFixed(1)}%;background:${s.col};height:100%" title="${esc(PROVIDERS[s.id].short)}: ${Math.round((s.val / shareSum) * 100)}%"></div>`).join("")}
+        </div>
+        <div style="display:flex;gap:12px;flex-wrap:wrap;font-size:11px;color:var(--text-2)">
+          ${shareVals.map(s => `<span style="display:inline-flex;align-items:center;gap:5px"><span style="width:7px;height:7px;border-radius:99px;background:${s.col}"></span>${esc(PROVIDERS[s.id].short)} <span class="mono" style="color:var(--text-3)">${Math.round((s.val / shareSum) * 100)}%</span></span>`).join("")}
+        </div>
+      </div>` : ""}
+    </div>` : ""}
+  </div>` : ""}`;
 }
 
 function renderProvidersGridHtml() {
@@ -2056,6 +2243,10 @@ function handle(el) {
   else if(a==="ins-pick-day"){const d=+el.dataset.day;st.insSelectedDay=st.insSelectedDay===d?null:d;}
   else if(a==="ins-pick-win"){const wi=+el.dataset.wi;st.insSelectedWinIdx=st.insSelectedWinIdx===wi?null:wi;}
   else if(a==="ins-export"){const sel=insightsProviders();st.notice={m:`Exported Insights JSON for ${sel.length} provider${sel.length===1?"":"s"} (${st.insWindow===0?"5h":"Weekly"} · ${st.insRange}).`};}
+  else if(a==="ins-toggle-customize"){st.insCustomizeOpen=!st.insCustomizeOpen;}
+  else if(a==="ins-toggle-card"){const k=el.dataset.card;if(k in st.insCards)st.insCards[k]=!st.insCards[k];}
+  else if(a==="ins-cards-all"){Object.keys(st.insCards).forEach(k=>st.insCards[k]=true);}
+  else if(a==="ins-cards-story"){st.insCards={burndown:true,timeline:false,outcomes:true,daily:true,routing:true,resets:true,heatmap:false,efficiency:false};}
   else if(a==="jump-h"){st.provider=+el.dataset.p;st.windowIdx=+el.dataset.w;st.page="overview";st.popupOpen=false;st.popupMenu=false;normalize();}
   else if(a==="hp")st.provider=+el.dataset.p;else if(a==="hw")st.windowIdx=+el.dataset.w;else if(a==="hr")st.range=el.dataset.r;
   else if(a==="theme")st.themeId=el.dataset.id;else if(a==="skin")st.skin=el.dataset.id;else if(a==="readout")st.readout=el.dataset.id;
