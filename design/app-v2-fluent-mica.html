@@ -158,6 +158,7 @@ h1 { margin: 0; font-size: 28px; font-weight: 620; letter-spacing: -0.025em; lin
   background: var(--card); border: 1px solid var(--stroke); border-radius: 8px;
   padding: 18px 20px; display: flex; flex-direction: column; gap: 14px;
   box-shadow: var(--card-shadow);
+  transition: border-color 180ms var(--ease), background 180ms var(--ease), box-shadow 180ms var(--ease);
 }
 .f-row {
   background: var(--card); border: 1px solid var(--stroke); border-radius: 8px;
@@ -173,9 +174,11 @@ h1 { margin: 0; font-size: 28px; font-weight: 620; letter-spacing: -0.025em; lin
   display: inline-flex; align-items: center; justify-content: center; gap: 6px;
   padding: 5px 12px; border-radius: 6px; font-size: 12.5px; font-weight: 500;
   background: var(--card); border: 1px solid var(--stroke-strong);
-  transition: background 110ms, filter 110ms, border-color 110ms; white-space: nowrap;
+  transition: background 140ms var(--ease), filter 140ms var(--ease), border-color 140ms var(--ease), transform 140ms var(--ease), box-shadow 140ms var(--ease);
+  white-space: nowrap;
 }
-.f-btn:hover { background: var(--card-hover); }
+.f-btn:hover { background: var(--card-hover); transform: translateY(-0.5px); }
+.f-btn:active { transform: scale(0.96); }
 .f-btn.accent { background: var(--accent); border-color: var(--accent); color: var(--accent-text); font-weight: 600; }
 .f-btn.accent:hover { filter: brightness(1.06); background: var(--accent); }
 .f-btn.danger { background: var(--danger-bg); border-color: var(--danger-bg); color: #ffffff; font-weight: 600; }
@@ -185,41 +188,51 @@ h1 { margin: 0; font-size: 28px; font-weight: 620; letter-spacing: -0.025em; lin
 .f-btn.ghost:hover { background: var(--layer); color: var(--text); }
 
 .f-seg { display: inline-flex; flex-wrap: wrap; gap: 2px; padding: 3px; border-radius: 6px; background: var(--card-solid); border: 1px solid var(--stroke); }
-.f-seg-btn { padding: 4px 10px; border-radius: 4px; font-size: 12px; color: var(--text-2); transition: background 110ms, color 110ms; }
+.f-seg-btn { padding: 4px 10px; border-radius: 4px; font-size: 12px; color: var(--text-2); transition: background 160ms var(--ease), color 160ms var(--ease), box-shadow 160ms var(--ease), transform 140ms var(--ease); }
 .f-seg-btn:hover { color: var(--text); }
+.f-seg-btn:active { transform: scale(0.96); }
 .f-seg-btn.active { background: var(--card); color: var(--text); font-weight: 560; box-shadow: 0 1px 2px rgba(0,0,0,0.16); }
 
 /* Fluent ToggleSwitch */
 .f-sw {
   position: relative; width: 40px; height: 20px; border-radius: 999px;
   background: transparent; border: 1px solid var(--text-2); flex: none;
-  transition: background 140ms var(--ease), border-color 140ms;
+  transition: background 180ms var(--ease), border-color 180ms var(--ease), transform 140ms var(--ease);
 }
 .f-sw::after {
   content: ""; position: absolute; top: 3px; left: 3px; width: 12px; height: 12px;
-  border-radius: 999px; background: var(--text-2); transition: transform 140ms var(--ease), background 140ms;
+  border-radius: 999px; background: var(--text-2);
+  transition: transform 220ms var(--spring), width 160ms var(--ease), background 180ms var(--ease);
 }
+.f-sw:hover::after { transform: scale(1.08); }
+.f-sw:active::after { width: 16px; }
 .f-sw[aria-checked="true"] { background: var(--accent); border-color: var(--accent); }
 .f-sw[aria-checked="true"]::after { transform: translateX(20px); background: var(--accent-text); }
+.f-sw[aria-checked="true"]:hover::after { transform: translateX(20px) scale(1.08); }
+.f-sw[aria-checked="true"]:active::after { transform: translateX(16px); }
 
 /* Pivot Tabs */
 .pivot { display: flex; gap: 24px; border-bottom: 1px solid var(--stroke); }
-.pivot-btn { position: relative; padding: 8px 0; font-size: 13px; font-weight: 500; color: var(--text-2); transition: color 120ms; }
+.pivot-btn { position: relative; padding: 8px 0; font-size: 13px; font-weight: 500; color: var(--text-2); transition: color 160ms var(--ease), transform 120ms var(--ease); }
 .pivot-btn:hover { color: var(--text); }
+.pivot-btn:active { transform: scale(0.97); }
 .pivot-btn.active { color: var(--text); font-weight: 600; }
-.pivot-btn.active::after { content: ""; position: absolute; left: 0; right: 0; bottom: -1px; height: 3px; border-radius: 99px; background: var(--accent); }
+.pivot-btn.active::after { content: ""; position: absolute; left: 0; right: 0; bottom: -1px; height: 3px; border-radius: 99px; background: var(--accent); animation: pivotIn 200ms var(--spring) both; transform-origin: center; }
+@keyframes pivotIn { from { transform: scaleX(0.35); opacity: 0.4; } to { transform: scaleX(1); opacity: 1; } }
 
-.badge { display: inline-flex; align-items: center; gap: 5px; padding: 2px 8px; border-radius: 99px; font-size: 11px; font-weight: 560; background: var(--card-solid); color: var(--text-2); white-space: nowrap; }
+.badge { display: inline-flex; align-items: center; gap: 5px; padding: 2px 8px; border-radius: 99px; font-size: 11px; font-weight: 560; background: var(--card-solid); color: var(--text-2); white-space: nowrap; transition: color 180ms var(--ease), background 180ms var(--ease); }
 .badge .dot { width: 6px; height: 6px; border-radius: 99px; background: currentColor; }
 .badge.ok { color: var(--ok); }
 .badge.warn { color: var(--warn); }
 .badge.err { color: var(--err); }
-.notice { display: flex; justify-content: space-between; align-items: center; padding: 9px 14px; border-radius: 8px; background: var(--accent-soft); border: 1px solid color-mix(in srgb, var(--accent) 32%, transparent); font-size: 12.5px; }
+.notice { display: flex; justify-content: space-between; align-items: center; padding: 9px 14px; border-radius: 8px; background: var(--accent-soft); border: 1px solid color-mix(in srgb, var(--accent) 32%, transparent); font-size: 12.5px; animation: noticeIn 200ms var(--spring) both; }
+@keyframes noticeIn { from { opacity: 0; transform: translateY(-6px) scale(0.985); } to { opacity: 1; transform: translateY(0) scale(1); } }
 
 /* Overview */
 .ov-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 16px; }
-.qbtn { display: flex; flex-direction: column; gap: 7px; width: 100%; padding: 12px 14px; border-radius: 7px; background: var(--card-solid); border: 1px solid var(--stroke); text-align: left; transition: border-color 120ms, background 120ms; }
-.qbtn:hover { border-color: var(--stroke-strong); background: var(--card-hover); }
+.qbtn { display: flex; flex-direction: column; gap: 7px; width: 100%; padding: 12px 14px; border-radius: 7px; background: var(--card-solid); border: 1px solid var(--stroke); text-align: left; transition: border-color 160ms var(--ease), background 160ms var(--ease), transform 160ms var(--ease), box-shadow 160ms var(--ease); }
+.qbtn:hover { border-color: var(--stroke-strong); background: var(--card-hover); transform: translateY(-1px); }
+.qbtn:active { transform: scale(0.99); }
 .qbtn.focused { border-color: var(--accent); }
 .p-track { position: relative; height: 6px; border-radius: 999px; background: color-mix(in srgb, var(--text) 14%, transparent); }
 .p-fill { height: 100%; border-radius: 999px; background: var(--text); opacity: 0.88; transition: width 260ms var(--ease); }
@@ -244,10 +257,13 @@ h1 { margin: 0; font-size: 28px; font-weight: 620; letter-spacing: -0.025em; lin
   background: var(--card); border: 1px solid var(--stroke);
   box-shadow: var(--card-shadow);
   font-size: 12.5px; color: var(--text);
+  transition: border-color 160ms var(--ease), box-shadow 160ms var(--ease), background 160ms var(--ease);
 }
+.search-input:focus { border-color: var(--accent); box-shadow: 0 0 0 2px color-mix(in srgb, var(--accent) 22%, transparent); outline: none; }
 .search-input::placeholder { color: var(--text-3); }
-.search-clear { position: absolute; right: 6px; width: 20px; height: 20px; border-radius: 4px; color: var(--text-3); display: inline-flex; align-items: center; justify-content: center; font-size: 11px; }
+.search-clear { position: absolute; right: 6px; width: 20px; height: 20px; border-radius: 4px; color: var(--text-3); display: inline-flex; align-items: center; justify-content: center; font-size: 11px; transition: background 120ms var(--ease), color 120ms var(--ease), transform 120ms var(--ease); }
 .search-clear:hover { background: var(--layer); color: var(--text); }
+.search-clear:active { transform: scale(0.9); }
 
 .prov-grid-active { display: grid; grid-template-columns: repeat(auto-fill, minmax(290px, 1fr)); gap: 14px; }
 .prov-grid-avail { display: grid; grid-template-columns: repeat(auto-fill, minmax(225px, 1fr)); gap: 12px; }
