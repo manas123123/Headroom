@@ -110,7 +110,7 @@ impl Preview {
     fn dismiss_tray_popup(&mut self, window: &mut Window, cx: &mut Context<Self>) {
         crate::tray::hide_popup(window);
         self.s.menu = None;
-        self.overflow_focus.focus(window);
+        self.root_focus.focus(window);
         cx.notify();
     }
     fn source_focus(&self, source: Source) -> &FocusHandle {
@@ -897,8 +897,8 @@ impl Preview {
                     .child(title("Headroom", 11.7).line_height(relative(1.45))),
             );
         if interactive {
-            head = head.child(
-                self.button(
+            let overflow = self
+                .button(
                     "popup-overflow",
                     row()
                         .gap(px(2.))
@@ -911,9 +911,12 @@ impl Preview {
                 .size(scaled(26.))
                 .p_0()
                 .border_color(rgb(SURFACE))
-                .bg(rgb(SURFACE))
-                .tooltip(|_, cx| cx.new(|_| Tip("More actions".into())).into()),
-            );
+                .bg(rgb(SURFACE));
+            head = head.child(if self.tray_popup {
+                overflow
+            } else {
+                overflow.tooltip(|_, cx| cx.new(|_| Tip("More actions".into())).into())
+            });
         }
         let mut panel = popup_outline(col())
             .relative()
@@ -1812,11 +1815,7 @@ impl Render for Preview {
     fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         if !self.initialized {
             self.initialized = true;
-            if self.tray_popup {
-                self.overflow_focus.focus(window);
-            } else {
-                self.root_focus.focus(window);
-            }
+            self.root_focus.focus(window);
         }
         #[cfg(windows)]
         if self.tray_popup {

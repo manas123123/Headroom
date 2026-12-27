@@ -21,9 +21,9 @@ use windows_sys::Win32::{
     UI::{
         HiDpi::{GetDpiForMonitor, MDT_EFFECTIVE_DPI},
         Shell::{
-            NIF_ICON, NIF_MESSAGE, NIF_SHOWTIP, NIF_TIP, NIM_ADD, NIM_DELETE, NIM_SETFOCUS,
-            NIM_SETVERSION, NIN_SELECT, NOTIFYICON_VERSION_4, NOTIFYICONDATAW,
-            NOTIFYICONIDENTIFIER, Shell_NotifyIconGetRect, Shell_NotifyIconW,
+            NIF_ICON, NIF_MESSAGE, NIF_TIP, NIM_ADD, NIM_DELETE, NIM_SETFOCUS, NIM_SETVERSION,
+            NIN_POPUPOPEN, NIN_SELECT, NOTIFYICON_VERSION_4, NOTIFYICONDATAW, NOTIFYICONIDENTIFIER,
+            Shell_NotifyIconGetRect, Shell_NotifyIconW,
         },
         WindowsAndMessaging::*,
     },
@@ -123,7 +123,7 @@ impl Tray {
 
     fn register(&mut self) -> io::Result<()> {
         let mut data = self.icon_data();
-        data.uFlags = NIF_MESSAGE | NIF_ICON | NIF_TIP | NIF_SHOWTIP;
+        data.uFlags = NIF_MESSAGE | NIF_ICON | NIF_TIP;
         data.uCallbackMessage = TRAY_CALLBACK;
         data.hIcon = self.icon;
         for (slot, letter) in data.szTip.iter_mut().zip("Headroom".encode_utf16()) {
@@ -241,7 +241,7 @@ unsafe extern "system" fn window_proc(
                 unsafe { GetCursorPos(&mut point) };
             }
             let event = match lparam as u16 as u32 {
-                NIN_SELECT | KEY_SELECT => Some(Event::Activate(point)),
+                NIN_POPUPOPEN | KEY_SELECT => Some(Event::Activate(point)),
                 WM_CONTEXTMENU => Some(Event::Menu(point)),
                 _ => None,
             };
@@ -431,9 +431,9 @@ pub fn run(cx: &mut App) {
                         }
                     }
                     if let Some(window) = popup {
-                        if unsafe { IsWindowVisible(window) } != 0 {
-                            unsafe { ShowWindowAsync(window, SW_HIDE) };
-                        } else if let Err(error) = show_popup(window, tray.icon_rect(point)) {
+                        if unsafe { IsWindowVisible(window) } == 0
+                            && let Err(error) = show_popup(window, tray.icon_rect(point))
+                        {
                             show_error(&error);
                         }
                     }
