@@ -342,8 +342,59 @@ h1 { margin: 0; font-size: 28px; font-weight: 620; letter-spacing: -0.025em; lin
 .ins-avg-tag { position: absolute; right: 2px; top: -15px; font-family: var(--mono); font-size: 9.5px; color: var(--text-3); background: var(--card); padding: 0 4px; border-radius: 3px; }
 .ins-ref-line { position: absolute; left: 0; right: 0; border-top: 1.5px dotted color-mix(in srgb, var(--warn) 65%, transparent); pointer-events: none; z-index: 2; }
 .ins-ref-tag { position: absolute; left: 2px; top: -15px; font-family: var(--mono); font-size: 9.5px; color: var(--warn); background: var(--card); padding: 0 4px; border-radius: 3px; }
-.ins-stack-col { display: flex; flex-direction: column; align-items: center; gap: 5px; flex: 1; min-width: 0; z-index: 1; }
-.ins-stack-bar { width: 100%; max-width: 34px; height: 112px; border-radius: 5px; background: color-mix(in srgb, var(--text) 6%, transparent); display: flex; flex-direction: column-reverse; overflow: hidden; }
+.ins-stack-col { display: flex; flex-direction: column; align-items: center; gap: 5px; flex: 1; min-width: 0; z-index: 1; position: relative; }
+.ins-stack-col.clickable { cursor: pointer; padding: 2px 3px; border-radius: 6px; transition: background 140ms var(--ease); }
+.ins-stack-col.clickable:hover { background: color-mix(in srgb, var(--text) 5%, transparent); }
+.ins-stack-col.selected { background: color-mix(in srgb, var(--accent) 12%, transparent); }
+.ins-stack-bar-wrap { position: relative; width: 100%; max-width: 34px; height: 112px; display: flex; align-items: flex-end; justify-content: center; }
+.ins-stack-bar { width: 100%; height: 112px; border-radius: 5px; background: color-mix(in srgb, var(--text) 6%, transparent); display: flex; flex-direction: column-reverse; overflow: hidden; position: relative; z-index: 1; }
+.ins-ghost-bar { position: absolute; left: -3px; right: -3px; bottom: 0; border-radius: 5px 5px 0 0; border: 1px dashed color-mix(in srgb, var(--text) 30%, transparent); border-bottom: none; background: color-mix(in srgb, var(--text) 3%, transparent); pointer-events: none; z-index: 0; transition: height 280ms var(--ease); }
+.ins-day-detail {
+  margin-top: 2px; padding: 9px 12px; border-radius: 7px;
+  background: var(--card-solid); border: 1px solid var(--stroke);
+  display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap;
+  font-size: 11.5px; color: var(--text-2);
+}
+.ins-story {
+  display: flex; align-items: center; justify-content: space-between; gap: 14px; flex-wrap: wrap;
+  padding: 12px 16px; border-radius: 8px;
+  background: var(--card); border: 1px solid var(--stroke); border-left: 3px solid var(--accent);
+  box-shadow: var(--card-shadow); font-size: 12.5px; line-height: 1.45;
+}
+.ins-story.warn { border-left-color: var(--warn); }
+.ins-story.err { border-left-color: var(--err); }
+.ins-story.ok { border-left-color: var(--ok); }
+.ins-sync-well {
+  position: relative; padding: 14px 14px 10px; border-radius: 7px;
+  background: var(--card-solid); border: 1px solid var(--stroke);
+  display: flex; flex-direction: column; gap: 6px;
+}
+.ins-sync-sep { display: flex; justify-content: space-between; align-items: center; border-top: 1px solid var(--stroke); padding-top: 6px; margin-top: 2px; font-size: 10px; color: var(--text-3); }
+.ins-wf-bars { display: flex; align-items: flex-end; gap: 8px; padding: 8px 2px 0; min-height: 132px; }
+.ins-wf-col { flex: 1; min-width: 0; display: flex; flex-direction: column; align-items: center; gap: 5px; }
+.ins-wf-btn {
+  width: 100%; max-width: 38px; height: 98px; padding: 0; border-radius: 6px;
+  background: color-mix(in srgb, var(--text) 5%, transparent); border: 1px solid transparent;
+  display: flex; align-items: flex-end; overflow: hidden; position: relative;
+  transition: transform 140ms var(--ease), border-color 140ms var(--ease), background 140ms var(--ease);
+}
+.ins-wf-btn:hover { transform: translateY(-2px); border-color: var(--stroke-strong); }
+.ins-wf-btn.selected { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent); }
+.ins-wf-fill { width: 100%; border-radius: 4px 4px 0 0; position: relative; transition: height 280ms var(--ease); }
+.ins-wf-fill.underused { border-top: 1.5px dashed color-mix(in srgb, var(--text) 35%, transparent); opacity: 0.65; }
+.ins-wf-cap { position: absolute; top: 0; left: 0; right: 0; height: 4px; background: var(--err); }
+.ins-wf-detail {
+  padding: 9px 12px; border-radius: 7px; background: var(--card-solid); border: 1px solid var(--stroke);
+  display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap;
+  font-size: 11.5px; color: var(--text-2);
+}
+.ins-quad-well { padding: 10px 12px; border-radius: 7px; background: var(--card-solid); border: 1px solid var(--stroke); }
+.ins-reset-list { display: flex; flex-direction: column; gap: 13px; }
+.ins-reset-row { display: flex; flex-direction: column; gap: 5px; }
+.ins-reset-head { display: flex; justify-content: space-between; align-items: center; gap: 8px; font-size: 12px; }
+.ins-reset-track { position: relative; height: 8px; border-radius: 999px; background: color-mix(in srgb, var(--text) 9%, transparent); }
+.ins-reset-fill { position: absolute; left: 0; top: 0; bottom: 0; border-radius: 999px; transition: width 320ms var(--ease); }
+.ins-reset-pin { position: absolute; top: -3px; bottom: -3px; width: 2.5px; border-radius: 2px; background: var(--text); box-shadow: 0 0 0 1px var(--card); }
 .ins-stack-seg { width: 100%; transition: height 320ms var(--ease); }
 .ins-stack-seg + .ins-stack-seg { border-bottom: 1px solid var(--card); }
 .ins-hm-grid { display: grid; grid-template-columns: 28px repeat(12, minmax(0, 1fr)); gap: 4px; align-items: center; }
@@ -364,6 +415,10 @@ body[data-reduced-motion="true"] .ins-hm-cell,
 body[data-reduced-motion="true"] .ins-pace-fill,
 body[data-reduced-motion="true"] .ins-stack-seg,
 body[data-reduced-motion="true"] .ins-eff-seg,
+body[data-reduced-motion="true"] .ins-wf-btn,
+body[data-reduced-motion="true"] .ins-wf-fill,
+body[data-reduced-motion="true"] .ins-ghost-bar,
+body[data-reduced-motion="true"] .ins-reset-fill,
 body[data-reduced-motion="true"] .ins-tl-tip { transition: none !important; }
 .ov-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 16px; }
 .qbtn { display: flex; flex-direction: column; gap: 7px; width: 100%; padding: 12px 14px; border-radius: 7px; background: var(--card-solid); border: 1px solid var(--stroke); text-align: left; transition: border-color 160ms var(--ease), background 160ms var(--ease), transform 160ms var(--ease), box-shadow 160ms var(--ease); }
@@ -810,6 +865,7 @@ const st = {
   connections: PROVIDERS.map(() => "Ready"),
   provider: 0, windowIdx: 0, range: "Current", historyCleared: false, confirmClear: false,
   insSelected: null, insWindow: 0, insRange: "7d",
+  insComparePrev: true, insSelectedDay: null, insSelectedWinIdx: null,
   trayOnly: false, hoverOpen: true, hot: true, corner: "top-center", delayMs: 350, secondDisplay: false, launch: false,
   alertEnabled: true, alertThreshold: 20, alertScope: "both", alertReset: true,
   refreshSec: 120, retentionDays: 30, recordHistory: true,
@@ -1235,10 +1291,10 @@ function insTimeLabels(range, count) {
 function pageInsights() {
   const active = activeProviders();
   if (!active.length) {
-    return `<div><h1>Insights</h1><div class="subtitle">Historical usage, pace, and efficiency</div></div>
+    return `<div><h1>Insights</h1><div class="subtitle">Quota pacing, burn bursts, and routing intelligence</div></div>
       <div class="f-card" style="align-items:center;padding:42px;text-align:center;gap:12px">
         <strong>No providers enabled</strong>
-        <span class="subtitle">Enable at least one provider to compare usage trends and efficiency.</span>
+        <span class="subtitle">Enable at least one provider to unlock burn-down forecasts, burst tracking, and routing insights.</span>
         <button type="button" class="f-btn accent" data-action="nav" data-page="providers">Browse providers</button>
       </div>`;
   }
@@ -1250,185 +1306,268 @@ function pageInsights() {
   const range = st.insRange;
   const rangeLbl = range === "24h" ? "Last 24 hours" : range === "7d" ? "Last 7 days" : "Last 30 days";
   const winLbl = win === 0 ? "5h limit" : "Weekly";
-  const soloCol = isSolo ? providerColor(sel[0], active) : "var(--accent)";
-
-  // Compute series once for consistent KPIs & Timeline
-  const seriesMap = new Map();
-  sel.forEach(id => seriesMap.set(id, insSeriesData(id, win, range)));
-  const ptCount = seriesMap.get(sel[0]).length;
-  const tLabels = insTimeLabels(range, ptCount);
-
-  // KPI calculations
+  const hoursTotal = win === 0 ? 5 : 168;
   const validQs = sel.map(id => ({ id, q: getQuota(id, win) })).filter(x => x.q.remaining !== null);
   const avgUtil = validQs.length
     ? Math.round(validQs.reduce((s, x) => s + (100 - x.q.remaining), 0) / validQs.length)
     : null;
-  const prevDelta = range === "24h" ? (win === 0 ? 4 : 2) : range === "7d" ? -6 : 9;
+  const prevDelta = range === "24h" ? (win === 0 ? 6 : 3) : range === "7d" ? -8 : 11;
 
-  // Peak burn rate (%/hr for 5h or %/day mapped to %/hr for display)
-  let peakRate = null;
-  sel.forEach(id => {
-    const q = getQuota(id, win);
-    if (q.remaining === null || q.unused) return;
-    const used = 100 - q.remaining;
-    const hoursTotal = win === 0 ? 5 : 168;
-    const elapsedHrs = Math.max(0.25, (Math.max(10, q.elapsed) / 100) * hoursTotal);
-    const rate = +(used / elapsedHrs).toFixed(1);
-    if (!peakRate || rate > peakRate.rate) peakRate = { id, rate };
-  });
-
-  // Alert threshold dips across selected series
-  let alertDips = 0;
-  sel.forEach(id => {
-    (seriesMap.get(id) || []).forEach(pt => {
-      if (pt.k === "val" && pt.v <= st.alertThreshold) alertDips++;
-    });
-  });
-
-  // Projected runway for tightest selected provider
-  let runway = { val: "—", sub: "No active readings", tone: "" };
-  if (validQs.length) {
-    const tight = [...validQs].sort((a, b) => a.q.remaining - b.q.remaining)[0];
-    const used = 100 - tight.q.remaining;
-    const hoursTotal = win === 0 ? 5 : 168;
-    const elapsedHrs = Math.max(0.25, (Math.max(10, tight.q.elapsed) / 100) * hoursTotal);
-    const remainingHrs = hoursTotal - elapsedHrs;
-    const burnPerHr = used / elapsedHrs;
-    if (tight.q.remaining === 0) {
-      runway = { val: "Empty", sub: `${PROVIDERS[tight.id].short} · resets ${fmtReset(tight.q)}`, tone: "var(--err)" };
-    } else if (burnPerHr <= 0.1 || tight.q.remaining / burnPerHr >= remainingHrs) {
-      runway = { val: "Safe", sub: `${PROVIDERS[tight.id].short} lasts to reset`, tone: "var(--ok)" };
-    } else {
-      const hrsLeft = tight.q.remaining / burnPerHr;
-      const fmt = hrsLeft >= 24 ? `${(hrsLeft / 24).toFixed(1)}d` : hrsLeft >= 1 ? `${Math.floor(hrsLeft)}h ${Math.round((hrsLeft % 1) * 60)}m` : `${Math.max(1, Math.round(hrsLeft * 60))}m`;
-      runway = { val: fmt, sub: `${PROVIDERS[tight.id].short} at current pace`, tone: hrsLeft < remainingHrs * 0.4 ? "var(--err)" : "var(--warn)" };
-    }
-  }
-
-  // Timeline SVG
-  const tlEmpty = st.historyCleared || st.scenario === "New" || !validQs.length;
-  const W = 820, H = 228, pL = 38, pR = 16, pT = 16, pB = 22;
-  const cw = W - pL - pR, ch = H - pT - pB;
-  const nX = Math.max(1, ptCount - 1);
-  const tlGrid = [0, 25, 50, 75, 100].map(v => {
-    const y = pT + (1 - v / 100) * ch;
-    return `<line x1="${pL}" y1="${y.toFixed(1)}" x2="${W - pR}" y2="${y.toFixed(1)}" stroke="color-mix(in srgb,var(--text) 8%,transparent)" stroke-width="1"/><text x="${pL - 7}" y="${(y + 3.5).toFixed(1)}" text-anchor="end" font-size="9.5" fill="var(--text-3)" font-family="var(--mono)">${v}%</text>`;
-  }).join("");
-  const thY = pT + (1 - st.alertThreshold / 100) * ch;
-  const thLine = `<line x1="${pL}" y1="${thY.toFixed(1)}" x2="${W - pR}" y2="${thY.toFixed(1)}" stroke="var(--err)" stroke-width="1.4" stroke-dasharray="5 4" opacity="0.72"/><text x="${W - pR - 2}" y="${(thY - 4).toFixed(1)}" text-anchor="end" font-size="9.5" fill="var(--err)" font-family="var(--mono)" opacity="0.88">Alert ${st.alertThreshold}%</text>`;
-
-  const resetIdxs = [...new Set(sel.flatMap(id => (seriesMap.get(id) || []).map((pt, i) => pt.k === "reset" ? i : -1).filter(i => i >= 0)))];
-  const resetMarks = resetIdxs.map(i => {
-    const x = pL + (i / nX) * cw;
-    return `<line x1="${x.toFixed(1)}" y1="${pT}" x2="${x.toFixed(1)}" y2="${pT + ch}" stroke="var(--warn)" stroke-width="1.2" stroke-dasharray="3 3" opacity="0.55"/><text x="${x.toFixed(1)}" y="${pT - 4}" text-anchor="middle" font-size="8.5" fill="var(--warn)" font-family="var(--mono)" opacity="0.8">reset</text>`;
-  }).join("");
-
-  const tlDefs = sel.map(id => {
-    const c = providerColor(id, active);
-    return `<linearGradient id="ins-g-${id}" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="${c}" stop-opacity="0.22"/><stop offset="100%" stop-color="${c}" stop-opacity="0.01"/></linearGradient>`;
-  }).join("");
-
-  const tlSeries = sel.map(id => {
-    const col = providerColor(id, active);
-    const pts = seriesMap.get(id) || [];
-    const segs = [];
-    let cur = [];
-    const dots = [];
-    const flush = () => {
-      if (cur.length > 1) {
-        const lineStr = cur.map(p => `${p.x.toFixed(1)},${p.y.toFixed(1)}`).join(" ");
-        const areaStr = `${cur[0].x.toFixed(1)},${(pT + ch).toFixed(1)} ${lineStr} ${cur[cur.length - 1].x.toFixed(1)},${(pT + ch).toFixed(1)}`;
-        segs.push(`<polygon points="${areaStr}" fill="url(#ins-g-${id})"/>`);
-        segs.push(`<polyline points="${lineStr}" fill="none" stroke="${col}" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>`);
-      }
-      cur = [];
-    };
-    pts.forEach((pt, idx) => {
-      const x = pL + (idx / nX) * cw;
-      if (pt.k === "val" || pt.k === "reset") {
-        const y = pT + (1 - pt.v / 100) * ch;
-        cur.push({ x, y });
-        if (pt.k === "val") dots.push(`<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="2.6" fill="var(--card-solid)" stroke="${col}" stroke-width="1.8"/>`);
-      } else flush();
-    });
-    flush();
-    return segs.join("") + dots.join("");
-  }).join("");
-
-  const tlHits = Array.from({ length: ptCount }, (_, i) => {
-    const x = pL + (i / nX) * cw;
-    const stepW = cw / nX;
-    const hx = i === 0 ? pL : x - stepW / 2;
-    const hw = i === 0 || i === ptCount - 1 ? stepW / 2 : stepW;
-    const rows = sel.map(id => {
-      const pt = (seriesMap.get(id) || [])[i];
-      const v = pt && pt.v !== null ? `${pt.v}%` : "—";
-      return `${id}|${PROVIDERS[id].short}|${providerColor(id, active)}|${v}`;
-    }).join(";;");
-    return `<rect class="ins-tl-hit" x="${hx.toFixed(1)}" y="${pT}" width="${hw.toFixed(1)}" height="${ch}" fill="transparent" data-ins-x="${x.toFixed(1)}" data-ins-pct="${((x / W) * 100).toFixed(2)}" data-ins-lbl="${esc(tLabels[i])}" data-ins-rows="${esc(rows)}"/>`;
-  }).join("");
-
-  const tlXAxis = [0, Math.floor(nX / 2), nX].map(i => {
-    const x = pL + (i / nX) * cw;
-    const anchor = i === 0 ? "start" : i === nX ? "end" : "middle";
-    return `<text x="${x.toFixed(1)}" y="${H - 5}" text-anchor="${anchor}" font-size="9.5" fill="var(--text-3)" font-family="var(--mono)">${esc(tLabels[i])}</text>`;
-  }).join("");
-
-  // Pace rows: solo shows both 5h & Weekly; multi shows selected window across providers
-  const paceItems = isSolo
-    ? [0, 1].map(wi => ({ id: sel[0], wi, label: `${wi === 0 ? "5h limit" : "Weekly"}`, col: wi === 0 ? providerColor(sel[0], active) : "color-mix(in srgb, " + providerColor(sel[0], active) + " 68%, var(--text))", q: getQuota(sel[0], wi) }))
-    : sel.map(id => ({ id, wi: win, label: PROVIDERS[id].short, col: providerColor(id, active), q: getQuota(id, win) }));
-
-  // Daily burn stacked bars (Mon–Sun) — uncapped so cumulative 5h resets & stacked providers naturally exceed 100%
-  const dayNames = ["M", "T", "W", "T", "F", "S", "S"];
-  const dayTotals = dayNames.map((_, d) => {
+  // Daily burn stacked bars (Mon–Sun) + previous-week ghost baseline (uncapped >100%)
+  const dayNames = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
+  const dayTotals = dayNames.map((name, d) => {
     const parts = sel.map(id => {
       const q = getQuota(id, win);
-      if (q.remaining === null) return { id, val: 0, col: providerColor(id, active) };
+      if (q.remaining === null) return { id, val: 0, prev: 0, col: providerColor(id, active) };
       const used = 100 - q.remaining;
       const isWknd = d >= 5;
       const wave = (id * 17 + d * 23 + (d === 3 ? 34 : 0) + (d === 1 ? 18 : 0)) % 46;
       const val = win === 0
         ? Math.max(18, Math.round((used * 1.15 + 32 + wave) * (isWknd ? 0.52 : 1.0)))
         : Math.max(6, Math.round((8 + used * 0.22 + (wave % 14)) * (isWknd ? 0.6 : 1.0)));
-      return { id, val, col: providerColor(id, active) };
+      const drift = (((id * 7 + d * 13) % 29) - 12) / 100;
+      const prev = Math.max(0, Math.round(val * (1 - drift)));
+      return { id, val, prev, col: providerColor(id, active) };
     });
     const sum = parts.reduce((s, p) => s + p.val, 0);
-    return { d, label: dayNames[d], parts, sum };
+    const prevSum = parts.reduce((s, p) => s + p.prev, 0);
+    return { d, name, short: name[0], parts, sum, prevSum };
   });
-  const maxDay = Math.max(100, ...dayTotals.map(x => x.sum));
+  const maxDay = Math.max(100, ...dayTotals.map(x => Math.max(x.sum, st.insComparePrev ? x.prevSum : 0)));
   const avgDay = Math.round(dayTotals.reduce((s, x) => s + x.sum, 0) / 7);
   const avgLinePx = Math.round((Math.min(maxDay, avgDay) / maxDay) * 112);
   const refLinePx = Math.round((100 / maxDay) * 112);
+  const selDayObj = st.insSelectedDay !== null ? dayTotals[st.insSelectedDay] : null;
 
-  // Heatmap intensity tinted to solo color or accent
-  const hmTint = isSolo ? providerColor(sel[0], active) : "var(--accent)";
-  const hmSeed = sel.reduce((s, id) => s + id * 7 + 3, win * 5);
+  // Completed Window Outcomes (last 8 windows) — shows Wall hits, Optimal, Underused & >100% credit overage
+  const wfLabels = win === 0
+    ? ["W-8", "W-7", "W-6", "W-5", "W-4", "W-3", "W-2", "W-1"]
+    : ["Wk-8", "Wk-7", "Wk-6", "Wk-5", "Wk-4", "Wk-3", "Wk-2", "Wk-1"];
+  const wfSeed = sel.reduce((s, id) => s + id * 11 + 5, win * 7 + (range === "30d" ? 3 : 0));
+  const wfItems = wfLabels.map((lbl, i) => {
+    const raw = (wfSeed + i * 29 + (i === 4 ? 44 : 0) + (i === 1 ? -18 : 0)) % 95;
+    const basePct = 36 + raw; // 36% .. 130% (can exceed 100% via credit overage)
+    const usedPct = st.scenario === "New" || !validQs.length ? 0 : basePct;
+    const state = usedPct >= 100 ? "wall" : usedPct >= 65 ? "optimal" : "underused";
+    const lockoutMin = state === "wall" ? 18 + ((i * 19 + wfSeed) % 64) : 0;
+    const peakBurst = Math.min(48, Math.max(8, Math.round(usedPct * 0.28 + ((i * 7) % 10))));
+    return { i, lbl, usedPct, state, lockoutMin, peakBurst };
+  });
+  const wfMax = Math.max(100, ...wfItems.map(x => x.usedPct));
+  const wallHitsCount = wfItems.filter(x => x.state === "wall").length;
+  const optCount = wfItems.filter(x => x.state === "optimal").length;
+  const underCount = wfItems.filter(x => x.state === "underused").length;
+  const activeWf = st.insSelectedWinIdx !== null ? wfItems[st.insSelectedWinIdx] : (wfItems.find(x => x.state === "wall") || wfItems[wfItems.length - 1]);
 
-  // Efficiency & Share + cumulative multi-window total
-  const rangeDays = range === "24h" ? 1 : range === "7d" ? 7 : 30;
-  const effRows = sel.map(id => {
-    const q = getQuota(id, win);
-    const rem = q.remaining;
-    const used = rem === null ? 0 : 100 - rem;
-    const wasted = rem === null ? 0 : Math.round(rem * ((100 - Math.min(95, q.elapsed)) / 240 + 0.14));
-    const usable = rem === null ? 0 : Math.max(0, rem - wasted);
-    const provAvgDay = Math.round(dayTotals.reduce((s, day) => s + ((day.parts.find(p => p.id === id) || {}).val || 0), 0) / 7);
-    const cumPct = rem === null ? null : Math.round(provAvgDay * (win === 0 ? rangeDays : rangeDays / 7));
-    return { id, rem, used, wasted, usable, cumPct, col: providerColor(id, active) };
+  // Burn velocity & Runway across selected providers
+  const velStats = validQs.map(({ id, q }) => {
+    const used = 100 - q.remaining;
+    const elapsedPct = Math.max(8, q.elapsed || 50);
+    const elapsedHrs = Math.max(0.25, (elapsedPct / 100) * hoursTotal);
+    const remHrs = Math.max(0, hoursTotal - elapsedHrs);
+    const burnPerHr = q.unused ? 0 : used / elapsedHrs;
+    const pacePct = q.unused ? 0 : Math.round((used / elapsedPct) * 100);
+    const hrsToEmpty = burnPerHr > 0.05 ? q.remaining / burnPerHr : Infinity;
+    const hitsWall = !q.unused && q.remaining === 0 ? true : hrsToEmpty < remHrs;
+    return { id, q, used, elapsedPct, elapsedHrs, remHrs, burnPerHr, pacePct, hrsToEmpty, hitsWall, col: providerColor(id, active) };
   });
-  const shareVals = sel.map(id => {
+  const peakRate = velStats.length
+    ? [...velStats].sort((a, b) => b.burnPerHr - a.burnPerHr)[0]
+    : null;
+  const tightest = velStats.length
+    ? [...velStats].sort((a, b) => a.q.remaining - b.q.remaining)[0]
+    : null;
+  const fallback = velStats.length >= 2
+    ? [...velStats].sort((a, b) => b.q.remaining - a.q.remaining)[0]
+    : null;
+
+  let runway = { val: "—", sub: "No active readings", tone: "" };
+  if (tightest) {
+    if (tightest.q.remaining === 0) {
+      runway = { val: "Empty", sub: `${PROVIDERS[tightest.id].short} · resets ${fmtReset(tightest.q)}`, tone: "var(--err)" };
+    } else if (!tightest.hitsWall) {
+      runway = { val: "Safe", sub: `${PROVIDERS[tightest.id].short} lasts to reset`, tone: "var(--ok)" };
+    } else {
+      const h = tightest.hrsToEmpty;
+      const fmt = h >= 24 ? `${(h / 24).toFixed(1)}d` : h >= 1 ? `${Math.floor(h)}h ${Math.round((h % 1) * 60)}m` : `${Math.max(1, Math.round(h * 60))}m`;
+      runway = { val: fmt, sub: `${PROVIDERS[tightest.id].short} before 0%`, tone: h < tightest.remHrs * 0.4 ? "var(--err)" : "var(--warn)" };
+    }
+  }
+
+  // Narrative takeaway banner
+  let storyTone = "ok";
+  let storyHeadline = "All selected providers are pacing comfortably with room to spare before reset.";
+  let storyMeta = win === 0 ? `Avg ${avgDay}%/day (${(avgDay / 100).toFixed(2)}× windows)` : `${avgUtil !== null ? avgUtil : 0}% avg utilized`;
+  if (!validQs.length) {
+    storyTone = "";
+    storyHeadline = "No live quota readings available right now. Check provider connection or try another scenario.";
+  } else if (tightest && tightest.hitsWall) {
+    storyTone = tightest.q.remaining <= st.alertThreshold ? "err" : "warn";
+    const tName = esc(PROVIDERS[tightest.id].short);
+    const fbTxt = fallback && fallback.id !== tightest.id && fallback.q.remaining > tightest.q.remaining + 12
+      ? ` Switch to <strong>${esc(PROVIDERS[fallback.id].short)}</strong> (${fallback.q.remaining}% left) if you hit the limit.`
+      : "";
+    storyHeadline = tightest.q.remaining === 0
+      ? `<strong>${tName}</strong> has hit 0% and is waiting for reset (${fmtReset(tightest.q)}).${fbTxt}`
+      : `<strong>${tName}</strong> is burning at <span class="mono">${tightest.pacePct}%</span> pace and is projected to hit <strong>0%</strong> in <span class="mono">${runway.val}</span> before reset.${fbTxt}`;
+  } else if (tightest) {
+    storyTone = "ok";
+    const tName = esc(PROVIDERS[tightest.id].short);
+    storyHeadline = `<strong>${tName}</strong> is tracking safely at <span class="mono">${tightest.pacePct}%</span> pace — projected to finish this ${winLbl.toLowerCase()} window with headroom left.`;
+  }
+
+  // Act 1: Synchronized Burn-Down + Forecast (top) & Burn Bursts (bottom)
+  const tlEmpty = st.historyCleared || st.scenario === "New" || !validQs.length;
+  const W = 820, H = 200, HB = 76, pL = 38, pR = 18, pT = 16, pB = 20;
+  const cw = W - pL - pR, ch = H - pT - pB;
+  const nowRatio = 0.70;
+  const nowX = pL + cw * nowRatio;
+  const histSteps = 10; // 11 points from start -> Now
+  const nX = histSteps;
+  const histSeriesMap = new Map();
+  const burstMap = new Map();
+
+  sel.forEach(id => {
     const q = getQuota(id, win);
-    return { id, val: q.remaining === null ? 0 : Math.max(4, 100 - q.remaining), col: providerColor(id, active) };
+    const end = q.remaining ?? 55;
+    const seed = (id + 1) * 2.71 + win * 1.63;
+    const pts = [];
+    for (let i = 0; i <= histSteps; i++) {
+      const t = i / histSteps;
+      const linear = 100 - (100 - end) * t;
+      const shape = Math.sin(t * Math.PI * 1.6 + seed) * (1 - t) * 7.5 + (1 - t) * (t > 0.35 ? 4 : -2);
+      const v = i === 0 ? 100 : i === histSteps ? end : Math.round(Math.max(0, Math.min(100, linear + shape)));
+      pts.push(q.remaining === null ? null : v);
+    }
+    // Enforce monotonic burn-down feel except tiny smoothing if needed
+    for (let i = 1; i < histSteps; i++) {
+      if (pts[i] !== null && pts[i - 1] !== null && pts[i] > pts[i - 1]) {
+        pts[i] = pts[i - 1];
+      }
+    }
+    if (pts[histSteps] !== null && histSteps > 0 && pts[histSteps - 1] !== null && pts[histSteps] > pts[histSteps - 1]) {
+      pts[histSteps - 1] = Math.min(100, pts[histSteps] + 4);
+    }
+    histSeriesMap.set(id, pts);
+    const bursts = [];
+    for (let i = 1; i <= histSteps; i++) {
+      const a = pts[i - 1], b = pts[i];
+      bursts.push(a !== null && b !== null ? Math.max(0, a - b) : 0);
+    }
+    burstMap.set(id, bursts);
   });
-  const shareSum = shareVals.reduce((s, x) => s + x.val, 0) || 1;
+
+  const maxBurst = Math.max(12, ...sel.flatMap(id => burstMap.get(id) || []));
+  const tlGrid = [0, 25, 50, 75, 100].map(v => {
+    const y = pT + (1 - v / 100) * ch;
+    return `<line x1="${pL}" y1="${y.toFixed(1)}" x2="${W - pR}" y2="${y.toFixed(1)}" stroke="color-mix(in srgb,var(--text) 7%,transparent)" stroke-width="1"/><text x="${pL - 7}" y="${(y + 3.5).toFixed(1)}" text-anchor="end" font-size="9.5" fill="var(--text-3)" font-family="var(--mono)">${v}%</text>`;
+  }).join("");
+
+  const alertH = (st.alertThreshold / 100) * ch;
+  const alertZone = `<rect x="${pL}" y="${(pT + ch - alertH).toFixed(1)}" width="${cw}" height="${alertH.toFixed(1)}" fill="var(--err)" opacity="0.06"/><line x1="${pL}" y1="${(pT + ch - alertH).toFixed(1)}" x2="${W - pR}" y2="${(pT + ch - alertH).toFixed(1)}" stroke="var(--err)" stroke-width="1.2" stroke-dasharray="4 4" opacity="0.58"/><text x="${W - pR - 2}" y="${(pT + ch - alertH - 3.5).toFixed(1)}" text-anchor="end" font-size="9" fill="var(--err)" font-family="var(--mono)" opacity="0.85">Alert ${st.alertThreshold}%</text>`;
+
+  const idealLine = `<line x1="${pL}" y1="${pT}" x2="${W - pR}" y2="${pT + ch}" stroke="var(--text)" stroke-width="1.2" stroke-dasharray="5 5" opacity="0.22"/><text x="${(pL + cw * 0.48).toFixed(1)}" y="${(pT + ch * 0.46).toFixed(1)}" font-size="9" fill="var(--text-3)" font-family="var(--mono)" opacity="0.72">ideal pace</text>`;
+
+  const nowDivider = `<line x1="${nowX.toFixed(1)}" y1="${pT}" x2="${nowX.toFixed(1)}" y2="${pT + ch}" stroke="var(--text)" stroke-width="1.2" opacity="0.32"/><text x="${nowX.toFixed(1)}" y="${pT - 4}" text-anchor="middle" font-size="9" fill="var(--text-2)" font-family="var(--mono)" font-weight="600">NOW</text>`;
+
+  const tlDefs = sel.map(id => {
+    const c = providerColor(id, active);
+    return `<linearGradient id="ins-g-${id}" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="${c}" stop-opacity="0.18"/><stop offset="100%" stop-color="${c}" stop-opacity="0.01"/></linearGradient>`;
+  }).join("");
+
+  const tlSeries = sel.map(id => {
+    const col = providerColor(id, active);
+    const pts = histSeriesMap.get(id) || [];
+    const stat = velStats.find(v => v.id === id);
+    const coords = pts.map((v, i) => v === null ? null : { x: pL + (i / nX) * (cw * nowRatio), y: pT + (1 - v / 100) * ch, v }).filter(Boolean);
+    if (coords.length < 2) return "";
+    const lineStr = coords.map(c => `${c.x.toFixed(1)},${c.y.toFixed(1)}`).join(" ");
+    const areaStr = `${coords[0].x.toFixed(1)},${(pT + ch).toFixed(1)} ${lineStr} ${coords[coords.length - 1].x.toFixed(1)},${(pT + ch).toFixed(1)}`;
+    const last = coords[coords.length - 1];
+    let forecast = "";
+    if (stat && !stat.q.unused) {
+      const remW = cw * (1 - nowRatio);
+      if (stat.hitsWall && stat.remHrs > 0) {
+        const wallFrac = Math.max(0.04, Math.min(1, stat.hrsToEmpty / stat.remHrs));
+        const wx = nowX + remW * wallFrac;
+        const wy = pT + ch;
+        forecast = `<line x1="${last.x.toFixed(1)}" y1="${last.y.toFixed(1)}" x2="${wx.toFixed(1)}" y2="${wy.toFixed(1)}" stroke="${col}" stroke-width="2" stroke-dasharray="5 4" opacity="0.82"/><circle cx="${wx.toFixed(1)}" cy="${wy.toFixed(1)}" r="4" fill="var(--err)" stroke="var(--card-solid)" stroke-width="1.5"/><text x="${wx.toFixed(1)}" y="${(wy - 8).toFixed(1)}" text-anchor="middle" font-size="9" fill="var(--err)" font-family="var(--mono)" font-weight="600">Wall</text>`;
+      } else {
+        const projRem = Math.max(0, Math.min(100, Math.round(stat.q.remaining - stat.burnPerHr * stat.remHrs)));
+        const ex = W - pR;
+        const ey = pT + (1 - projRem / 100) * ch;
+        forecast = `<line x1="${last.x.toFixed(1)}" y1="${last.y.toFixed(1)}" x2="${ex.toFixed(1)}" y2="${ey.toFixed(1)}" stroke="${col}" stroke-width="2" stroke-dasharray="5 4" opacity="0.7"/><circle cx="${ex.toFixed(1)}" cy="${ey.toFixed(1)}" r="3.2" fill="var(--card-solid)" stroke="${col}" stroke-width="1.6"/>`;
+      }
+    }
+    return `<polygon points="${areaStr}" fill="url(#ins-g-${id})"/><polyline points="${lineStr}" fill="none" stroke="${col}" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>${forecast}<circle cx="${last.x.toFixed(1)}" cy="${last.y.toFixed(1)}" r="4.2" fill="${col}" stroke="var(--card-solid)" stroke-width="2"/>`;
+  }).join("");
+
+  const tlHits = Array.from({ length: histSteps + 1 }, (_, i) => {
+    const x = pL + (i / nX) * (cw * nowRatio);
+    const stepW = (cw * nowRatio) / nX;
+    const hx = i === 0 ? pL : x - stepW / 2;
+    const hw = i === 0 || i === histSteps ? stepW / 2 : stepW;
+    const lbl = i === 0 ? "Start" : i === histSteps ? "Now" : `${Math.round((i / histSteps) * 100)}% elapsed`;
+    const rows = sel.map(id => {
+      const v = (histSeriesMap.get(id) || [])[i];
+      const delta = i > 0 ? ((burstMap.get(id) || [])[i - 1] || 0) : 0;
+      const vTxt = v === null || v === undefined ? "—" : `${v}%`;
+      const dTxt = delta > 0 ? `-${delta}%` : "";
+      return `${id}|${PROVIDERS[id].short}|${providerColor(id, active)}|${vTxt}|${dTxt}`;
+    }).join(";;");
+    return `<rect class="ins-tl-hit" x="${hx.toFixed(1)}" y="${pT}" width="${hw.toFixed(1)}" height="${ch}" fill="transparent" data-ins-x="${x.toFixed(1)}" data-ins-pct="${((x / W) * 100).toFixed(2)}" data-ins-lbl="${esc(lbl)}" data-ins-rows="${esc(rows)}"/>`;
+  }).join("");
+
+  const burstBarsSvg = (() => {
+    const bT = 8, bH = HB - 22;
+    const slotW = (cw * nowRatio) / histSteps;
+    const barGroupW = Math.min(26, slotW * 0.68);
+    const subW = barGroupW / Math.max(1, sel.length);
+    const bars = [];
+    for (let i = 0; i < histSteps; i++) {
+      const cx = pL + ((i + 0.5) / histSteps) * (cw * nowRatio);
+      sel.forEach((id, si) => {
+        const val = (burstMap.get(id) || [])[i] || 0;
+        const bh = Math.max(val > 0 ? 2 : 0, (val / maxBurst) * bH);
+        const bx = cx - barGroupW / 2 + si * subW + 0.5;
+        const by = bT + bH - bh;
+        const isPeak = val >= maxBurst * 0.85 && val > 0;
+        bars.push(`<rect x="${bx.toFixed(1)}" y="${by.toFixed(1)}" width="${Math.max(2, subW - 1).toFixed(1)}" height="${bh.toFixed(1)}" rx="2" fill="${isPeak ? 'var(--warn)' : providerColor(id, active)}" opacity="${isPeak ? '0.95' : '0.72'}"><title>${esc(PROVIDERS[id].short)} · Interval ${i + 1}: -${val}%</title></rect>`);
+      });
+    }
+    return `<line x1="${pL}" y1="${bT + bH}" x2="${W - pR}" y2="${bT + bH}" stroke="color-mix(in srgb,var(--text) 10%,transparent)" stroke-width="1"/><line x1="${nowX.toFixed(1)}" y1="${bT}" x2="${nowX.toFixed(1)}" y2="${bT + bH}" stroke="var(--text)" stroke-width="1" stroke-dasharray="3 3" opacity="0.24"/>${bars.join("")}<text x="${pL}" y="${HB - 3}" font-size="9" fill="var(--text-3)" font-family="var(--mono)">Window start</text><text x="${nowX.toFixed(1)}" y="${HB - 3}" text-anchor="middle" font-size="9" fill="var(--text-3)" font-family="var(--mono)">Now</text><text x="${W - pR}" y="${HB - 3}" text-anchor="end" font-size="9" fill="var(--text-3)" font-family="var(--mono)">Reset</text>`;
+  })();
+
+  // Act 3 Left: 2D Routing Matrix (Headroom vs Burn Velocity)
+  const quadPts = isSolo
+    ? [0, 1].map(wi => {
+        const q = getQuota(sel[0], wi);
+        if (q.remaining === null) return null;
+        const used = 100 - q.remaining;
+        const totalH = wi === 0 ? 5 : 168;
+        const elapsedH = Math.max(0.25, (Math.max(8, q.elapsed || 50) / 100) * totalH);
+        const vel = q.unused ? 0 : +(used / elapsedH).toFixed(1);
+        return { label: `${PROVIDERS[sel[0]].short} ${wi === 0 ? "5h" : "Wk"}`, rem: q.remaining, vel, col: wi === 0 ? providerColor(sel[0], active) : "color-mix(in srgb, " + providerColor(sel[0], active) + " 65%, var(--text))" };
+      }).filter(Boolean)
+    : velStats.map(v => ({ label: PROVIDERS[v.id].short, rem: v.q.remaining, vel: +v.burnPerHr.toFixed(1), col: v.col }));
+  const maxVel = Math.max(12, ...quadPts.map(p => p.vel * 1.28));
+  const qW = 420, qH = 196, qL = 36, qR = 16, qT = 18, qB = 26;
+  const qcw = qW - qL - qR, qch = qH - qT - qB;
+  const midX = qL + qcw * 0.5, midY = qT + qch * 0.5;
+
+  // Act 3 Right: Upcoming Resets & Pace Strip
+  const resetRows = (isSolo ? [0, 1].map(wi => ({ id: sel[0], wi, label: `${PROVIDERS[sel[0]].short} · ${wi === 0 ? "5h" : "Weekly"}`, q: getQuota(sel[0], wi), col: wi === 0 ? providerColor(sel[0], active) : "color-mix(in srgb, " + providerColor(sel[0], active) + " 65%, var(--text))" }))
+    : sel.map(id => ({ id, wi: win, label: PROVIDERS[id].short, q: getQuota(id, win), col: providerColor(id, active) })));
 
   return `<div style="display:flex;justify-content:space-between;align-items:flex-end;gap:12px;flex-wrap:wrap">
     <div>
       <h1>Insights</h1>
       <div class="subtitle">${isAll ? `All ${active.length} active providers` : sel.map(id => PROVIDERS[id].short).join(", ")} · ${winLbl} · ${rangeLbl}</div>
     </div>
-    <button type="button" class="f-btn accent" data-action="refresh">↻ Refresh</button>
+    <div style="display:flex;gap:8px;flex-wrap:wrap">
+      <button type="button" class="f-btn" data-action="ins-export">Export JSON</button>
+      <button type="button" class="f-btn accent" data-action="refresh">↻ Refresh</button>
+    </div>
   </div>
 
   <div class="ins-toolbar">
@@ -1445,6 +1584,7 @@ function pageInsights() {
       }).join("")}
     </div>
     <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">
+      <button type="button" class="f-btn sm ${st.insComparePrev ? 'accent' : ''}" data-action="ins-compare-prev" title="Show previous week ghost outline in Daily Burn">vs Prev</button>
       <div class="f-seg">
         <button type="button" class="f-seg-btn ${win === 0 ? 'active' : ''}" data-action="ins-win" data-w="0">5h</button>
         <button type="button" class="f-seg-btn ${win === 1 ? 'active' : ''}" data-action="ins-win" data-w="1">Weekly</button>
@@ -1455,21 +1595,26 @@ function pageInsights() {
     </div>
   </div>
 
+  <div class="ins-story ${storyTone}">
+    <div style="min-width:0">${storyHeadline}</div>
+    <span class="badge ${storyTone === 'err' ? 'err' : storyTone === 'warn' ? 'warn' : 'ok'}" style="flex:none">${esc(storyMeta)}</span>
+  </div>
+
   <div class="dash-kpi-grid">
     <div class="dash-kpi">
       <div class="dash-kpi-lbl"><span>${win === 0 ? "Avg Daily Burn" : "Avg Utilization"}</span></div>
       <div class="dash-kpi-val mono" style="color:${win === 0 && avgDay > 100 ? 'var(--warn)' : 'var(--text)'}">${win === 0 ? `${avgDay}%` : (avgUtil !== null ? `${avgUtil}%` : "—")}</div>
-      <div class="dash-kpi-sub" style="color:${prevDelta > 0 ? 'var(--warn)' : 'var(--ok)'}">${win === 0 ? `${(avgDay / 100).toFixed(2)}× windows/day · ` : ""}${prevDelta > 0 ? `↑ +${prevDelta}%` : `↓ ${prevDelta}%`} vs prev</div>
+      <div class="dash-kpi-sub" style="color:${prevDelta > 0 ? 'var(--warn)' : 'var(--ok)'}">${win === 0 ? `${(avgDay / 100).toFixed(2)}× win/day · ` : ""}${prevDelta > 0 ? `↑ +${prevDelta}%` : `↓ ${prevDelta}%`} vs prev</div>
     </div>
     <div class="dash-kpi">
-      <div class="dash-kpi-lbl"><span>Peak Burn Rate</span></div>
-      <div class="dash-kpi-val mono">${peakRate ? `${peakRate.rate}%` : "—"}<span style="font-size:12px;font-weight:500;color:var(--text-3)">/hr</span></div>
+      <div class="dash-kpi-lbl"><span>Peak Burn Velocity</span></div>
+      <div class="dash-kpi-val mono">${peakRate ? peakRate.burnPerHr.toFixed(1) + "%" : "—"}<span style="font-size:12px;font-weight:500;color:var(--text-3)">/hr</span></div>
       <div class="dash-kpi-sub">${peakRate ? `${esc(PROVIDERS[peakRate.id].short)} · ${winLbl}` : "No active readings"}</div>
     </div>
     <div class="dash-kpi">
-      <div class="dash-kpi-lbl"><span>Alert Dips</span>${alertDips > 0 ? `<span class="badge err" style="padding:1px 6px;font-size:10px;flex:none">Low</span>` : ""}</div>
-      <div class="dash-kpi-val mono" style="color:${alertDips > 0 ? 'var(--err)' : 'var(--ok)'}">${alertDips}</div>
-      <div class="dash-kpi-sub">Below ${st.alertThreshold}% threshold</div>
+      <div class="dash-kpi-lbl"><span>Wall Hits</span>${wallHitsCount > 0 ? `<span class="badge err" style="padding:1px 6px;font-size:10px;flex:none">Cap</span>` : ""}</div>
+      <div class="dash-kpi-val mono" style="color:${wallHitsCount > 0 ? 'var(--err)' : 'var(--ok)'}">${wallHitsCount}<span style="font-size:12px;font-weight:500;color:var(--text-3)"> / 8</span></div>
+      <div class="dash-kpi-sub">${wallHitsCount > 0 ? "Recent windows hit 100%" : "Zero lockouts in last 8"}</div>
     </div>
     <div class="dash-kpi">
       <div class="dash-kpi-lbl"><span>Projected Runway</span></div>
@@ -1481,133 +1626,142 @@ function pageInsights() {
   <div class="f-card">
     <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap">
       <div style="display:flex;align-items:center;gap:14px;flex-wrap:wrap">
-        <strong>Quota Timeline · ${winLbl}</strong>
+        <strong>Burn-Down Forecast &amp; Bursts · ${winLbl}</strong>
         <div style="display:flex;gap:10px;font-size:11.5px;color:var(--text-2);flex-wrap:wrap">
           ${sel.map(id => `<span style="display:inline-flex;align-items:center;gap:5px"><span style="width:9px;height:3px;border-radius:99px;background:${providerColor(id, active)}"></span>${esc(PROVIDERS[id].short)} <span class="mono" style="color:var(--text-3)">${fmtPct(getQuota(id, win).remaining)}</span></span>`).join("")}
         </div>
       </div>
-      <span style="font-size:11px;color:var(--text-3)">Hover chart to compare values</span>
+      <span style="font-size:11px;color:var(--text-3)">Solid = actual · Dashed = projected</span>
     </div>
     ${tlEmpty ? `<div style="padding:34px;text-align:center;color:var(--text-3)">No recorded readings for this range yet.</div>` : `
-    <div class="ins-tl-wrap">
+    <div class="ins-sync-well">
       <svg class="chart-svg" viewBox="0 0 ${W} ${H}" style="width:100%;height:auto;display:block">
         <defs>${tlDefs}</defs>
-        ${tlGrid}${thLine}${resetMarks}${tlSeries}
+        ${tlGrid}${alertZone}${idealLine}${nowDivider}${tlSeries}
         <line id="ins-tl-crosshair" x1="0" y1="${pT}" x2="0" y2="${pT + ch}" stroke="var(--text)" stroke-width="1" stroke-dasharray="3 3" opacity="0" style="pointer-events:none"/>
-        ${tlXAxis}${tlHits}
+        ${tlHits}
       </svg>
+      <div class="ins-sync-sep"><span>Burn Bursts (Δ% per interval)</span><span>Amber bars = peak spikes</span></div>
+      <svg class="chart-svg" viewBox="0 0 ${W} ${HB}" style="width:100%;height:auto;display:block">${burstBarsSvg}</svg>
       <div class="ins-tl-tip hidden" id="ins-tl-tip"></div>
     </div>`}
   </div>
 
   <div class="ins-grid-2">
     <div class="f-card">
-      <div style="display:flex;justify-content:space-between;align-items:center;gap:8px">
-        <strong>Pace vs Ideal Runway</strong>
-        <span style="font-size:11px;color:var(--text-3)">Tick = elapsed time</span>
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap">
+        <strong>Completed Window Outcomes</strong>
+        <span style="font-size:11px;color:var(--text-3)">${wallHitsCount} wall · ${optCount} optimal · ${underCount} low</span>
       </div>
-      <div class="ins-pace-list">
-        ${paceItems.map(item => {
-          const q = item.q;
-          if (q.remaining === null) {
-            return `<div class="ins-pace-row"><div class="ins-pace-head"><span>${esc(item.label)}</span><span class="badge">Unavailable</span></div><div class="ins-pace-track"></div></div>`;
-          }
-          const used = 100 - q.remaining;
-          const diff = used - q.elapsed;
-          const pacePct = q.unused ? 0 : Math.round((used / Math.max(1, q.elapsed)) * 100);
-          const paceTone = q.unused ? "var(--text-3)" : pacePct > 150 ? "var(--err)" : pacePct > 110 ? "var(--warn)" : pacePct < 90 ? "var(--ok)" : "var(--text-2)";
-          const status = q.unused ? { t: "Unused", cls: "" } : diff > 10 ? { t: "Ahead", cls: "warn" } : diff < -10 ? { t: "Reserve", cls: "ok" } : { t: "On pace", cls: "" };
-          const barCol = q.remaining <= st.alertThreshold ? "var(--err)" : diff > 10 ? "var(--warn)" : item.col;
-          return `<div class="ins-pace-row">
-            <div class="ins-pace-head">
-              <span style="display:inline-flex;align-items:center;gap:6px;font-weight:580"><span style="width:8px;height:8px;border-radius:99px;background:${item.col}"></span>${esc(item.label)}</span>
-              <span style="display:inline-flex;align-items:center;gap:6px"><span class="badge ${status.cls}" style="padding:1px 6px;font-size:10px">${status.t}</span><span class="mono" style="color:var(--text-2)">${used}% used</span></span>
-            </div>
-            <div class="ins-pace-track">
-              <div class="ins-pace-fill" style="width:${Math.min(100, used)}%;background:${barCol}"></div>
-              ${!q.unused ? `<span class="ins-pace-ideal" style="left:${q.elapsed}%" title="Ideal pace: ${q.elapsed}% elapsed"></span>` : ""}
-            </div>
-            <div class="ins-pace-meta"><span>${q.elapsed}% elapsed · <span class="mono" style="color:${paceTone};font-weight:600">${pacePct}% pace</span></span><span>${fmtReset(q)}</span></div>
+      <div class="ins-wf-bars">
+        ${wfItems.map(item => {
+          const hPct = Math.max(8, Math.min(100, (item.usedPct / wfMax) * 100));
+          const bg = item.state === "wall" ? "var(--warn)" : item.state === "optimal" ? (isSolo ? providerColor(sel[0], active) : "var(--accent)") : "color-mix(in srgb,var(--text) 20%,transparent)";
+          const isSel = activeWf && activeWf.i === item.i;
+          return `<div class="ins-wf-col">
+            <span class="mono" style="font-size:9.5px;color:${item.usedPct > 100 ? 'var(--err)' : item.state === 'wall' ? 'var(--warn)' : 'var(--text-3)'};font-weight:${item.state === 'wall' ? '650' : '500'}">${item.usedPct}%</span>
+            <button type="button" class="ins-wf-btn ${isSel ? 'selected' : ''}" data-action="ins-pick-win" data-wi="${item.i}" title="${item.lbl}: ${item.usedPct}% used">
+              <div class="ins-wf-fill ${item.state}" style="height:${hPct.toFixed(1)}%;background:${bg}">${item.state === "wall" ? '<span class="ins-wf-cap"></span>' : ""}</div>
+            </button>
+            <span class="mono" style="font-size:9.5px;color:var(--text-2)">${item.lbl}</span>
           </div>`;
         }).join("")}
       </div>
+      ${activeWf ? `<div class="ins-wf-detail">
+        <span><strong>${activeWf.lbl}</strong> · <span class="mono">${activeWf.usedPct}%</span> used · Peak burst <span class="mono">${activeWf.peakBurst}%</span></span>
+        <span class="badge ${activeWf.state === 'wall' ? 'err' : activeWf.state === 'optimal' ? 'ok' : ''}">${activeWf.state === "wall" ? `Hit wall · ${activeWf.lockoutMin}m wait` : activeWf.state === "optimal" ? "Well utilized" : `${100 - activeWf.usedPct}% left unspent`}</span>
+      </div>` : ""}
     </div>
 
     <div class="f-card">
-      <div style="display:flex;justify-content:space-between;align-items:center;gap:8px">
-        <strong>Daily Burn Comparison</strong>
-        <span class="badge">Avg ${avgDay}%</span>
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap">
+        <strong>Daily Burn &amp; Week-over-Week</strong>
+        <span class="badge ${avgDay > 100 ? 'warn' : ''}">Avg ${avgDay}%</span>
       </div>
       <div class="ins-stack-wrap">
-        ${maxDay > 100 ? `<div class="ins-ref-line" style="bottom:calc(21px + ${refLinePx}px)"><span class="ins-ref-tag">100%</span></div>` : ""}
-        <div class="ins-avg-line" style="bottom:calc(21px + ${avgLinePx}px)"><span class="ins-avg-tag">avg</span></div>
+        ${maxDay > 100 ? `<div class="ins-ref-line" style="bottom:calc(23px + ${refLinePx}px)"><span class="ins-ref-tag">100%</span></div>` : ""}
+        <div class="ins-avg-line" style="bottom:calc(23px + ${avgLinePx}px)"><span class="ins-avg-tag">avg</span></div>
         ${dayTotals.map(day => {
           const sumCol = day.sum > 200 ? "var(--err)" : day.sum > 100 ? "var(--warn)" : "var(--text-3)";
-          return `<div class="ins-stack-col">
+          const ghostH = Math.min(100, (day.prevSum / maxDay) * 100);
+          const isSel = st.insSelectedDay === day.d;
+          return `<div class="ins-stack-col clickable ${isSel ? 'selected' : ''}" data-action="ins-pick-day" data-day="${day.d}" title="Click to inspect ${day.name}">
             <span class="mono" style="font-size:10px;color:${sumCol};font-weight:${day.sum > 100 ? '650' : '500'}">${day.sum}%</span>
-            <div class="ins-stack-bar" title="${day.parts.map(p => `${PROVIDERS[p.id].short}: ${p.val}%`).join(" · ")}">
-              ${day.parts.map(p => `<div class="ins-stack-seg" style="height:${((p.val / maxDay) * 100).toFixed(1)}%;background:${p.col}"></div>`).join("")}
+            <div class="ins-stack-bar-wrap">
+              ${st.insComparePrev ? `<div class="ins-ghost-bar" style="height:${ghostH.toFixed(1)}%"></div>` : ""}
+              <div class="ins-stack-bar">
+                ${day.parts.map(p => `<div class="ins-stack-seg" style="height:${((p.val / maxDay) * 100).toFixed(1)}%;background:${p.col}"></div>`).join("")}
+              </div>
             </div>
-            <span class="mono" style="font-size:10.5px;color:var(--text-2)">${day.label}</span>
+            <span class="mono" style="font-size:10.5px;color:var(--text-2)">${day.short}</span>
           </div>`;
         }).join("")}
       </div>
+      ${selDayObj ? `<div class="ins-day-detail">
+        <span><strong>${selDayObj.name}</strong> · <span class="mono">${selDayObj.sum}%</span> (${(selDayObj.sum / 100).toFixed(1)}×) · ${selDayObj.parts.map(p => `${esc(PROVIDERS[p.id].short)} ${p.val}%`).join(" · ")}</span>
+        <span class="mono" style="color:${selDayObj.sum > selDayObj.prevSum ? 'var(--warn)' : 'var(--ok)'}">${selDayObj.sum >= selDayObj.prevSum ? "+" : ""}${selDayObj.sum - selDayObj.prevSum}% vs prev</span>
+      </div>` : `<div style="font-size:11px;color:var(--text-3)">${st.insComparePrev ? "Dashed outline = previous week · " : ""}Click any day to break down providers</div>`}
     </div>
 
     <div class="f-card">
       <div style="display:flex;justify-content:space-between;align-items:center;gap:8px">
-        <strong>Activity Heatmap</strong>
-        <span style="font-size:11px;color:var(--text-3)">${isSolo ? esc(PROVIDERS[sel[0]].short) : "Combined"} · 7d</span>
+        <strong>Routing Matrix</strong>
+        <span style="font-size:11px;color:var(--text-3)">Headroom vs velocity</span>
       </div>
-      <div class="ins-hm-grid">
-        ${["Mon","Tue","Wed","Thu","Fri","Sat","Sun"].map((day, r) =>
-          `<span class="ins-hm-lbl">${day}</span>` +
-          Array.from({ length: 12 }, (_, c) => {
-            const lvl = ((r * 5 + c * 3 + hmSeed + (r === 3 ? 4 : 0) + (c >= 4 && c <= 8 ? 2 : 0)) % 5);
-            const alpha = [0.06, 0.22, 0.42, 0.68, 0.94][lvl];
-            const hr = `${String(c * 2).padStart(2, "0")}:00–${String(c * 2 + 2).padStart(2, "0")}:00`;
-            return `<div class="ins-hm-cell" title="${day} ${hr} · Intensity ${lvl}/4" style="background:${lvl === 0 ? 'color-mix(in srgb,var(--text) 6%,transparent)' : `color-mix(in srgb,${hmTint} ${Math.round(alpha * 100)}%,transparent)`}"></div>`;
-          }).join("")
-        ).join("")}
-      </div>
-      <div style="display:flex;justify-content:space-between;align-items:center;font-size:10px;color:var(--text-3);padding-left:32px" class="mono">
-        <span>00:00</span><span>08:00</span><span>16:00</span><span>22:00</span>
+      <div class="ins-quad-well">
+        <svg viewBox="0 0 ${qW} ${qH}" style="width:100%;height:auto;display:block">
+          <rect x="${qL}" y="${qT}" width="${qcw * 0.5}" height="${qch * 0.5}" fill="var(--err)" opacity="0.055"/>
+          <rect x="${midX}" y="${midY}" width="${qcw * 0.5}" height="${qch * 0.5}" fill="var(--ok)" opacity="0.065"/>
+          <rect x="${qL}" y="${qT}" width="${qcw}" height="${qch}" fill="none" stroke="color-mix(in srgb,var(--text) 12%,transparent)" stroke-width="1"/>
+          <line x1="${midX}" y1="${qT}" x2="${midX}" y2="${qT + qch}" stroke="color-mix(in srgb,var(--text) 14%,transparent)" stroke-dasharray="4 4"/>
+          <line x1="${qL}" y1="${midY}" x2="${qL + qcw}" y2="${midY}" stroke="color-mix(in srgb,var(--text) 14%,transparent)" stroke-dasharray="4 4"/>
+          <text x="${qL + 6}" y="${qT + 13}" font-size="9" fill="var(--err)" opacity="0.85" font-weight="600">Switch away</text>
+          <text x="${qL + qcw - 6}" y="${qT + 13}" text-anchor="end" font-size="9" fill="var(--text-3)" opacity="0.85">Active &amp; healthy</text>
+          <text x="${qL + 6}" y="${qT + qch - 7}" font-size="9" fill="var(--text-3)" opacity="0.8">Coast to reset</text>
+          <text x="${qL + qcw - 6}" y="${qT + qch - 7}" text-anchor="end" font-size="9" fill="var(--ok)" opacity="0.9" font-weight="600">Best to use now</text>
+          <text x="${qL}" y="${qH - 7}" font-size="9" fill="var(--text-3)" font-family="var(--mono)">0% left</text>
+          <text x="${qL + qcw}" y="${qH - 7}" text-anchor="end" font-size="9" fill="var(--text-3)" font-family="var(--mono)">100% left</text>
+          <text x="${qL - 6}" y="${qT + 6}" text-anchor="end" font-size="8.5" fill="var(--text-3)" font-family="var(--mono)">${Math.round(maxVel)}</text>
+          <text x="${qL - 6}" y="${qT + qch}" text-anchor="end" font-size="8.5" fill="var(--text-3)" font-family="var(--mono)">0</text>
+          ${quadPts.map(pt => {
+            const px = qL + (Math.max(0, Math.min(100, pt.rem)) / 100) * qcw;
+            const py = qT + (1 - Math.max(0, Math.min(1, pt.vel / maxVel))) * qch;
+            const anchor = px > qL + qcw * 0.72 ? "end" : "start";
+            const lx = anchor === "end" ? px - 9 : px + 9;
+            return `<circle cx="${px.toFixed(1)}" cy="${py.toFixed(1)}" r="6.5" fill="${pt.col}" stroke="var(--card-solid)" stroke-width="2"/><text x="${lx.toFixed(1)}" y="${(py + 3.5).toFixed(1)}" text-anchor="${anchor}" font-size="10" fill="var(--text)" font-weight="600">${esc(pt.label)}</text>`;
+          }).join("")}
+        </svg>
       </div>
     </div>
 
     <div class="f-card">
       <div style="display:flex;justify-content:space-between;align-items:center;gap:8px">
-        <strong>Quota Efficiency${sel.length >= 2 ? " &amp; Share" : ""}</strong>
-        <div style="display:flex;gap:8px;font-size:10.5px;color:var(--text-3)">
-          <span style="display:inline-flex;align-items:center;gap:4px"><span style="width:7px;height:7px;border-radius:2px;background:var(--accent)"></span>Used</span>
-          <span style="display:inline-flex;align-items:center;gap:4px"><span style="width:7px;height:7px;border-radius:2px;background:var(--ok)"></span>Headroom</span>
-          <span style="display:inline-flex;align-items:center;gap:4px"><span style="width:7px;height:7px;border-radius:2px;background:color-mix(in srgb,var(--text) 22%,transparent)"></span>Unused at reset</span>
-        </div>
+        <strong>Upcoming Resets &amp; Pace</strong>
+        <span style="font-size:11px;color:var(--text-3)">${win === 0 ? "0h → 5h" : "0d → 7d"}</span>
       </div>
-      <div class="ins-eff-list">
-        ${effRows.map(row => `
-          <div class="ins-eff-row">
-            <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:12px">
-              <span style="display:inline-flex;align-items:center;gap:6px;font-weight:580"><span style="width:8px;height:8px;border-radius:99px;background:${row.col}"></span>${esc(PROVIDERS[row.id].short)}${row.cumPct !== null ? `<span class="badge ${row.cumPct > 100 ? 'warn' : ''}" style="padding:0 5px;font-size:9.5px;font-family:var(--mono)">${row.cumPct}% · ${(row.cumPct / 100).toFixed(1)}×</span>` : ""}</span>
-              <span class="mono" style="font-size:11px;color:var(--text-2)">${row.rem === null ? "—" : `${row.used}% used · ${row.usable}% left · ${row.wasted}% est. unused`}</span>
+      <div class="ins-reset-list">
+        ${resetRows.map(row => {
+          const q = row.q;
+          if (q.remaining === null) {
+            return `<div class="ins-reset-row"><div class="ins-reset-head"><span>${esc(row.label)}</span><span class="badge">Unavailable</span></div><div class="ins-reset-track"></div></div>`;
+          }
+          const used = 100 - q.remaining;
+          const elapsed = Math.max(0, Math.min(100, q.elapsed || 0));
+          const pacePct = q.unused ? 0 : Math.round((used / Math.max(1, elapsed)) * 100);
+          const paceCls = q.unused ? "" : pacePct > 150 ? "err" : pacePct > 110 ? "warn" : pacePct < 90 ? "ok" : "";
+          return `<div class="ins-reset-row">
+            <div class="ins-reset-head">
+              <span style="display:inline-flex;align-items:center;gap:6px;font-weight:580"><span style="width:8px;height:8px;border-radius:99px;background:${row.col}"></span>${esc(row.label)}</span>
+              <span style="display:inline-flex;align-items:center;gap:6px"><span class="badge ${paceCls}" style="padding:1px 6px;font-size:10px;font-family:var(--mono)">${pacePct}% pace</span><span class="mono" style="font-size:11px;color:var(--text-2)">${fmtReset(q)}</span></span>
             </div>
-            <div class="ins-eff-bar">
-              <div class="ins-eff-seg" style="width:${row.used}%;background:${row.col}"></div>
-              <div class="ins-eff-seg" style="width:${row.usable}%;background:color-mix(in srgb,var(--ok) 72%,transparent)"></div>
-              <div class="ins-eff-seg" style="width:${row.wasted}%;background:color-mix(in srgb,var(--text) 20%,transparent)"></div>
+            <div class="ins-reset-track">
+              <div class="ins-reset-fill" style="width:${Math.min(100, elapsed)}%;background:${row.col};opacity:0.78"></div>
+              <span class="ins-reset-pin" style="left:${Math.min(100, elapsed)}%" title="${elapsed}% of window elapsed"></span>
             </div>
-          </div>`).join("")}
+            <div class="ins-pace-meta"><span>${elapsed}% elapsed · ${q.remaining}% left</span><span>${used}% used</span></div>
+          </div>`;
+        }).join("")}
       </div>
-      ${sel.length >= 2 ? `
-      <div style="padding-top:10px;border-top:1px solid var(--stroke);display:flex;flex-direction:column;gap:7px">
-        <div style="display:flex;justify-content:space-between;font-size:11.5px;color:var(--text-2)"><span>Usage share</span><span class="mono" style="font-size:10.5px;color:var(--text-3)">${sel.length} selected</span></div>
-        <div class="ins-share-bar">
-          ${shareVals.map(s => `<div style="width:${((s.val / shareSum) * 100).toFixed(1)}%;background:${s.col};height:100%" title="${esc(PROVIDERS[s.id].short)}: ${Math.round((s.val / shareSum) * 100)}%"></div>`).join("")}
-        </div>
-        <div style="display:flex;gap:12px;flex-wrap:wrap;font-size:11px;color:var(--text-2)">
-          ${shareVals.map(s => `<span style="display:inline-flex;align-items:center;gap:5px"><span style="width:7px;height:7px;border-radius:99px;background:${s.col}"></span>${esc(PROVIDERS[s.id].short)} <span class="mono" style="color:var(--text-3)">${Math.round((s.val / shareSum) * 100)}%</span></span>`).join("")}
-        </div>
-      </div>` : ""}
     </div>
   </div>`;
 }
@@ -1898,6 +2052,10 @@ function handle(el) {
   }
   else if(a==="ins-win"){st.insWindow=+el.dataset.w;}
   else if(a==="ins-range"){st.insRange=el.dataset.r;}
+  else if(a==="ins-compare-prev"){st.insComparePrev=!st.insComparePrev;}
+  else if(a==="ins-pick-day"){const d=+el.dataset.day;st.insSelectedDay=st.insSelectedDay===d?null:d;}
+  else if(a==="ins-pick-win"){const wi=+el.dataset.wi;st.insSelectedWinIdx=st.insSelectedWinIdx===wi?null:wi;}
+  else if(a==="ins-export"){const sel=insightsProviders();st.notice={m:`Exported Insights JSON for ${sel.length} provider${sel.length===1?"":"s"} (${st.insWindow===0?"5h":"Weekly"} · ${st.insRange}).`};}
   else if(a==="jump-h"){st.provider=+el.dataset.p;st.windowIdx=+el.dataset.w;st.page="overview";st.popupOpen=false;st.popupMenu=false;normalize();}
   else if(a==="hp")st.provider=+el.dataset.p;else if(a==="hw")st.windowIdx=+el.dataset.w;else if(a==="hr")st.range=el.dataset.r;
   else if(a==="theme")st.themeId=el.dataset.id;else if(a==="skin")st.skin=el.dataset.id;else if(a==="readout")st.readout=el.dataset.id;
@@ -2111,8 +2269,8 @@ document.addEventListener("mousemove",(e)=>{
       ich.setAttribute("x2",x);
       ich.setAttribute("opacity","0.45");
       const rows=(ih.dataset.insRows||"").split(";;").filter(Boolean).map(r=>{
-        const [_,name,col,val]=r.split("|");
-        return `<div class="ins-tl-tip-row"><span class="ins-tl-tip-l"><span style="width:7px;height:7px;border-radius:99px;background:${col}"></span>${esc(name)}</span><span class="mono">${esc(val)}</span></div>`;
+        const [_,name,col,val,delta]=r.split("|");
+        return `<div class="ins-tl-tip-row"><span class="ins-tl-tip-l"><span style="width:7px;height:7px;border-radius:99px;background:${col}"></span>${esc(name)}</span><span class="mono">${esc(val)}${delta?` <span style="color:var(--warn);font-size:9.5px">${esc(delta)}</span>`:""}</span></div>`;
       }).join("");
       itip.innerHTML=`<div class="ins-tl-tip-hdr">${esc(ih.dataset.insLbl)}</div>${rows}`;
       itip.style.left = pct > 68 ? `calc(${pct}% - 166px)` : `calc(${pct}% + 12px)`;
