@@ -701,6 +701,7 @@ input[type="range"] { width: 100%; accent-color: var(--accent); cursor: pointer;
 @keyframes backdropIn { from { opacity: 0; } to { opacity: 1; } }
 @keyframes backdropOut { from { opacity: 1; } to { opacity: 0; } }
 .popup-host { position: fixed; z-index: 60; will-change: transform, opacity; }
+.popup-host.no-anim, .popup-host.no-anim .hr-popup > *, .backdrop.no-anim { animation: none !important; }
 .popup-host[data-mode="tray"][data-anchor="bottom-right"] { right: 16px; bottom: 16px; transform-origin: 100% 100%; }
 .popup-host[data-mode="tray"][data-anchor="bottom-left"] { left: 16px; bottom: 16px; transform-origin: 0 100%; }
 .popup-host[data-mode="notch"] .hr-popup { box-shadow: none; border: none; }
@@ -2223,6 +2224,7 @@ function pageSettings() {
 
 let lastRenderedPage = null;
 let lastAction = null;
+let lastPopupOpen = false;
 function render() {
   document.body.dataset.shell=st.shell; document.body.dataset.reducedMotion=String(st.reducedMotion);
   document.querySelector(".win")?.classList.toggle("collapsed", st.sidebarCollapsed);
@@ -2241,7 +2243,16 @@ function render() {
   pop.classList.toggle("hidden",!st.scOpen);
   if(st.scOpen){const groups=[...new Set(SCENARIOS.map(s=>s.group))];pop.innerHTML=`<div style="display:flex;justify-content:space-between;align-items:center"><strong>Mock Scenarios</strong><button type="button" class="f-btn sm" data-action="toggle-sc">✕</button></div>`+groups.map(g=>`<div><div class="subtitle" style="margin-bottom:4px">${g}</div><div style="display:flex;flex-wrap:wrap;gap:5px">${SCENARIOS.filter(s=>s.group===g).map(s=>`<button type="button" class="sc-pill ${st.scenario===s.id?'active':''}" data-action="set-sc" data-id="${s.id}">${esc(s.label)}</button>`).join("")}</div></div>`).join("");}
   const host=document.getElementById("popup-host"); const bd=document.getElementById("backdrop");
-  if(st.popupOpen){ clearTimeout(popupCloseT); host.classList.remove("closing"); bd.classList.remove("closing"); }
+  const popupJustOpened = st.popupOpen && !lastPopupOpen;
+  lastPopupOpen = st.popupOpen;
+  if(st.popupOpen){
+    clearTimeout(popupCloseT);
+    host.classList.remove("closing"); bd.classList.remove("closing");
+    host.classList.toggle("no-anim", !popupJustOpened);
+    bd.classList.toggle("no-anim", !popupJustOpened);
+  } else {
+    host.classList.remove("no-anim"); bd.classList.remove("no-anim");
+  }
   bd.classList.toggle("hidden",!st.popupOpen); host.classList.toggle("hidden",!st.popupOpen);
   if(st.popupOpen){host.dataset.mode=st.popupMode;host.dataset.anchor=st.popupAnchor;host.innerHTML=renderPopup(st.skin,{live:true,fillets:st.popupMode==="notch"?st.popupAnchor:null,scaled:true});}
   const qo=document.getElementById("quit-overlay"); if(!st.running){ clearTimeout(quitCloseT); qo.classList.remove("closing"); } qo.classList.toggle("hidden",st.running);
