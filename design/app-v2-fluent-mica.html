@@ -117,8 +117,16 @@ body[data-shell="light"] .mica-bg {
 }
 .win-bar {
   display: flex; align-items: center; justify-content: space-between; gap: 10px;
-  padding: 14px 32px 6px;
+  padding: 0 0 0 32px; height: 42px; flex: none;
 }
+.win-caption-btns { display: inline-flex; align-items: stretch; height: 100%; margin-left: 8px; }
+.win-cap-btn {
+  width: 44px; height: 100%; display: inline-flex; align-items: center; justify-content: center;
+  color: var(--text-2); transition: background 110ms, color 110ms;
+}
+.win-cap-btn:hover { background: var(--layer); color: var(--text); }
+.win-cap-btn.close:hover { background: #c42b1c; color: #ffffff; }
+.hr-pop-btn.pinned { color: var(--p-accent); background: color-mix(in srgb, var(--p-accent) 16%, transparent); }
 .win-scroll { flex: 1; overflow-y: auto; padding: 8px 32px 64px; }
 .win-scroll::-webkit-scrollbar { width: 10px; }
 .win-scroll::-webkit-scrollbar-thumb { background: color-mix(in srgb, var(--text) 16%, transparent); border-radius: 99px; border: 3px solid transparent; background-clip: content-box; }
@@ -494,9 +502,20 @@ input[type="range"] { width: 100%; accent-color: var(--accent); cursor: pointer;
   <section class="content-pane">
     <header class="win-bar">
       <span></span>
-      <div style="display:flex;gap:8px">
+      <div style="display:flex;align-items:center;gap:8px;height:100%">
         <button type="button" class="f-btn sm" data-action="test-hot">Test Notch</button>
         <button type="button" class="f-btn sm" data-action="toggle-sc" id="sc-btn">Scenario ▾</button>
+        <div class="win-caption-btns" aria-label="Window controls">
+          <button type="button" class="win-cap-btn" data-action="win-min" title="Minimize" aria-label="Minimize">
+            <svg viewBox="0 0 12 12" width="11" height="11"><path d="M2 6h8" stroke="currentColor" stroke-width="1.2"/></svg>
+          </button>
+          <button type="button" class="win-cap-btn" data-action="win-max" title="Maximize" aria-label="Maximize">
+            <svg viewBox="0 0 12 12" width="10" height="10" fill="none"><rect x="1.5" y="1.5" width="9" height="9" stroke="currentColor" stroke-width="1.2"/></svg>
+          </button>
+          <button type="button" class="win-cap-btn close" data-action="quit" title="Close to tray" aria-label="Close">
+            <svg viewBox="0 0 12 12" width="11" height="11"><path d="M2.5 2.5l7 7M9.5 2.5l-7 7" stroke="currentColor" stroke-width="1.25"/></svg>
+          </button>
+        </div>
       </div>
     </header>
     <div class="win-scroll"><div class="win-inner"><div id="notice-slot"></div><div id="page-root"></div></div></div>
@@ -591,7 +610,7 @@ const st = {
   trayOnly: false, hoverOpen: true, hot: true, corner: "top-center", delayMs: 350, secondDisplay: false, launch: false,
   alertEnabled: true, alertThreshold: 20, alertScope: "both", alertReset: true,
   refreshSec: 120, retentionDays: 30, recordHistory: true,
-  scenario: "CodexOnly", scOpen: false, openSrcMenu: null, popupOpen: false, popupMode: "tray", popupAnchor: "bottom-right", popupMenu: false, popupPage: 0, notice: null, running: true,
+  scenario: "CodexOnly", scOpen: false, openSrcMenu: null, popupOpen: false, popupPinned: false, popupMode: "tray", popupAnchor: "bottom-right", popupMenu: false, popupPage: 0, notice: null, running: true,
 };
 let toastT = null;
 
@@ -701,7 +720,7 @@ function renderPopup(skinId, opts = { live: false, fillets: null, scaled: false 
   else if(skinId==="CompactRows") body=ids.map(id=>{const p=PROVIDERS[id];return `<div class="hr-card" style="padding:7px;gap:4px"><b style="font-size:11px">${esc(p.short)}</b>${[0,1].map(wi=>{const q=getQuota(id,wi,{sample});return `<button type="button" class="hr-qbtn" ${opts.live?`data-action="jump-h" data-p="${id}" data-w="${wi}"`:"tabindex='-1'"}><div class="hr-compact"><span class="hr-muted">${wi?'Wk':'5h'}</span>${renderSkinVis('Inline',q)}<span class="mono" style="text-align:right">${fmtPct(q.remaining)}</span><span class="mono hr-muted" style="text-align:right">${q.unused?'':q.reset??''}</span></div></button>`;}).join("")}</div>`;}).join("");
   else if(skinId==="QuotaColumns") body=ids.map(id=>{const p=PROVIDERS[id];const cr=getCredits(id,{sample});return `<div class="hr-card"><div style="display:flex;justify-content:space-between;font-size:11px"><b>${esc(p.short)}</b>${cr!==null?`<span class="mono hr-muted">${cr} cr</span>`:''}</div><div class="hr-col2">${[0,1].map(wi=>{const q=getQuota(id,wi,{sample});return `<button type="button" class="hr-colbox hr-qbtn" ${opts.live?`data-action="jump-h" data-p="${id}" data-w="${wi}"`:"tabindex='-1'"}><span class="hr-muted" style="font-size:9.5px">${wi?'Weekly':'5h'}</span><span class="mono" style="font-size:14px;font-weight:700">${fmtPct(q.remaining)}</span>${renderSkinVis('Inline',q)}<span class="mono hr-muted" style="font-size:9px">${q.unused?'unused':q.reset??''}</span></button>`;}).join("")}</div></div>`;}).join("");
   else body=ids.map(id=>{const p=PROVIDERS[id];const c=getConn(id,sample?"Ready":undefined);const cr=getCredits(id,{sample});return `<div class="hr-card"><div style="display:flex;justify-content:space-between;font-size:11px"><b>${esc(p.short)}</b>${cr!==null?`<span class="mono hr-muted">${cr} cr</span>`:''}</div>${!CONN[c].read&&!sample?`<span style="font-size:10.5px;color:var(--p-alert)">${CONN[c].label}</span>`:[0,1].map(wi=>{const q=getQuota(id,wi,{sample});return `<button type="button" class="hr-qbtn" ${opts.live?`data-action="jump-h" data-p="${id}" data-w="${wi}"`:"tabindex='-1'"}><div class="hr-qline"><span class="hr-muted">${wi?'Weekly':'5h'}</span><span class="mono">${q.reset?`<span class="hr-muted" style="margin-right:5px">${st.showClock?q.clock:q.reset}</span>`:''}<b>${fmtPct(q.remaining)}</b></span></div>${renderSkinVis(skinId,q)}</button>`;}).join("")}</div>`;}).join("");
-  const head=opts.live?`<div class="hr-pop-head"><span style="font-size:11px;font-weight:600">Headroom</span><span><button type="button" class="hr-pop-btn" data-action="refresh">↻</button><button type="button" class="hr-pop-btn" data-action="toggle-pmenu">⋯</button></span></div>${st.popupMenu?`<div class="hr-pop-menu"><button type="button" class="hr-menu-item" data-action="pop-nav" data-page="overview">Open Headroom</button><button type="button" class="hr-menu-item" data-action="pop-nav" data-page="providers">Providers</button><button type="button" class="hr-menu-item" data-action="pop-nav" data-page="settings">Settings</button><button type="button" class="hr-menu-item danger" data-action="quit">Quit</button></div>`:''}`:"";
+  const head=opts.live?`<div class="hr-pop-head"><span style="font-size:11px;font-weight:600">Headroom</span><span style="display:inline-flex;align-items:center;gap:2px"><button type="button" class="hr-pop-btn ${st.popupPinned?'pinned':''}" data-action="toggle-pin" title="${st.popupPinned?'Unpin':'Pin popup'}" aria-label="${st.popupPinned?'Unpin':'Pin'}"><svg viewBox="0 0 20 20" width="12" height="12" fill="none"><path d="M12.5 3.5l4 4-2.5 1-2.5 2.5v2.5l-1.5 1.5-2.5-2.5-3.5 3.5 3.5-3.5-2.5-2.5 1.5-1.5h2.5l2.5-2.5 1-2.5Z" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round" fill="${st.popupPinned?'currentColor':'none'}"/></svg></button><button type="button" class="hr-pop-btn" data-action="refresh" title="Refresh">↻</button><button type="button" class="hr-pop-btn" data-action="toggle-pmenu" title="More">⋯</button></span></div>${st.popupMenu?`<div class="hr-pop-menu"><button type="button" class="hr-menu-item" data-action="pop-nav" data-page="overview">Open Headroom</button><button type="button" class="hr-menu-item" data-action="pop-nav" data-page="providers">Providers</button><button type="button" class="hr-menu-item" data-action="pop-nav" data-page="settings">Settings</button><button type="button" class="hr-menu-item danger" data-action="quit">Quit</button></div>`:''}`:"";
   const pager = (!sample && totalPages > 1)
     ? `<div class="hr-pager" role="tablist" aria-label="Provider pages">${Array.from({length:totalPages},(_,i)=>`<button type="button" class="hr-pager-dot ${i===curPage?'active':''}" data-action="pop-page" data-pg="${i}" aria-label="Page ${i+1}"></button>`).join("")}</div>`
     : "";
@@ -910,7 +929,7 @@ function pageSettings() {
     <div class="f-row"><div><strong>Launch at sign-in</strong></div><button type="button" class="f-sw" role="switch" aria-checked="${st.launch}" data-action="launch"></button></div>
   </div>
   <div class="f-card"><div style="display:flex;justify-content:space-between;align-items:center"><strong>Quota Alerts</strong><button type="button" class="f-sw" role="switch" aria-checked="${st.alertEnabled}" data-action="toggle-alert"></button></div>
-    ${st.alertEnabled?`<div style="display:flex;flex-direction:column;gap:10px"><div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px"><span class="mono" style="font-weight:600">Alert below ${st.alertThreshold}%</span><div class="f-seg">${[10,15,20,25].map(v=>`<button type="button" class="f-seg-btn ${st.alertThreshold===v?'active':''}" data-action="threshold" data-v="${v}">${v}%</button>`).join("")}</div></div><div class="th-bar"><div class="th-sample"></div><div class="th-zone" style="width:${st.alertThreshold}%"></div></div><input type="range" min="5" max="50" step="5" value="${st.alertThreshold}" data-range="threshold"/><div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px"><div class="f-seg">${[["5h","5h"],["weekly","Weekly"],["both","Both"]].map(([k,l])=>`<button type="button" class="f-seg-btn ${st.alertScope===k?'active':''}" data-action="alert-scope" data-v="${k}">${l}</button>`).join("")}</div><button type="button" class="f-btn sm" data-action="test-toast">Send test alert</button></div><div style="display:flex;justify-content:space-between;align-items:center;padding-top:6px;border-top:1px solid var(--stroke)"><span>Notify when window resets to 100%</span><button type="button" class="f-sw" role="switch" aria-checked="${st.alertReset}" data-action="alert-reset"></button></div></div>`:""}
+    ${st.alertEnabled?`<div style="display:flex;flex-direction:column;gap:10px"><div style="display:flex;justify-content:space-between;align-items:center"><span class="mono" data-th-lbl style="font-weight:600">Alert below ${st.alertThreshold}%</span></div><div class="th-bar"><div class="th-sample"></div><div class="th-zone" id="th-zone" style="width:${st.alertThreshold}%"></div></div><input type="range" min="5" max="50" step="1" value="${st.alertThreshold}" data-range="threshold" aria-label="Alert threshold"/><div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px"><div class="f-seg">${[["5h","5h"],["weekly","Weekly"],["both","Both"]].map(([k,l])=>`<button type="button" class="f-seg-btn ${st.alertScope===k?'active':''}" data-action="alert-scope" data-v="${k}">${l}</button>`).join("")}</div><button type="button" class="f-btn sm" data-action="test-toast">Send test alert</button></div><div style="display:flex;justify-content:space-between;align-items:center;padding-top:6px;border-top:1px solid var(--stroke)"><span>Notify when window resets to 100%</span><button type="button" class="f-sw" role="switch" aria-checked="${st.alertReset}" data-action="alert-reset"></button></div></div>`:""}
   </div>
   <div class="f-stack"><div class="section-lbl">Data &amp; Privacy</div>
     <div class="f-row"><strong>Refresh interval</strong><div class="f-seg">${REFRESH_OPTS.map(o=>`<button type="button" class="f-seg-btn ${st.refreshSec===o.v?'active':''}" data-action="refresh-sec" data-v="${o.v}">${o.l}</button>`).join("")}</div></div>
@@ -976,7 +995,10 @@ function handle(el) {
   else if(a==="toggle-popup"){st.popupMode="tray";st.popupAnchor=st.trayOnly?"bottom-right":"bottom-left";st.popupOpen=!st.popupOpen;st.popupMenu=false;st.scOpen=false;}
   else if(a==="test-hot"){st.popupMode="notch";st.popupAnchor=st.corner;st.popupOpen=false;st.popupMenu=false;render();requestAnimationFrame(()=>{st.popupOpen=true;render();});return;}
   else if(a==="pop-page"){st.popupPage=+el.dataset.pg;}
-  else if(a==="close-popup"){st.popupOpen=false;st.popupMenu=false;}else if(a==="toggle-pmenu")st.popupMenu=!st.popupMenu;else if(a==="pop-nav"){st.popupOpen=false;st.popupMenu=false;st.page=el.dataset.page;}
+  else if(a==="toggle-pin"){st.popupPinned=!st.popupPinned;}
+  else if(a==="win-min"){st.notice={m:"Window minimized to tray (simulated)."};}
+  else if(a==="win-max"){st.notice={m:"Window maximize toggled (simulated)."};}
+  else if(a==="close-popup"){if(!st.popupPinned){st.popupOpen=false;st.popupMenu=false;}}else if(a==="toggle-pmenu")st.popupMenu=!st.popupMenu;else if(a==="pop-nav"){st.popupOpen=false;st.popupMenu=false;st.page=el.dataset.page;}
   else if(a==="quit"){st.popupOpen=false;st.popupMenu=false;st.running=false;}else if(a==="relaunch"){st.running=true;st.page="overview";}
   render();
 }
@@ -1008,7 +1030,12 @@ document.addEventListener("input",(e)=>{
     const lp=document.querySelector("#studio-live-popup .hr-popup"); if(lp) lp.style.zoom=(st.popupScale/100).toFixed(2);
     return;
   }
-  if(e.target.dataset.range==="threshold"){st.alertThreshold=+e.target.value;render();}
+  if(e.target.dataset.range==="threshold"){
+    st.alertThreshold=+e.target.value;
+    const lbl=document.querySelector("[data-th-lbl]"); if(lbl) lbl.textContent=`Alert below ${st.alertThreshold}%`;
+    const zone=document.getElementById("th-zone"); if(zone) zone.style.width=`${st.alertThreshold}%`;
+    return;
+  }
 });
 document.addEventListener("keydown",(e)=>{if(e.key==="Escape"){st.popupMenu=false;st.popupOpen=false;st.scOpen=false;st.openSrcMenu=null;render();}});
 let wheelLock = false;
@@ -1027,15 +1054,17 @@ document.addEventListener("wheel",(e)=>{
   setTimeout(()=>{ wheelLock = false; }, 160);
 },{ passive: false });
 
-// Smooth FLIP drag-and-drop reordering for enabled provider cards
-let draggedProvId = null;
-function reorderProvidersAnimated(fromId, toId) {
+// Smooth Pointer-Events FLIP reordering for enabled provider cards (works in all browsers & webviews)
+let pDragId = null;
+let pDragLock = false;
+function reorderProvidersFlip(fromId, toId) {
   const slot = document.getElementById("providers-grid-slot");
-  if (!slot || fromId === toId) return;
+  if (!slot || fromId === toId || pDragLock) return;
   const from = st.enabledOrder.indexOf(fromId);
   const to = st.enabledOrder.indexOf(toId);
   if (from < 0 || to < 0) return;
 
+  pDragLock = true;
   const firstRects = new Map();
   slot.querySelectorAll(".prov-card[data-drag-id]").forEach(el => {
     firstRects.set(+el.dataset.dragId, el.getBoundingClientRect());
@@ -1045,10 +1074,9 @@ function reorderProvidersAnimated(fromId, toId) {
   st.enabledOrder.splice(to, 0, moved);
   slot.innerHTML = renderProvidersGridHtml();
 
-  const cards = slot.querySelectorAll(".prov-card[data-drag-id]");
-  cards.forEach(el => {
+  slot.querySelectorAll(".prov-card[data-drag-id]").forEach(el => {
     const id = +el.dataset.dragId;
-    if (id === draggedProvId) el.classList.add("dragging");
+    if (id === pDragId) el.classList.add("dragging");
     const first = firstRects.get(id);
     if (!first) return;
     const last = el.getBoundingClientRect();
@@ -1057,36 +1085,36 @@ function reorderProvidersAnimated(fromId, toId) {
     if (Math.abs(dx) < 1 && Math.abs(dy) < 1) return;
     el.style.transition = "none";
     el.style.transform = `translate(${dx}px, ${dy}px)`;
-    el.getBoundingClientRect();
-    el.style.transition = "transform 220ms cubic-bezier(0.2, 0.8, 0.2, 1)";
-    el.style.transform = "";
+    el.offsetHeight;
+    requestAnimationFrame(() => {
+      el.style.transition = "transform 220ms cubic-bezier(0.2, 0.8, 0.2, 1)";
+      el.style.transform = "translate(0, 0)";
+    });
   });
+  setTimeout(() => { pDragLock = false; }, 190);
 }
-document.addEventListener("dragstart",(e)=>{
+document.addEventListener("pointerdown", (e) => {
+  const grip = e.target.closest(".drag-grip");
   const card = e.target.closest(".prov-card[data-drag-id]");
-  if(!card) return;
-  draggedProvId = +card.dataset.dragId;
+  if (!card || (!grip && e.target.closest("button, select, input, .f-dd"))) return;
+  pDragId = +card.dataset.dragId;
   card.classList.add("dragging");
-  e.dataTransfer.effectAllowed = "move";
-  e.dataTransfer.setData("text/plain", String(draggedProvId));
-});
-document.addEventListener("dragover",(e)=>{
-  const card = e.target.closest(".prov-card[data-drag-id]");
-  if(!card || draggedProvId === null) return;
   e.preventDefault();
-  const targetId = +card.dataset.dragId;
-  if(targetId !== draggedProvId){
-    reorderProvidersAnimated(draggedProvId, targetId);
+});
+document.addEventListener("pointermove", (e) => {
+  if (pDragId === null) return;
+  const el = document.elementFromPoint(e.clientX, e.clientY);
+  const target = el?.closest?.(".prov-card[data-drag-id]");
+  if (!target) return;
+  const targetId = +target.dataset.dragId;
+  if (targetId !== pDragId) {
+    reorderProvidersFlip(pDragId, targetId);
   }
 });
-document.addEventListener("drop",(e)=>{
-  if(draggedProvId === null) return;
-  e.preventDefault();
-});
-document.addEventListener("dragend",()=>{
-  draggedProvId = null;
-  document.querySelectorAll(".prov-card.dragging, .prov-card.drag-over").forEach(el=>el.classList.remove("dragging","drag-over"));
-  render();
+document.addEventListener("pointerup", () => {
+  if (pDragId === null) return;
+  pDragId = null;
+  document.querySelectorAll(".prov-card.dragging").forEach(el => el.classList.remove("dragging"));
 });
 document.addEventListener("mousemove",(e)=>{const h=e.target.closest(".c-hit");const tip=document.getElementById("chart-tip");if(!tip)return;if(!h){tip.classList.add("hidden");return;}tip.textContent=`${h.dataset.v}% left · #${+h.dataset.i+1}/${h.dataset.t}`;tip.style.left=`${h.dataset.px}%`;tip.style.top=`${h.dataset.py}%`;tip.classList.remove("hidden");});
 render();
