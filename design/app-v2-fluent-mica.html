@@ -999,8 +999,41 @@ document.addEventListener("wheel",(e)=>{
   setTimeout(()=>{ wheelLock = false; }, 160);
 },{ passive: false });
 
-// Drag-and-drop reordering for enabled provider cards
+// Smooth FLIP drag-and-drop reordering for enabled provider cards
 let draggedProvId = null;
+function reorderProvidersAnimated(fromId, toId) {
+  const slot = document.getElementById("providers-grid-slot");
+  if (!slot || fromId === toId) return;
+  const from = st.enabledOrder.indexOf(fromId);
+  const to = st.enabledOrder.indexOf(toId);
+  if (from < 0 || to < 0) return;
+
+  const firstRects = new Map();
+  slot.querySelectorAll(".prov-card[data-drag-id]").forEach(el => {
+    firstRects.set(+el.dataset.dragId, el.getBoundingClientRect());
+  });
+
+  const [moved] = st.enabledOrder.splice(from, 1);
+  st.enabledOrder.splice(to, 0, moved);
+  slot.innerHTML = renderProvidersGridHtml();
+
+  const cards = slot.querySelectorAll(".prov-card[data-drag-id]");
+  cards.forEach(el => {
+    const id = +el.dataset.dragId;
+    if (id === draggedProvId) el.classList.add("dragging");
+    const first = firstRects.get(id);
+    if (!first) return;
+    const last = el.getBoundingClientRect();
+    const dx = first.left - last.left;
+    const dy = first.top - last.top;
+    if (Math.abs(dx) < 1 && Math.abs(dy) < 1) return;
+    el.style.transition = "none";
+    el.style.transform = `translate(${dx}px, ${dy}px)`;
+    el.getBoundingClientRect();
+    el.style.transition = "transform 220ms cubic-bezier(0.2, 0.8, 0.2, 1)";
+    el.style.transform = "";
+  });
+}
 document.addEventListener("dragstart",(e)=>{
   const card = e.target.closest(".prov-card[data-drag-id]");
   if(!card) return;
@@ -1011,34 +1044,21 @@ document.addEventListener("dragstart",(e)=>{
 });
 document.addEventListener("dragover",(e)=>{
   const card = e.target.closest(".prov-card[data-drag-id]");
-  if(!card || draggedProvId === null || +card.dataset.dragId === draggedProvId) return;
-  e.preventDefault();
-  document.querySelectorAll(".prov-card.drag-over").forEach(el=>el.classList.remove("drag-over"));
-  card.classList.add("drag-over");
-});
-document.addEventListener("dragleave",(e)=>{
-  const card = e.target.closest(".prov-card[data-drag-id]");
-  if(card) card.classList.remove("drag-over");
-});
-document.addEventListener("drop",(e)=>{
-  const card = e.target.closest(".prov-card[data-drag-id]");
   if(!card || draggedProvId === null) return;
   e.preventDefault();
   const targetId = +card.dataset.dragId;
   if(targetId !== draggedProvId){
-    const from = st.enabledOrder.indexOf(draggedProvId);
-    const to = st.enabledOrder.indexOf(targetId);
-    if(from >= 0 && to >= 0){
-      const [moved] = st.enabledOrder.splice(from, 1);
-      st.enabledOrder.splice(to, 0, moved);
-      render();
-    }
+    reorderProvidersAnimated(draggedProvId, targetId);
   }
-  draggedProvId = null;
+});
+document.addEventListener("drop",(e)=>{
+  if(draggedProvId === null) return;
+  e.preventDefault();
 });
 document.addEventListener("dragend",()=>{
   draggedProvId = null;
   document.querySelectorAll(".prov-card.dragging, .prov-card.drag-over").forEach(el=>el.classList.remove("dragging","drag-over"));
+  render();
 });
 document.addEventListener("mousemove",(e)=>{const h=e.target.closest(".c-hit");const tip=document.getElementById("chart-tip");if(!tip)return;if(!h){tip.classList.add("hidden");return;}tip.textContent=`${h.dataset.v}% left · #${+h.dataset.i+1}/${h.dataset.t}`;tip.style.left=`${h.dataset.px}%`;tip.style.top=`${h.dataset.py}%`;tip.classList.remove("hidden");});
 render();
