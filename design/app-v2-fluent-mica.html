@@ -394,24 +394,27 @@ h1 { margin: 0; font-size: 28px; font-weight: 620; letter-spacing: -0.025em; lin
 .ins-stack-seg + .ins-stack-seg { border-bottom: 1px solid var(--card); }
 .ins-hm-wrap { display: flex; flex-direction: column; gap: 6px; }
 .ins-hm-grid { display: grid; grid-template-columns: 30px repeat(12, minmax(0, 1fr)) 34px; gap: 4px; align-items: center; transform-origin: center center; }
-.ins-hm-grid.monthly { grid-template-columns: 36px repeat(7, minmax(0, 1fr)) 38px; gap: 5px; }
-.ins-hm-grid.monthly .ins-hm-cell { aspect-ratio: 1.35; border-radius: 5px; }
-.ins-hm-morph { animation: hmMorphIn 280ms cubic-bezier(0.16, 1, 0.3, 1) both; }
+.ins-hm-grid.monthly { grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 5px; }
+.ins-hm-grid.monthly .ins-hm-cell { aspect-ratio: 1.2; border-radius: 5px; font-family: var(--mono); font-size: 9px; color: color-mix(in srgb, var(--text) 72%, transparent); display: inline-flex; align-items: center; justify-content: center; }
+.ins-hm-cell.pad { visibility: hidden; pointer-events: none; }
+.ins-hm-cell.future { opacity: 0.3; }
+.ins-hm-cell.today { box-shadow: 0 0 0 1.5px var(--text); }
+.ins-hm-morph { animation: hmMorphIn 260ms cubic-bezier(0.16, 1, 0.3, 1) both; }
 @keyframes hmMorphIn {
-  from { opacity: 0; transform: scale(0.95); }
+  from { opacity: 0; transform: scale(0.96); }
   to { opacity: 1; transform: scale(1); }
 }
 .ins-hm-head { font-size: 9px; color: var(--text-3); font-family: var(--mono); text-align: center; line-height: 1; padding-bottom: 2px; }
 .ins-hm-lbl { font-size: 9.5px; color: var(--text-3); font-family: var(--mono); }
 .ins-hm-row-avg { font-size: 9.5px; color: var(--text-3); font-family: var(--mono); text-align: right; }
 .ins-hm-cell {
-  aspect-ratio: 1; width: 100%; padding: 0; border-radius: 4px; border: 1px solid transparent;
+  position: relative; aspect-ratio: 1; width: 100%; padding: 0; border-radius: 4px; border: 1px solid transparent;
   background: color-mix(in srgb, var(--text) 6%, transparent);
-  transition: transform 140ms var(--ease), border-color 140ms var(--ease), filter 140ms var(--ease);
+  transition: border-color 140ms var(--ease), filter 140ms var(--ease), transform 140ms var(--ease);
 }
-.ins-hm-cell:hover { transform: scale(1.18); filter: brightness(1.14); border-color: color-mix(in srgb, var(--text) 35%, transparent); z-index: 2; position: relative; }
+.ins-hm-cell:hover { filter: brightness(1.16); border-color: color-mix(in srgb, var(--text) 45%, transparent); transform: scale(1.06); z-index: 2; }
 .ins-hm-cell.is-peak { box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--text) 45%, transparent); }
-.ins-hm-cell.selected { border-color: var(--text); transform: scale(1.12); z-index: 3; position: relative; }
+.ins-hm-cell.selected { border-color: var(--text); z-index: 3; }
 .ins-hm-foot {
   display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap;
   padding: 8px 10px; border-radius: 6px; background: var(--card-solid); border: 1px solid var(--stroke);
@@ -1948,57 +1951,60 @@ function pageInsights() {
       </div>
       <div class="ins-hm-wrap">
         ${st.insHmMode === "month" ? (()=>{
-          const wkLabels = ["Wk 1","Wk 2","Wk 3","Wk 4"];
+          const now = new Date();
+          const year = now.getFullYear(), month = now.getMonth(), todayDate = now.getDate();
+          const monthName = now.toLocaleString("en-US", { month: "short", year: "numeric" });
+          const daysInMonth = new Date(year, month + 1, 0).getDate();
+          const firstDowMon = (new Date(year, month, 1).getDay() + 6) % 7; // Mon=0..Sun=6
           const dayShort = ["Mon","Tue","Wed","Thu","Fri","Sat","Sun"];
-          const mCells = []; let mMax = 1; let mPeak = { r: 2, c: 3, day: "Wk 3 Thu", total: 0, parts: [] };
-          const mRowSum = [];
-          for (let w = 0; w < 4; w++) {
-            let rSum = 0; const rowArr = [];
-            for (let d = 0; d < 7; d++) {
-              const parts = sel.map(id => {
-                const q = getQuota(id, win);
-                if (q.remaining === null) return { id, val: 0 };
-                const base = (100 - q.remaining) * 0.65 + 24;
-                const wkMult = [0.84, 1.02, 1.18, 0.94][w];
-                const dMult = hmDayMult[d];
-                const wave = ((id * 11 + w * 13 + d * 7) % 19) - 6;
-                const val = st.scenario === "New" ? 0 : Math.max(4, Math.round(base * wkMult * dMult + wave));
-                return { id, val };
-              });
-              const total = parts.reduce((s, p) => s + p.val, 0);
-              if (total > mMax) mMax = total;
-              if (total > mPeak.total) mPeak = { r: w, c: d, day: `${wkLabels[w]} ${dayShort[d]}`, total, parts };
-              rSum += total;
-              rowArr.push({ r: w, c: d, day: `${wkLabels[w]} ${dayShort[d]}`, hr: "daily total", total, parts });
-            }
-            mRowSum.push(rSum); mCells.push(rowArr);
+          const mCells = []; let mMax = 1; let mPeak = null;
+          for (let day = 1; day <= daysInMonth; day++) {
+            const dow = (firstDowMon + day - 1) % 7;
+            const isFuture = day > todayDate;
+            const parts = isFuture ? [] : sel.map(id => {
+              const q = getQuota(id, win);
+              if (q.remaining === null) return { id, val: 0 };
+              const base = (100 - q.remaining) * 0.65 + 22;
+              const dMult = hmDayMult[dow];
+              const wave = ((id * 11 + day * 17 + month * 5) % 23) - 8;
+              const val = st.scenario === "New" ? 0 : Math.max(4, Math.round(base * dMult + wave));
+              return { id, val };
+            });
+            const total = parts.reduce((s, p) => s + p.val, 0);
+            if (total > mMax) mMax = total;
+            const cell = { day, label: `${monthName.split(" ")[0]} ${day}`, dow, isFuture, isToday: day === todayDate, total, parts };
+            if (!isFuture && (!mPeak || total > mPeak.total)) mPeak = cell;
+            mCells.push(cell);
           }
+          if (!mPeak) mPeak = mCells[0];
           const mInfo = (cell) => {
+            if (cell.isFuture) return `${cell.label} · upcoming`;
             const split = cell.parts.filter(p => p.val > 0).map(p => `${PROVIDERS[p.id].short} ${p.val}%`).join(" · ");
-            return `${cell.day} · ${cell.total}% burn${split ? " · " + split : ""}`;
+            return `${cell.label} · ${cell.total}% burn${split ? " · " + split : ""}`;
           };
           let mActive = mPeak;
-          if (st.insSelectedCell && st.insSelectedCell.startsWith("m-")) {
-            const [, rr, cc] = st.insSelectedCell.split("-").map(Number);
-            if (mCells[rr] && mCells[rr][cc]) mActive = mCells[rr][cc];
+          if (st.insSelectedCell && st.insSelectedCell.startsWith("d-")) {
+            const dd = +st.insSelectedCell.slice(2);
+            const found = mCells.find(x => x.day === dd);
+            if (found) mActive = found;
           }
-          return `<div class="ins-hm-grid monthly ${lastAction==='ins-hm-mode'?'ins-hm-morph':''}">
-            <span></span>
+          const pads = Array.from({ length: firstDowMon }, () => `<span class="ins-hm-cell pad"></span>`).join("");
+          return `<div style="display:flex;justify-content:space-between;align-items:center;font-size:11px;color:var(--text-2);margin-bottom:2px">
+            <strong style="font-size:11.5px">${esc(monthName)}</strong>
+            <span style="font-size:10px;color:var(--text-3)">Today highlighted</span>
+          </div>
+          <div class="ins-hm-grid monthly ${lastAction==='ins-hm-mode'?'ins-hm-morph':''}">
             ${dayShort.map(lbl => `<span class="ins-hm-head">${lbl}</span>`).join("")}
-            <span class="ins-hm-head" style="text-align:right">Sum</span>
-            ${mCells.map((row, w) =>
-              `<span class="ins-hm-lbl">${wkLabels[w]}</span>` +
-              row.map(cell => {
-                const frac = mMax > 0 ? cell.total / mMax : 0;
-                const lvl = cell.total === 0 ? 0 : frac > 0.78 ? 4 : frac > 0.52 ? 3 : frac > 0.28 ? 2 : 1;
-                const alpha = [0, 22, 42, 68, 94][lvl];
-                const isPeak = mPeak.total > 0 && cell.r === mPeak.r && cell.c === mPeak.c;
-                const isSel = st.insSelectedCell === `m-${cell.r}-${cell.c}`;
-                const bg = lvl === 0 ? "color-mix(in srgb,var(--text) 6%,transparent)" : `color-mix(in srgb,${hmTint} ${alpha}%,transparent)`;
-                return `<button type="button" class="ins-hm-cell ${isPeak ? 'is-peak' : ''} ${isSel ? 'selected' : ''}" data-action="ins-pick-hm" data-cell="m-${cell.r}-${cell.c}" data-hm-info="${esc(mInfo(cell))}" style="background:${bg}" aria-label="${esc(mInfo(cell))}"></button>`;
-              }).join("") +
-              `<span class="ins-hm-row-avg">${mRowSum[w]}%</span>`
-            ).join("")}
+            ${pads}
+            ${mCells.map(cell => {
+              const frac = mMax > 0 ? cell.total / mMax : 0;
+              const lvl = cell.total === 0 ? 0 : frac > 0.78 ? 4 : frac > 0.52 ? 3 : frac > 0.28 ? 2 : 1;
+              const alpha = [0, 22, 42, 68, 94][lvl];
+              const isPeak = !cell.isFuture && mPeak.total > 0 && cell.day === mPeak.day;
+              const isSel = st.insSelectedCell === `d-${cell.day}`;
+              const bg = cell.isFuture || lvl === 0 ? "color-mix(in srgb,var(--text) 6%,transparent)" : `color-mix(in srgb,${hmTint} ${alpha}%,transparent)`;
+              return `<button type="button" class="ins-hm-cell ${cell.isFuture ? 'future' : ''} ${cell.isToday ? 'today' : ''} ${isPeak ? 'is-peak' : ''} ${isSel ? 'selected' : ''}" data-action="ins-pick-hm" data-cell="d-${cell.day}" data-hm-info="${esc(mInfo(cell))}" style="background:${bg}" aria-label="${esc(mInfo(cell))}">${cell.day}</button>`;
+            }).join("")}
           </div>
           <div class="ins-hm-foot">
             <span id="ins-hm-detail" data-default="${esc(mInfo(mActive))}" style="min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(mInfo(mActive))}</span>
