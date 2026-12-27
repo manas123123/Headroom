@@ -410,9 +410,9 @@ h1 { margin: 0; font-size: 28px; font-weight: 620; letter-spacing: -0.025em; lin
 .ins-hm-cell {
   position: relative; aspect-ratio: 1; width: 100%; padding: 0; border-radius: 4px; border: 1px solid transparent;
   background: color-mix(in srgb, var(--text) 6%, transparent);
-  transition: border-color 140ms var(--ease), filter 140ms var(--ease), transform 140ms var(--ease);
+  transition: border-color 120ms var(--ease), filter 120ms var(--ease);
 }
-.ins-hm-cell:hover { filter: brightness(1.16); border-color: color-mix(in srgb, var(--text) 45%, transparent); transform: scale(1.06); z-index: 2; }
+.ins-hm-cell:hover { filter: brightness(1.18); border-color: color-mix(in srgb, var(--text) 55%, transparent); z-index: 2; }
 .ins-hm-cell.is-peak { box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--text) 45%, transparent); }
 .ins-hm-cell.selected { border-color: var(--text); z-index: 3; }
 .ins-hm-foot {
@@ -2581,7 +2581,8 @@ document.addEventListener("mousemove",(e)=>{
   const hmCell=e.target.closest(".ins-hm-cell");
   const hmDet=document.getElementById("ins-hm-detail");
   if(hmDet){
-    hmDet.textContent = hmCell ? (hmCell.dataset.hmInfo || hmDet.dataset.default) : hmDet.dataset.default;
+    const next = hmCell ? (hmCell.dataset.hmInfo || hmDet.dataset.default) : hmDet.dataset.default;
+    if(hmDet.textContent !== next) hmDet.textContent = next;
   }
 });
 render();
