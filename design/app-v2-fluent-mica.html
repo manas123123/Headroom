@@ -132,6 +132,21 @@ body[data-shell="light"] .mica-bg {
 .win-scroll::-webkit-scrollbar-thumb { background: color-mix(in srgb, var(--text) 16%, transparent); border-radius: 99px; border: 3px solid transparent; background-clip: content-box; }
 .win-inner { max-width: 1040px; display: flex; flex-direction: column; gap: 16px; }
 #page-root { display: flex; flex-direction: column; gap: 20px; }
+#page-root > * { animation: pageFadeIn 220ms var(--ease) both; }
+#page-root > *:nth-child(2) { animation-delay: 25ms; }
+#page-root > *:nth-child(3) { animation-delay: 50ms; }
+#page-root > *:nth-child(4) { animation-delay: 75ms; }
+@keyframes pageFadeIn { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: translateY(0); } }
+.f-btn:active, .f-seg-btn:active, .nav-btn:active, .theme-card:active, .skin-card:active, .rd-card:active { transform: scale(0.975); }
+.f-dd-menu, .hr-pop-menu, .sc-pop { animation: menuBloom 160ms var(--spring) both; transform-origin: top center; }
+@keyframes menuBloom { from { opacity: 0; transform: translateY(-4px) scale(0.96); } to { opacity: 1; transform: translateY(0) scale(1); } }
+.popup-host[data-mode="tray"] { animation: trayPopIn 220ms var(--spring) both; }
+@keyframes trayPopIn { from { opacity: 0; transform: translateY(10px) scale(0.95); } to { opacity: 1; transform: translateY(0) scale(1); } }
+.prov-drag-ghost {
+  position: fixed; z-index: 90; pointer-events: none;
+  box-shadow: 0 22px 48px rgba(0,0,0,0.48), 0 0 0 1px var(--accent);
+  opacity: 0.96; transform-origin: center center;
+}
 #providers-grid-slot { display: flex; flex-direction: column; gap: 20px; }
 #notice-slot:empty { display: none; }
 h1 { margin: 0; font-size: 28px; font-weight: 620; letter-spacing: -0.025em; line-height: 1.15; }
@@ -916,20 +931,20 @@ function pageStudio() {
 
 function pageSettings() {
   return `<div><h1>Settings</h1></div>
-  <div class="f-stack"><div class="section-lbl">Display</div>
-    <div class="f-row"><strong>Quota display</strong><div class="f-seg"><button type="button" class="f-seg-btn ${!st.showUsed?'active':''}" data-action="used" data-v="false">Remaining</button><button type="button" class="f-seg-btn ${st.showUsed?'active':''}" data-action="used" data-v="true">Used</button></div></div>
-    <div class="f-row"><strong>Reset time</strong><div class="f-seg"><button type="button" class="f-seg-btn ${!st.showClock?'active':''}" data-action="clock" data-v="false">Countdown</button><button type="button" class="f-seg-btn ${st.showClock?'active':''}" data-action="clock" data-v="true">Clock</button></div></div>
-  </div>
   <div class="f-card"><div style="display:flex;justify-content:space-between;align-items:center"><strong>Hot Corners &amp; Edges</strong><button type="button" class="f-sw" role="switch" aria-checked="${st.hot}" data-action="toggle-hot"></button></div>
     ${st.hot?`<div class="hot-grid" style="align-items:stretch"><div class="monitor">${POSITIONS.map(p=>`<button type="button" class="ez ${p.id} ${st.corner===p.id?'active':''}" data-action="corner" data-c="${p.id}" title="${p.label}">${p.s}</button>`).join("")}<div class="mon-tb"></div></div><div style="display:flex;flex-direction:column;justify-content:space-between;gap:12px;padding:2px 0"><div style="display:flex;flex-direction:column;gap:10px"><div style="display:grid;grid-template-columns:72px minmax(0,1fr);align-items:center;gap:12px"><span style="font-size:12px;color:var(--text-3)">Position</span><strong style="font-size:13.5px">${POSITIONS.find(p=>p.id===st.corner).label}</strong></div><div style="display:grid;grid-template-columns:72px minmax(0,1fr);align-items:center;gap:12px"><span style="font-size:12px;color:var(--text-3)">Delay</span><div class="f-seg" style="justify-self:start">${[200,350,600].map(ms=>`<button type="button" class="f-seg-btn ${st.delayMs===ms?'active':''}" data-action="delay" data-ms="${ms}">${ms} ms</button>`).join("")}</div></div><div style="display:grid;grid-template-columns:72px minmax(0,1fr);align-items:center;gap:12px"><span style="font-size:12px;color:var(--text-3)">Display</span><div class="f-seg" style="justify-self:start"><button type="button" class="f-seg-btn ${!st.secondDisplay?'active':''}" data-action="display" data-v="false">Primary</button><button type="button" class="f-seg-btn ${st.secondDisplay?'active':''}" data-action="display" data-v="true">Second</button></div></div></div><div style="display:flex;justify-content:flex-start"><button type="button" class="f-btn accent sm" data-action="test-hot">Test notch</button></div></div></div>`:""}
+  </div>
+  <div class="f-card"><div style="display:flex;justify-content:space-between;align-items:center"><strong>Quota Alerts</strong><button type="button" class="f-sw" role="switch" aria-checked="${st.alertEnabled}" data-action="toggle-alert"></button></div>
+    ${st.alertEnabled?`<div style="display:flex;flex-direction:column;gap:10px"><div style="display:flex;justify-content:space-between;align-items:center"><span class="mono" data-th-lbl style="font-weight:600">Alert below ${st.alertThreshold}%</span></div><div class="th-bar"><div class="th-sample"></div><div class="th-zone" id="th-zone" style="width:${st.alertThreshold}%"></div></div><input type="range" min="5" max="50" step="1" value="${st.alertThreshold}" data-range="threshold" aria-label="Alert threshold"/><div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px"><div class="f-seg">${[["5h","5h"],["weekly","Weekly"],["both","Both"]].map(([k,l])=>`<button type="button" class="f-seg-btn ${st.alertScope===k?'active':''}" data-action="alert-scope" data-v="${k}">${l}</button>`).join("")}</div><button type="button" class="f-btn sm" data-action="test-toast">Send test alert</button></div><div style="display:flex;justify-content:space-between;align-items:center;padding-top:6px;border-top:1px solid var(--stroke)"><span>Notify when window resets to 100%</span><button type="button" class="f-sw" role="switch" aria-checked="${st.alertReset}" data-action="alert-reset"></button></div></div>`:""}
   </div>
   <div class="f-stack"><div class="section-lbl">Taskbar &amp; Tray</div>
     <div class="f-row"><div><strong>Always-on placement</strong></div><div class="f-seg"><button type="button" class="f-seg-btn ${!st.trayOnly?'active':''}" data-action="tray-only" data-v="false">Bottom-left</button><button type="button" class="f-seg-btn ${st.trayOnly?'active':''}" data-action="tray-only" data-v="true">Tray fallback</button></div></div>
     <div class="f-row"><div><strong>Open popup on hover</strong></div><button type="button" class="f-sw" role="switch" aria-checked="${st.hoverOpen}" data-action="hover-open"></button></div>
     <div class="f-row"><div><strong>Launch at sign-in</strong></div><button type="button" class="f-sw" role="switch" aria-checked="${st.launch}" data-action="launch"></button></div>
   </div>
-  <div class="f-card"><div style="display:flex;justify-content:space-between;align-items:center"><strong>Quota Alerts</strong><button type="button" class="f-sw" role="switch" aria-checked="${st.alertEnabled}" data-action="toggle-alert"></button></div>
-    ${st.alertEnabled?`<div style="display:flex;flex-direction:column;gap:10px"><div style="display:flex;justify-content:space-between;align-items:center"><span class="mono" data-th-lbl style="font-weight:600">Alert below ${st.alertThreshold}%</span></div><div class="th-bar"><div class="th-sample"></div><div class="th-zone" id="th-zone" style="width:${st.alertThreshold}%"></div></div><input type="range" min="5" max="50" step="1" value="${st.alertThreshold}" data-range="threshold" aria-label="Alert threshold"/><div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px"><div class="f-seg">${[["5h","5h"],["weekly","Weekly"],["both","Both"]].map(([k,l])=>`<button type="button" class="f-seg-btn ${st.alertScope===k?'active':''}" data-action="alert-scope" data-v="${k}">${l}</button>`).join("")}</div><button type="button" class="f-btn sm" data-action="test-toast">Send test alert</button></div><div style="display:flex;justify-content:space-between;align-items:center;padding-top:6px;border-top:1px solid var(--stroke)"><span>Notify when window resets to 100%</span><button type="button" class="f-sw" role="switch" aria-checked="${st.alertReset}" data-action="alert-reset"></button></div></div>`:""}
+  <div class="f-stack"><div class="section-lbl">Display</div>
+    <div class="f-row"><strong>Quota display</strong><div class="f-seg"><button type="button" class="f-seg-btn ${!st.showUsed?'active':''}" data-action="used" data-v="false">Remaining</button><button type="button" class="f-seg-btn ${st.showUsed?'active':''}" data-action="used" data-v="true">Used</button></div></div>
+    <div class="f-row"><strong>Reset time</strong><div class="f-seg"><button type="button" class="f-seg-btn ${!st.showClock?'active':''}" data-action="clock" data-v="false">Countdown</button><button type="button" class="f-seg-btn ${st.showClock?'active':''}" data-action="clock" data-v="true">Clock</button></div></div>
   </div>
   <div class="f-stack"><div class="section-lbl">Data &amp; Privacy</div>
     <div class="f-row"><strong>Refresh interval</strong><div class="f-seg">${REFRESH_OPTS.map(o=>`<button type="button" class="f-seg-btn ${st.refreshSec===o.v?'active':''}" data-action="refresh-sec" data-v="${o.v}">${o.l}</button>`).join("")}</div></div>
@@ -1054,8 +1069,11 @@ document.addEventListener("wheel",(e)=>{
   setTimeout(()=>{ wheelLock = false; }, 160);
 },{ passive: false });
 
-// Smooth Pointer-Events FLIP reordering for enabled provider cards (works in all browsers & webviews)
+// Live follow-the-cursor FLIP drag-and-drop for enabled provider cards
 let pDragId = null;
+let pDragGhost = null;
+let pDragOffX = 0;
+let pDragOffY = 0;
 let pDragLock = false;
 function reorderProvidersFlip(fromId, toId) {
   const slot = document.getElementById("providers-grid-slot");
@@ -1087,22 +1105,38 @@ function reorderProvidersFlip(fromId, toId) {
     el.style.transform = `translate(${dx}px, ${dy}px)`;
     el.offsetHeight;
     requestAnimationFrame(() => {
-      el.style.transition = "transform 220ms cubic-bezier(0.2, 0.8, 0.2, 1)";
+      el.style.transition = "transform 240ms cubic-bezier(0.2, 0.8, 0.2, 1)";
       el.style.transform = "translate(0, 0)";
     });
   });
-  setTimeout(() => { pDragLock = false; }, 190);
+  setTimeout(() => { pDragLock = false; }, 160);
 }
 document.addEventListener("pointerdown", (e) => {
   const grip = e.target.closest(".drag-grip");
   const card = e.target.closest(".prov-card[data-drag-id]");
   if (!card || (!grip && e.target.closest("button, select, input, .f-dd"))) return;
   pDragId = +card.dataset.dragId;
+  const rect = card.getBoundingClientRect();
+  pDragOffX = e.clientX - rect.left;
+  pDragOffY = e.clientY - rect.top;
+
+  pDragGhost = card.cloneNode(true);
+  pDragGhost.classList.add("prov-drag-ghost");
+  pDragGhost.style.width = `${rect.width}px`;
+  pDragGhost.style.height = `${rect.height}px`;
+  pDragGhost.style.left = `${rect.left}px`;
+  pDragGhost.style.top = `${rect.top}px`;
+  pDragGhost.style.transform = "scale(1.03) rotate(1deg)";
+  document.body.appendChild(pDragGhost);
+
   card.classList.add("dragging");
   e.preventDefault();
 });
 document.addEventListener("pointermove", (e) => {
-  if (pDragId === null) return;
+  if (pDragId === null || !pDragGhost) return;
+  pDragGhost.style.left = `${e.clientX - pDragOffX}px`;
+  pDragGhost.style.top = `${e.clientY - pDragOffY}px`;
+
   const el = document.elementFromPoint(e.clientX, e.clientY);
   const target = el?.closest?.(".prov-card[data-drag-id]");
   if (!target) return;
@@ -1114,6 +1148,7 @@ document.addEventListener("pointermove", (e) => {
 document.addEventListener("pointerup", () => {
   if (pDragId === null) return;
   pDragId = null;
+  if (pDragGhost) { pDragGhost.remove(); pDragGhost = null; }
   document.querySelectorAll(".prov-card.dragging").forEach(el => el.classList.remove("dragging"));
 });
 document.addEventListener("mousemove",(e)=>{const h=e.target.closest(".c-hit");const tip=document.getElementById("chart-tip");if(!tip)return;if(!h){tip.classList.add("hidden");return;}tip.textContent=`${h.dataset.v}% left · #${+h.dataset.i+1}/${h.dataset.t}`;tip.style.left=`${h.dataset.px}%`;tip.style.top=`${h.dataset.py}%`;tip.classList.remove("hidden");});
