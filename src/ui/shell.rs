@@ -1,0 +1,496 @@
+use crate::{
+    design::{FONT_UI, ShellTokens, c, rgb_a},
+    domain::{HotPosition, Page, PopupMode, ShellPolarity},
+    state::{Action, AppState, SideEffect, reduce},
+    surfaces::popup::{PopupOpts, render_popup},
+    ui::{
+        components::{BtnSize, BtnVariant, f_btn},
+        pages::{
+            insights::render_insights, overview::render_overview, providers::render_providers,
+            settings::render_settings, studio::render_studio,
+        },
+    },
+};
+use gpui::{Context, FontWeight, Render, Window, div, prelude::*, px, rgb};
+
+pub struct HeadroomApp {
+    pub state: AppState,
+    pub focus_handle: gpui::FocusHandle,
+    pub on_sync_tray: Option<Box<dyn Fn(&AppState) + 'static>>,
+    pub on_hide_or_quit: Option<Box<dyn Fn(bool) + 'static>>,
+}
+
+impl HeadroomApp {
+    pub fn new(state: AppState, cx: &mut Context<Self>) -> Self {
+        Self {
+            state,
+            focus_handle: cx.focus_handle(),
+            on_sync_tray: None,
+            on_hide_or_quit: None,
+        }
+    }
+
+    pub fn dispatch(&mut self, action: Action, window: &mut Window, cx: &mut Context<Self>) {
+        let effect = reduce(&mut self.state, action);
+        match effect {
+            SideEffect::SyncTrayState => {
+                if let Some(f) = &self.on_sync_tray {
+                    f(&self.state);
+                }
+            }
+            SideEffect::HideMainWindow => {
+                if let Some(f) = &self.on_hide_or_quit {
+                    f(false);
+                } else {
+                    window.remove_window();
+                }
+            }
+            SideEffect::QuitApp => {
+                if let Some(f) = &self.on_hide_or_quit {
+                    f(true);
+                } else {
+                    cx.quit();
+                }
+            }
+            SideEffect::None => {}
+        }
+        cx.notify();
+    }
+
+    fn brand_logo() -> gpui::Div {
+        let dot = |lit: bool| {
+            div()
+                .size(px(4.))
+                .rounded_full()
+                .bg(rgb(if lit { 0xffffff } else { 0x60cdff }))
+        };
+        div()
+            .size(px(22.))
+            .flex_none()
+            .rounded(px(5.))
+            .bg(rgb(0x1a1a1a))
+            .border_1()
+            .border_color(rgb_a(0xffffff, 0.22))
+            .flex()
+            .flex_col()
+            .items_center()
+            .justify_center()
+            .gap(px(2.5))
+            .child(div().flex().gap(px(2.5)).child(dot(true)).child(dot(true)))
+            .child(div().flex().gap(px(2.5)).child(dot(true)).child(dot(false)))
+    }
+}
+
+impl Render for HeadroomApp {
+    fn render(&mut self, _window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
+        let t = ShellTokens::for_polarity(self.state.shell);
+        let entity = cx.entity();
+        let on_action = move |act: Action, w: &mut Window, cx: &mut gpui::App| {
+            entity.update(cx, |this, cx| this.dispatch(act, w, cx));
+        };
+
+        // Sidebar
+        let collapsed = self.state.sidebar_collapsed;
+        let on_sb = on_action.clone();
+        let on_pol = on_action.clone();
+        let mut nav = div().flex().flex_col().gap(px(2.)).flex_1();
+        for p in Page::ALL {
+            let active = self.state.page == p;
+            let cb = on_action.clone();
+            let count = if p == Page::Providers {
+                Some(self.state.active_providers().len())
+            } else {
+                None
+            };
+            let mut item = div()
+                .id(gpui::ElementId::Name(format!("nav-{}", p.label()).into()))
+                .relative()
+                .flex()
+                .items_center()
+                .when(collapsed, |d| d.justify_center().px_0())
+                .when(!collapsed, |d| d.justify_between().px(px(12.)))
+                .py(px(9.))
+                .rounded(px(6.))
+                .text_size(px(13.))
+                .cursor_pointer()
+                .when(active, |d| {
+                    d.bg(c(t.layer))
+                        .text_color(c(t.text))
+                        .font_weight(FontWeight::SEMIBOLD)
+                        .child(
+                            div()
+                                .absolute()
+                                .left_0()
+                                .top(px(9.))
+                                .bottom(px(9.))
+                                .w(px(3.))
+                                .rounded_full()
+                                .bg(c(t.accent)),
+                        )
+                })
+                .when(!active, |d| {
+                    d.text_color(c(t.text_2))
+                        .hover(move |s| s.bg(c(t.layer)).text_color(c(t.text)))
+                })
+                .on_click(move |_, w, cx| cb(Action::Navigate(p), w, cx))
+                .child(if collapsed {
+                    p.label().chars().next().unwrap_or('•').to_string()
+                } else {
+                    p.label().to_string()
+                });
+            if !collapsed && let Some(cnt) = count {
+                item = item.child(
+                    div()
+                        .px(px(6.))
+                        .py(px(1.))
+                        .rounded_full()
+                        .bg(c(t.card_solid))
+                        .text_size(px(10.))
+                        .font_weight(FontWeight::BOLD)
+                        .text_color(c(t.text_2))
+                        .child(format!("{cnt}")),
+                );
+            }
+            nav = nav.child(item);
+        }
+
+        let sidebar = div()
+            .w(px(if collapsed { 58. } else { 232. }))
+            .flex_none()
+            .h_full()
+            .flex()
+            .flex_col()
+            .gap(px(10.))
+            .px(px(10.))
+            .pt(px(14.))
+            .pb(px(12.))
+            .child(
+                div()
+                    .flex()
+                    .items_center()
+                    .when(collapsed, |d| d.justify_center())
+                    .when(!collapsed, |d| d.justify_between().px(px(6.)))
+                    .pb(px(8.))
+                    .when(!collapsed, |d| {
+                        d.child(
+                            div()
+                                .flex()
+                                .items_center()
+                                .gap(px(10.))
+                                .text_size(px(14.5))
+                                .font_weight(FontWeight::SEMIBOLD)
+                                .text_color(c(t.text))
+                                .child(Self::brand_logo())
+                                .child("Headroom"),
+                        )
+                    })
+                    .child(
+                        div()
+                            .id("sb-toggle")
+                            .size(px(26.))
+                            .rounded(px(6.))
+                            .flex()
+                            .items_center()
+                            .justify_center()
+                            .text_size(px(12.))
+                            .text_color(c(t.text_3))
+                            .cursor_pointer()
+                            .hover(move |s| s.bg(c(t.layer)).text_color(c(t.text)))
+                            .on_click(move |_, w, cx| on_sb(Action::ToggleSidebar, w, cx))
+                            .child(if collapsed { "»" } else { "«" }),
+                    ),
+            )
+            .child(nav)
+            .child(
+                div()
+                    .pt(px(8.))
+                    .border_t_1()
+                    .border_color(c(t.stroke))
+                    .child(
+                        f_btn(
+                            "shell-pol",
+                            if collapsed {
+                                if self.state.shell == ShellPolarity::Dark {
+                                    "☀"
+                                } else {
+                                    "☾"
+                                }
+                            } else if self.state.shell == ShellPolarity::Dark {
+                                "Light shell"
+                            } else {
+                                "Dark shell"
+                            },
+                            BtnVariant::Ghost,
+                            BtnSize::Sm,
+                            t,
+                        )
+                        .w_full()
+                        .on_click(move |_, w, cx| on_pol(Action::ToggleShell, w, cx)),
+                    ),
+            );
+
+        // Top bar (clean Win11 caption controls)
+        let on_min = on_action.clone();
+        let on_max = on_action.clone();
+        let on_close = on_action.clone();
+        let title_bar = div()
+            .h(px(40.))
+            .flex_none()
+            .flex()
+            .items_center()
+            .justify_end()
+            .child(
+                div()
+                    .flex()
+                    .h_full()
+                    .child(
+                        div()
+                            .id("cap-min")
+                            .w(px(44.))
+                            .h_full()
+                            .flex()
+                            .items_center()
+                            .justify_center()
+                            .text_size(px(12.))
+                            .text_color(c(t.text_2))
+                            .cursor_pointer()
+                            .hover(move |s| s.bg(c(t.layer)).text_color(c(t.text)))
+                            .on_click(move |_, w, _| w.minimize_window())
+                            .child("─"),
+                    )
+                    .child(
+                        div()
+                            .id("cap-max")
+                            .w(px(44.))
+                            .h_full()
+                            .flex()
+                            .items_center()
+                            .justify_center()
+                            .text_size(px(11.))
+                            .text_color(c(t.text_2))
+                            .cursor_pointer()
+                            .hover(move |s| s.bg(c(t.layer)).text_color(c(t.text)))
+                            .on_click(move |_, w, cx| {
+                                let _ = &on_max;
+                                let _ = cx;
+                                w.zoom_window();
+                            })
+                            .child("□"),
+                    )
+                    .child(
+                        div()
+                            .id("cap-close")
+                            .w(px(44.))
+                            .h_full()
+                            .flex()
+                            .items_center()
+                            .justify_center()
+                            .text_size(px(12.))
+                            .text_color(c(t.text_2))
+                            .cursor_pointer()
+                            .hover(move |s| s.bg(c(t.danger_bg)).text_color(rgb(0xffffff)))
+                            .on_click(move |_, w, cx| {
+                                let _ = &on_min;
+                                on_close(Action::Relaunch, w, cx);
+                            })
+                            .child("✕"),
+                    ),
+            );
+
+        // Active page body
+        let page_el = match self.state.page {
+            Page::Overview => render_overview(&self.state, t, &on_action),
+            Page::Insights => render_insights(&self.state, t, &on_action),
+            Page::Providers => render_providers(&self.state, t, &on_action),
+            Page::Studio => render_studio(&self.state, t, &on_action),
+            Page::Settings => render_settings(&self.state, t, &on_action),
+        };
+
+        let mut inner = div()
+            .max_w(px(1040.))
+            .w_full()
+            .flex()
+            .flex_col()
+            .gap(px(16.));
+        if let Some(msg) = &self.state.notice {
+            let on_dis = on_action.clone();
+            inner = inner.child(
+                div()
+                    .flex()
+                    .items_center()
+                    .justify_between()
+                    .gap(px(12.))
+                    .px(px(14.))
+                    .py(px(9.))
+                    .rounded(px(8.))
+                    .bg(c(t.accent_soft))
+                    .border_1()
+                    .border_color(rgb_a(t.accent >> 8, 0.32))
+                    .text_size(px(12.5))
+                    .text_color(c(t.text))
+                    .child(msg.clone())
+                    .child(
+                        f_btn("notice-dismiss", "✕", BtnVariant::Ghost, BtnSize::Sm, t)
+                            .on_click(move |_, w, cx| on_dis(Action::DismissNotice, w, cx)),
+                    ),
+            );
+        }
+        inner = inner.child(page_el);
+
+        let content_pane = div()
+            .flex_1()
+            .min_w_0()
+            .h_full()
+            .bg(c(t.layer))
+            .rounded_tl(px(10.))
+            .border_t_1()
+            .border_l_1()
+            .border_color(c(t.stroke))
+            .flex()
+            .flex_col()
+            .child(title_bar)
+            .child(
+                div()
+                    .id("main-scroll")
+                    .flex_1()
+                    .overflow_y_scroll()
+                    .px(px(32.))
+                    .pt(px(6.))
+                    .pb(px(56.))
+                    .child(inner),
+            );
+
+        let on_key = on_action.clone();
+        let popup_open = self.state.popup_open;
+        let src_menu_open = self.state.open_src_menu.is_some();
+        let ins_cust_open = self.state.ins_customize_open;
+        let mut root = div()
+            .relative()
+            .size_full()
+            .track_focus(&self.focus_handle)
+            .on_key_down(move |ev, w, cx| {
+                if ev.keystroke.key == "escape" {
+                    if popup_open {
+                        on_key(Action::ClosePopup, w, cx);
+                    } else if src_menu_open {
+                        on_key(Action::CloseSourceMenu, w, cx);
+                    } else if ins_cust_open {
+                        on_key(Action::InsightsToggleCustomize, w, cx);
+                    }
+                }
+            })
+            .bg(c(t.mica))
+            .text_color(c(t.text))
+            .font_family(FONT_UI)
+            .text_size(px(13.5))
+            .flex()
+            .child(sidebar)
+            .child(content_pane);
+
+        // In-window popup / notch preview overlay
+        if self.state.popup_open {
+            let on_bd = on_action.clone();
+            root = root.child(
+                div()
+                    .id("popup-backdrop")
+                    .absolute()
+                    .inset_0()
+                    .bg(rgb_a(0x000000, 0.28))
+                    .on_click(move |_, w, cx| on_bd(Action::ClosePopup, w, cx)),
+            );
+
+            let fillets = if self.state.popup_mode == PopupMode::Notch {
+                Some(self.state.popup_anchor)
+            } else {
+                None
+            };
+            let pop_el = render_popup(
+                &self.state,
+                PopupOpts {
+                    skin: self.state.skin,
+                    live: true,
+                    fillets,
+                    scaled: true,
+                    id_prefix: "live-pop",
+                    max_width: None,
+                },
+                on_action.clone(),
+            );
+            let mut host = div().absolute();
+            host = match (self.state.popup_mode, self.state.popup_anchor) {
+                (PopupMode::Tray, HotPosition::BottomLeft) => host.bottom(px(16.)).left(px(16.)),
+                (PopupMode::Tray, _) => host.bottom(px(16.)).right(px(16.)),
+                (PopupMode::Notch, HotPosition::TopLeft) => host.top_0().left_0(),
+                (PopupMode::Notch, HotPosition::TopCenter) => {
+                    host.top_0().left_0().right_0().flex().justify_center()
+                }
+                (PopupMode::Notch, HotPosition::TopRight) => host.top_0().right_0(),
+                (PopupMode::Notch, HotPosition::MiddleLeft) => {
+                    host.left_0().top_0().bottom_0().flex().items_center()
+                }
+                (PopupMode::Notch, HotPosition::MiddleRight) => {
+                    host.right_0().top_0().bottom_0().flex().items_center()
+                }
+                (PopupMode::Notch, HotPosition::BottomLeft) => host.bottom_0().left_0(),
+                (PopupMode::Notch, HotPosition::BottomCenter) => {
+                    host.bottom_0().left_0().right_0().flex().justify_center()
+                }
+                (PopupMode::Notch, HotPosition::BottomRight) => host.bottom_0().right_0(),
+            };
+            root = root.child(host.child(pop_el));
+        }
+
+        // Floating Toast notification
+        if let Some(toast) = &self.state.toast {
+            let on_dis = on_action.clone();
+            root = root.child(
+                div()
+                    .absolute()
+                    .right(px(18.))
+                    .bottom(px(18.))
+                    .w(px(320.))
+                    .rounded(px(8.))
+                    .overflow_hidden()
+                    .bg(c(t.card))
+                    .border_1()
+                    .border_color(c(t.stroke_strong))
+                    .flex()
+                    .child(div().w(px(3.)).flex_none().bg(c(t.accent)))
+                    .child(
+                        div()
+                            .flex_1()
+                            .p(px(12.))
+                            .flex()
+                            .items_start()
+                            .justify_between()
+                            .gap(px(10.))
+                            .child(
+                                div()
+                                    .flex()
+                                    .flex_col()
+                                    .gap(px(2.))
+                                    .child(
+                                        div()
+                                            .text_size(px(12.5))
+                                            .font_weight(FontWeight::SEMIBOLD)
+                                            .text_color(c(t.text))
+                                            .child(toast.title.clone()),
+                                    )
+                                    .child(
+                                        div()
+                                            .text_size(px(11.5))
+                                            .text_color(c(t.text_2))
+                                            .child(toast.body.clone()),
+                                    ),
+                            )
+                            .child(
+                                f_btn("toast-close", "✕", BtnVariant::Ghost, BtnSize::Sm, t)
+                                    .on_click(move |_, w, cx| on_dis(Action::DismissToast, w, cx)),
+                            ),
+                    ),
+            );
+        }
+
+        root
+    }
+}

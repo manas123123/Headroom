@@ -1,14 +1,20 @@
 #![cfg_attr(target_os = "windows", windows_subsystem = "windows")]
 
-mod meters;
-mod model;
-mod theme;
+mod analytics;
+mod design;
+mod domain;
+mod providers;
+mod state;
+mod surfaces;
 #[cfg(windows)]
 mod tray;
 mod ui;
 
-use gpui::{App, Application, Bounds, WindowBounds, WindowOptions, prelude::*, px, size};
-use ui::Preview;
+use gpui::{
+    App, Application, Bounds, TitlebarOptions, WindowBounds, WindowOptions, prelude::*, px, size,
+};
+use state::AppState;
+use ui::HeadroomApp;
 
 fn main() {
     #[cfg(windows)]
@@ -18,18 +24,24 @@ fn main() {
     }
 
     Application::new().run(|cx: &mut App| {
-        let bounds = Bounds::centered(None, size(px(1080.), px(770.)), cx);
+        let bounds = Bounds::centered(None, size(px(1160.), px(780.)), cx);
         cx.open_window(
             WindowOptions {
                 window_bounds: Some(WindowBounds::Windowed(bounds)),
+                window_min_size: Some(size(px(860.), px(620.))),
+                titlebar: Some(TitlebarOptions {
+                    title: Some("Headroom".into()),
+                    appears_transparent: true,
+                    ..Default::default()
+                }),
                 ..Default::default()
             },
             |window, cx| {
-                window.set_window_title("Headroom · Native UI preview");
-                cx.new(Preview::new)
+                window.set_window_title("Headroom");
+                cx.new(|cx| HeadroomApp::new(AppState::new(), cx))
             },
         )
-        .expect("Could not open the Headroom preview window");
+        .expect("Could not open the Headroom window");
         cx.activate(true);
     });
 }

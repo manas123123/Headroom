@@ -1,0 +1,520 @@
+pub mod fillets;
+pub mod skins;
+
+use crate::{
+    design::rgb_a,
+    domain::{HotPosition, Page, ProviderId, SkinId},
+    providers::registry,
+    state::{Action, AppState},
+    surfaces::popup::{fillets::notch_fillets, skins::render_skin_vis},
+};
+use gpui::{AnyElement, FontWeight, div, prelude::*, px, rgb};
+
+pub struct PopupOpts<'a> {
+    pub skin: SkinId,
+    pub live: bool,
+    pub fillets: Option<HotPosition>,
+    pub scaled: bool,
+    pub id_prefix: &'a str,
+    pub max_width: Option<f32>,
+}
+
+pub fn render_popup(
+    state: &AppState,
+    opts: PopupOpts<'_>,
+    on_action: impl Fn(Action, &mut gpui::Window, &mut gpui::App) + 'static + Clone,
+) -> AnyElement {
+    let theme = state.active_theme();
+    let sample = !opts.live;
+    let scale = if opts.scaled {
+        state.popup_scale as f32 / 100.0
+    } else {
+        1.0
+    };
+    let s = |v: f32| px(v * scale);
+
+    let all_ids: Vec<ProviderId> = if sample {
+        vec![ProviderId(0), ProviderId(1)]
+    } else {
+        state.active_providers().to_vec()
+    };
+    let total_pages = all_ids.len().div_ceil(4).max(1);
+    let cur_page = if sample {
+        0
+    } else {
+        state.popup_page.min(total_pages - 1)
+    };
+    let ids: &[ProviderId] = if sample {
+        &all_ids
+    } else {
+        let start = cur_page * 4;
+        let end = (start + 4).min(all_ids.len());
+        &all_ids[start..end]
+    };
+
+    let base_w = opts
+        .max_width
+        .map_or(opts.skin.width(), |mw| opts.skin.width().min(mw));
+    let two_col = !opts.skin.stacked() && ids.len() >= 2 && opts.skin != SkinId::CompactRows;
+
+    let mut cards_wrap = div().w_full().flex().flex_col().gap(s(7.));
+    if two_col {
+        let mut grid = div().w_full().flex().flex_col().gap(s(7.));
+        for pair in ids.chunks(2) {
+            let mut row_el = div().w_full().flex().gap(s(7.));
+            for &id in pair {
+                row_el = row_el.child(
+                    div()
+                        .flex_1()
+                        .min_w_0()
+                        .child(render_provider_card(state, id, &opts, scale, &on_action)),
+                );
+            }
+            grid = grid.child(row_el);
+        }
+        cards_wrap = grid;
+    } else if ids.is_empty() {
+        cards_wrap = cards_wrap.child(
+            div()
+                .p(s(10.))
+                .rounded(s(9.))
+                .bg(rgb(theme.card))
+                .border_1()
+                .border_color(rgb_a(theme.text, 0.09))
+                .text_size(s(11.))
+                .font_weight(FontWeight::SEMIBOLD)
+                .text_color(rgb(theme.text))
+                .child("No providers enabled"),
+        );
+    } else {
+        for &id in ids {
+            cards_wrap =
+                cards_wrap.child(render_provider_card(state, id, &opts, scale, &on_action));
+        }
+    }
+
+    let mut root = div()
+        .relative()
+        .flex()
+        .flex_col()
+        .gap(s(8.))
+        .w(s(base_w))
+        .p(s(11.))
+        .rounded(if opts.fillets.is_some() {
+            s(18.)
+        } else {
+            s(14.)
+        })
+        .bg(rgb(theme.bg))
+        .text_color(rgb(theme.text))
+        .when(opts.fillets.is_none(), |d| {
+            d.border_1().border_color(rgb_a(theme.text, 0.14))
+        });
+
+    if let Some(pos) = opts.fillets {
+        for fillet in notch_fillets(pos, theme.bg) {
+            root = root.child(fillet);
+        }
+    }
+
+    if opts.live {
+        let on_pin = on_action.clone();
+        let on_ref = on_action.clone();
+        let on_menu = on_action.clone();
+        let pinned = state.popup_pinned;
+        let prefix = opts.id_prefix;
+        root = root.child(
+            div()
+                .flex()
+                .items_center()
+                .justify_between()
+                .child(
+                    div()
+                        .text_size(s(11.))
+                        .font_weight(FontWeight::SEMIBOLD)
+                        .text_color(rgb(theme.text))
+                        .child("Headroom"),
+                )
+                .child(
+                    div()
+                        .flex()
+                        .items_center()
+                        .gap(s(2.))
+                        .child(
+                            div()
+                                .id(gpui::ElementId::Name(format!("{prefix}-pin").into()))
+                                .size(s(22.))
+                                .rounded(s(5.))
+                                .flex()
+                                .items_center()
+                                .justify_center()
+                                .text_size(s(11.))
+                                .cursor_pointer()
+                                .when(pinned, |d| {
+                                    d.bg(rgb_a(theme.accent, 0.22))
+                                        .text_color(rgb(theme.accent))
+                                })
+                                .when(!pinned, |d| d.text_color(rgb_a(theme.text, 0.65)))
+                                .hover(move |st| st.bg(rgb_a(theme.text, 0.12)))
+                                .on_click(move |_, w, cx| on_pin(Action::TogglePopupPin, w, cx))
+                                .child("•"),
+                        )
+                        .child(
+                            div()
+                                .id(gpui::ElementId::Name(format!("{prefix}-refresh").into()))
+                                .size(s(22.))
+                                .rounded(s(5.))
+                                .flex()
+                                .items_center()
+                                .justify_center()
+                                .text_size(s(12.))
+                                .text_color(rgb_a(theme.text, 0.65))
+                                .cursor_pointer()
+                                .hover(move |st| st.bg(rgb_a(theme.text, 0.12)))
+                                .on_click(move |_, w, cx| on_ref(Action::Refresh, w, cx))
+                                .child("↻"),
+                        )
+                        .child(
+                            div()
+                                .id(gpui::ElementId::Name(format!("{prefix}-more").into()))
+                                .size(s(22.))
+                                .rounded(s(5.))
+                                .flex()
+                                .items_center()
+                                .justify_center()
+                                .text_size(s(12.))
+                                .text_color(rgb_a(theme.text, 0.65))
+                                .cursor_pointer()
+                                .hover(move |st| st.bg(rgb_a(theme.text, 0.12)))
+                                .on_click(move |_, w, cx| on_menu(Action::TogglePopupMenu, w, cx))
+                                .child("⋯"),
+                        ),
+                ),
+        );
+
+        if state.popup_menu {
+            let menu_items: [(&str, Action, bool); 4] = [
+                ("Open Headroom", Action::Navigate(Page::Overview), false),
+                ("Providers", Action::Navigate(Page::Providers), false),
+                ("Settings", Action::Navigate(Page::Settings), false),
+                ("Quit", Action::Quit, true),
+            ];
+            let mut menu = div()
+                .absolute()
+                .top(s(36.))
+                .right(s(10.))
+                .w(s(158.))
+                .p(s(4.))
+                .rounded(s(8.))
+                .bg(rgb(theme.card))
+                .border_1()
+                .border_color(rgb_a(theme.text, 0.18))
+                .flex()
+                .flex_col()
+                .gap(s(1.));
+            for (i, (label, act, danger)) in menu_items.into_iter().enumerate() {
+                let cb = on_action.clone();
+                menu = menu.child(
+                    div()
+                        .id(gpui::ElementId::Name(format!("{prefix}-menu-{i}").into()))
+                        .px(s(8.))
+                        .py(s(6.))
+                        .rounded(s(5.))
+                        .text_size(s(11.5))
+                        .text_color(rgb(if danger { theme.alert } else { theme.text }))
+                        .cursor_pointer()
+                        .hover(move |st| st.bg(rgb_a(theme.text, 0.10)))
+                        .on_click(move |_, w, cx| {
+                            cb(Action::ClosePopup, w, cx);
+                            cb(act.clone(), w, cx);
+                        })
+                        .child(label),
+                );
+            }
+            root = root.child(menu);
+        }
+    }
+
+    root = root.child(cards_wrap);
+
+    if !sample && total_pages > 1 {
+        let mut pager = div()
+            .flex()
+            .items_center()
+            .justify_center()
+            .gap(s(6.))
+            .pt(s(2.));
+        for i in 0..total_pages {
+            let cb = on_action.clone();
+            let active = i == cur_page;
+            let prefix = opts.id_prefix;
+            pager = pager.child(
+                div()
+                    .id(gpui::ElementId::Name(format!("{prefix}-pg-{i}").into()))
+                    .size(s(if active { 7. } else { 6. }))
+                    .rounded_full()
+                    .bg(if active {
+                        rgb(0xffffff)
+                    } else {
+                        rgb_a(0x000000, 0.45)
+                    })
+                    .border_1()
+                    .border_color(if active {
+                        rgb(0xffffff)
+                    } else {
+                        rgb_a(theme.text, 0.28)
+                    })
+                    .cursor_pointer()
+                    .on_click(move |_, w, cx| cb(Action::SetPopupPage(i), w, cx)),
+            );
+        }
+        root = root.child(pager);
+    }
+
+    root.into_any_element()
+}
+
+fn render_provider_card(
+    state: &AppState,
+    id: ProviderId,
+    opts: &PopupOpts<'_>,
+    scale: f32,
+    on_action: &(impl Fn(Action, &mut gpui::Window, &mut gpui::App) + 'static + Clone),
+) -> AnyElement {
+    let s = |v: f32| px(v * scale);
+    let theme = state.active_theme();
+    let sample = !opts.live;
+    let meta = registry::get(id).meta;
+    let conn = if sample {
+        crate::domain::ConnectionState::Ready
+    } else {
+        state.conn(id)
+    };
+    let credits = state.credits(id, sample);
+
+    let mut card = div()
+        .flex()
+        .flex_col()
+        .gap(s(6.))
+        .p(s(9.))
+        .rounded(s(9.))
+        .bg(rgb(theme.card))
+        .border_1()
+        .border_color(rgb_a(theme.text, 0.09));
+
+    let mut hdr = div()
+        .flex()
+        .items_center()
+        .justify_between()
+        .text_size(s(11.))
+        .child(
+            div()
+                .font_weight(FontWeight::SEMIBOLD)
+                .text_color(rgb(theme.text))
+                .child(meta.short),
+        );
+    if let Some(cr) = credits {
+        hdr = hdr.child(
+            div()
+                .text_size(s(10.))
+                .text_color(rgb_a(theme.text, 0.56))
+                .child(format!("{cr} cr")),
+        );
+    }
+    card = card.child(hdr);
+
+    if !conn.can_read() && !sample {
+        return card
+            .child(
+                div()
+                    .text_size(s(10.5))
+                    .text_color(rgb(theme.alert))
+                    .child(conn.label()),
+            )
+            .into_any_element();
+    }
+
+    if opts.skin == SkinId::CompactRows {
+        for wi in 0..2 {
+            let q = state.quota(id, wi, sample);
+            let cb = on_action.clone();
+            let row = div()
+                .id(gpui::ElementId::Name(
+                    format!("{}-cr-{}-{wi}", opts.id_prefix, id.0).into(),
+                ))
+                .flex()
+                .items_center()
+                .gap(s(6.))
+                .text_size(s(10.))
+                .when(opts.live, |d| {
+                    d.cursor_pointer().on_click(move |_, w, cx| {
+                        cb(
+                            Action::FocusInInsights {
+                                provider: id,
+                                window: wi,
+                            },
+                            w,
+                            cx,
+                        );
+                    })
+                })
+                .child(
+                    div()
+                        .w(s(24.))
+                        .text_color(rgb_a(theme.text, 0.56))
+                        .child(if wi == 0 { "5h" } else { "Wk" }),
+                )
+                .child(div().flex_1().child(render_skin_vis(
+                    SkinId::Inline,
+                    q,
+                    theme,
+                    state.show_used,
+                    state.alert_threshold,
+                    scale,
+                )))
+                .child(
+                    div()
+                        .w(s(32.))
+                        .flex()
+                        .justify_end()
+                        .text_color(rgb(theme.text))
+                        .font_weight(FontWeight::SEMIBOLD)
+                        .child(q.fmt_pct(state.show_used)),
+                );
+            card = card.child(row);
+        }
+        return card.into_any_element();
+    }
+
+    if opts.skin == SkinId::QuotaColumns {
+        let mut cols = div().flex().gap(s(6.));
+        for wi in 0..2 {
+            let q = state.quota(id, wi, sample);
+            let cb = on_action.clone();
+            cols = cols.child(
+                div()
+                    .id(gpui::ElementId::Name(
+                        format!("{}-qc-{}-{wi}", opts.id_prefix, id.0).into(),
+                    ))
+                    .flex_1()
+                    .flex()
+                    .flex_col()
+                    .gap(s(3.))
+                    .p(s(6.))
+                    .rounded(s(6.))
+                    .bg(rgb_a(theme.text, 0.05))
+                    .when(opts.live, |d| {
+                        d.cursor_pointer().on_click(move |_, w, cx| {
+                            cb(
+                                Action::FocusInInsights {
+                                    provider: id,
+                                    window: wi,
+                                },
+                                w,
+                                cx,
+                            );
+                        })
+                    })
+                    .child(
+                        div()
+                            .text_size(s(9.5))
+                            .text_color(rgb_a(theme.text, 0.56))
+                            .child(if wi == 0 { "5h" } else { "Weekly" }),
+                    )
+                    .child(
+                        div()
+                            .text_size(s(14.))
+                            .font_weight(FontWeight::BOLD)
+                            .text_color(rgb(theme.text))
+                            .child(q.fmt_pct(state.show_used)),
+                    )
+                    .child(render_skin_vis(
+                        SkinId::Inline,
+                        q,
+                        theme,
+                        state.show_used,
+                        state.alert_threshold,
+                        scale,
+                    ))
+                    .child(
+                        div()
+                            .text_size(s(9.))
+                            .text_color(rgb_a(theme.text, 0.56))
+                            .child(q.fmt_reset(state.show_clock)),
+                    ),
+            );
+        }
+        return card.child(cols).into_any_element();
+    }
+
+    for wi in 0..2 {
+        let q = state.quota(id, wi, sample);
+        let cb = on_action.clone();
+        let reset_str = if q.unused {
+            String::new()
+        } else {
+            q.fmt_reset(state.show_clock)
+        };
+        let mut btn = div()
+            .id(gpui::ElementId::Name(
+                format!("{}-q-{}-{wi}", opts.id_prefix, id.0).into(),
+            ))
+            .flex()
+            .flex_col()
+            .gap(s(4.))
+            .w_full()
+            .when(opts.live, |d| {
+                d.cursor_pointer().on_click(move |_, w, cx| {
+                    cb(
+                        Action::FocusInInsights {
+                            provider: id,
+                            window: wi,
+                        },
+                        w,
+                        cx,
+                    );
+                })
+            })
+            .child(
+                div()
+                    .flex()
+                    .items_center()
+                    .justify_between()
+                    .text_size(s(10.5))
+                    .child(div().text_color(rgb_a(theme.text, 0.56)).child(if wi == 0 {
+                        "5h"
+                    } else {
+                        "Weekly"
+                    }))
+                    .child(
+                        div()
+                            .flex()
+                            .items_center()
+                            .gap(s(5.))
+                            .when(!reset_str.is_empty(), |d| {
+                                d.child(div().text_color(rgb_a(theme.text, 0.56)).child(reset_str))
+                            })
+                            .child(
+                                div()
+                                    .font_weight(FontWeight::BOLD)
+                                    .text_color(rgb(theme.text))
+                                    .child(q.fmt_pct(state.show_used)),
+                            ),
+                    ),
+            )
+            .child(render_skin_vis(
+                opts.skin,
+                q,
+                theme,
+                state.show_used,
+                state.alert_threshold,
+                scale,
+            ));
+        if opts.skin == SkinId::Inline {
+            btn = btn.gap(s(3.));
+        }
+        card = card.child(btn);
+    }
+
+    card.into_any_element()
+}

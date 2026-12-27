@@ -1,0 +1,681 @@
+use crate::{
+    design::{ShellTokens, c, popup_theme, rgb_a},
+    domain::{ReadoutId, SkinFilter, SkinId, StudioTab, ThemeId},
+    state::{Action, AppState},
+    surfaces::{
+        popup::{PopupOpts, render_popup},
+        readout::render_readout,
+    },
+    ui::components::{
+        BadgeTone, BtnSize, BtnVariant, badge_sm, f_btn, f_card, page_title, seg_btn, seg_group,
+        step_slider, toggle_switch, zebra_well,
+    },
+};
+use gpui::{AnyElement, FontWeight, div, prelude::*, px, rgb};
+
+pub fn render_studio(
+    state: &AppState,
+    t: ShellTokens,
+    on_action: &(impl Fn(Action, &mut gpui::Window, &mut gpui::App) + 'static + Clone),
+) -> AnyElement {
+    let th = state.active_theme();
+    let on_restore = on_action.clone();
+    let on_reset_scale = on_action.clone();
+    let on_cred = on_action.clone();
+    let on_rm = on_action.clone();
+    let on_scale = on_action.clone();
+
+    let header = div()
+        .flex()
+        .items_center()
+        .justify_between()
+        .gap(px(12.))
+        .child(page_title("Studio", t))
+        .child(
+            f_btn(
+                "st-restore",
+                "Restore defaults",
+                BtnVariant::Default,
+                BtnSize::Md,
+                t,
+            )
+            .on_click(move |_, w, cx| on_restore(Action::RestoreStudioDefaults, w, cx)),
+        );
+
+    let stage = f_card(t).p(px(16.)).gap(px(14.)).child(
+        div()
+            .flex()
+            .gap(px(16.))
+            .w_full()
+            .child(
+                zebra_well(t)
+                    .flex_1()
+                    .min_h(px(210.))
+                    .p(px(16.))
+                    .flex()
+                    .items_center()
+                    .justify_center()
+                    .overflow_hidden()
+                    .child(render_popup(
+                        state,
+                        PopupOpts {
+                            skin: state.skin,
+                            live: false,
+                            fillets: None,
+                            scaled: true,
+                            id_prefix: "st-live",
+                            max_width: Some(320.),
+                        },
+                        on_action.clone(),
+                    )),
+            )
+            .child(
+                div()
+                    .w(px(270.))
+                    .flex_none()
+                    .flex()
+                    .flex_col()
+                    .justify_between()
+                    .gap(px(14.))
+                    .child(
+                        div()
+                            .flex()
+                            .flex_col()
+                            .gap(px(6.))
+                            .child(
+                                div()
+                                    .text_size(px(12.))
+                                    .text_color(c(t.text_2))
+                                    .child(format!(
+                                        "Theme: {} · Skin: {}",
+                                        state.theme_id.name(),
+                                        state.skin.name()
+                                    )),
+                            )
+                            .child(
+                                div()
+                                    .flex()
+                                    .items_center()
+                                    .justify_between()
+                                    .p(px(10.))
+                                    .rounded(px(7.))
+                                    .bg(c(t.card_solid))
+                                    .border_1()
+                                    .border_color(c(t.stroke))
+                                    .child(
+                                        div()
+                                            .px(px(8.))
+                                            .py(px(4.))
+                                            .rounded(px(5.))
+                                            .bg(rgb(th.bg))
+                                            .child(render_readout(state, state.readout, true)),
+                                    )
+                                    .child(
+                                        div()
+                                            .text_size(px(10.))
+                                            .text_color(c(t.text_3))
+                                            .child("3:42 PM"),
+                                    ),
+                            ),
+                    )
+                    .child(
+                        div()
+                            .flex()
+                            .flex_col()
+                            .gap(px(6.))
+                            .child(
+                                div()
+                                    .flex()
+                                    .items_center()
+                                    .justify_between()
+                                    .text_size(px(12.))
+                                    .child(div().text_color(c(t.text_2)).child("Popup size"))
+                                    .child(
+                                        div()
+                                            .flex()
+                                            .items_center()
+                                            .gap(px(6.))
+                                            .child(
+                                                div()
+                                                    .font_weight(FontWeight::SEMIBOLD)
+                                                    .text_color(c(t.text))
+                                                    .child(format!("{}%", state.popup_scale)),
+                                            )
+                                            .child(
+                                                f_btn(
+                                                    "st-scale-reset",
+                                                    "Reset",
+                                                    BtnVariant::Ghost,
+                                                    BtnSize::Sm,
+                                                    t,
+                                                )
+                                                .on_click(move |_, w, cx| {
+                                                    on_reset_scale(Action::ResetPopupScale, w, cx)
+                                                }),
+                                            ),
+                                    ),
+                            )
+                            .child(step_slider(
+                                "st-scale",
+                                75,
+                                125,
+                                state.popup_scale,
+                                11,
+                                t,
+                                move |v, w, cx| on_scale(Action::SetPopupScale(v), w, cx),
+                            )),
+                    )
+                    .child(
+                        div()
+                            .flex()
+                            .flex_col()
+                            .gap(px(8.))
+                            .pt(px(8.))
+                            .border_t_1()
+                            .border_color(c(t.stroke))
+                            .child(
+                                div()
+                                    .flex()
+                                    .items_center()
+                                    .justify_between()
+                                    .text_size(px(12.))
+                                    .text_color(c(t.text_2))
+                                    .child("Show credits")
+                                    .child(
+                                        toggle_switch("st-cred", state.show_credits, t).on_click(
+                                            move |_, w, cx| on_cred(Action::ToggleCredits, w, cx),
+                                        ),
+                                    ),
+                            )
+                            .child(
+                                div()
+                                    .flex()
+                                    .items_center()
+                                    .justify_between()
+                                    .text_size(px(12.))
+                                    .text_color(c(t.text_2))
+                                    .child("Reduced motion")
+                                    .child(
+                                        toggle_switch("st-rm", state.reduced_motion, t).on_click(
+                                            move |_, w, cx| {
+                                                on_rm(Action::ToggleReducedMotion, w, cx)
+                                            },
+                                        ),
+                                    ),
+                            ),
+                    ),
+            ),
+    );
+
+    let mut pivot = div()
+        .flex()
+        .gap(px(24.))
+        .border_b_1()
+        .border_color(c(t.stroke));
+    for tab in StudioTab::ALL {
+        let active = state.studio_tab == tab;
+        let cb = on_action.clone();
+        pivot = pivot.child(
+            div()
+                .id(gpui::ElementId::Name(
+                    format!("st-tab-{}", tab.label()).into(),
+                ))
+                .relative()
+                .py(px(8.))
+                .text_size(px(13.))
+                .cursor_pointer()
+                .when(active, |d| {
+                    d.text_color(c(t.text))
+                        .font_weight(FontWeight::SEMIBOLD)
+                        .child(tab.label())
+                        .child(
+                            div()
+                                .absolute()
+                                .left_0()
+                                .right_0()
+                                .bottom(px(-1.))
+                                .h(px(3.))
+                                .rounded_full()
+                                .bg(c(t.accent)),
+                        )
+                })
+                .when(!active, |d| {
+                    d.text_color(c(t.text_2))
+                        .hover(move |s| s.text_color(c(t.text)))
+                        .child(tab.label())
+                })
+                .on_click(move |_, w, cx| cb(Action::SetStudioTab(tab), w, cx)),
+        );
+    }
+
+    let tab_body = match state.studio_tab {
+        StudioTab::Theme => render_theme_tab(state, t, on_action),
+        StudioTab::Skins => render_skins_tab(state, t, on_action),
+        StudioTab::Readout => render_readout_tab(state, t, on_action),
+    };
+
+    div()
+        .flex()
+        .flex_col()
+        .gap(px(18.))
+        .child(header)
+        .child(stage)
+        .child(pivot)
+        .child(tab_body)
+        .into_any_element()
+}
+
+fn render_theme_tab(
+    state: &AppState,
+    t: ShellTokens,
+    on_action: &(impl Fn(Action, &mut gpui::Window, &mut gpui::App) + 'static + Clone),
+) -> AnyElement {
+    let mut all_ids = ThemeId::CURATED.to_vec();
+    all_ids.push(ThemeId::Custom);
+
+    let mut grid = div().flex().flex_col().gap(px(10.));
+    for chunk in all_ids.chunks(4) {
+        let mut row = div().flex().gap(px(10.)).w_full();
+        for &tid in chunk {
+            let pt = popup_theme(tid, state.custom_theme);
+            let active = state.theme_id == tid;
+            let cb = on_action.clone();
+            row = row.child(
+                div()
+                    .id(gpui::ElementId::Name(format!("th-{}", tid.name()).into()))
+                    .flex_1()
+                    .min_w_0()
+                    .flex()
+                    .flex_col()
+                    .gap(px(8.))
+                    .p(px(10.))
+                    .rounded(px(8.))
+                    .bg(c(t.card))
+                    .border_1()
+                    .border_color(c(if active { t.accent } else { t.stroke }))
+                    .cursor_pointer()
+                    .hover(move |s| {
+                        s.border_color(c(if active { t.accent } else { t.stroke_strong }))
+                    })
+                    .on_click(move |_, w, cx| cb(Action::SetTheme(tid), w, cx))
+                    .child(
+                        div()
+                            .p(px(8.))
+                            .rounded(px(6.))
+                            .bg(rgb(pt.bg))
+                            .border_1()
+                            .border_color(rgb_a(0x808080, 0.22))
+                            .flex()
+                            .flex_col()
+                            .gap(px(5.))
+                            .child(
+                                div()
+                                    .flex()
+                                    .items_center()
+                                    .justify_between()
+                                    .child(
+                                        div()
+                                            .text_size(px(9.))
+                                            .font_weight(FontWeight::BOLD)
+                                            .text_color(rgb_a(pt.text, 0.80))
+                                            .child("Headroom"),
+                                    )
+                                    .child(div().size(px(6.)).rounded_full().bg(rgb(pt.alert))),
+                            )
+                            .child(
+                                div()
+                                    .p(px(6.))
+                                    .rounded(px(4.))
+                                    .bg(rgb(pt.card))
+                                    .flex()
+                                    .flex_col()
+                                    .gap(px(4.))
+                                    .child(
+                                        div()
+                                            .h(px(4.))
+                                            .rounded_full()
+                                            .bg(rgb_a(pt.text, 0.14))
+                                            .child(
+                                                div()
+                                                    .h_full()
+                                                    .w(px(64.))
+                                                    .rounded_full()
+                                                    .bg(rgb(pt.accent)),
+                                            ),
+                                    )
+                                    .child(
+                                        div()
+                                            .h(px(4.))
+                                            .rounded_full()
+                                            .bg(rgb_a(pt.text, 0.14))
+                                            .child(
+                                                div()
+                                                    .h_full()
+                                                    .w(px(38.))
+                                                    .rounded_full()
+                                                    .bg(rgb(pt.accent)),
+                                            ),
+                                    ),
+                            ),
+                    )
+                    .child(
+                        div()
+                            .flex()
+                            .items_center()
+                            .justify_between()
+                            .child(
+                                div()
+                                    .text_size(px(12.5))
+                                    .font_weight(FontWeight::SEMIBOLD)
+                                    .text_color(c(t.text))
+                                    .child(tid.name()),
+                            )
+                            .when(active, |d| {
+                                d.child(badge_sm("Active", BadgeTone::Ok, false, t))
+                            }),
+                    ),
+            );
+        }
+        for _ in chunk.len()..4 {
+            row = row.child(div().flex_1());
+        }
+        grid = grid.child(row);
+    }
+
+    let mut card = f_card(t).child(grid);
+    if state.theme_id == ThemeId::Custom {
+        let ct = state.custom_theme;
+        let slots = [
+            ("Background", ct.bg),
+            ("Card", ct.card),
+            ("Accent", ct.accent),
+            ("Text", ct.text),
+            ("Low-quota", ct.alert),
+        ];
+        let mut bar = div()
+            .flex()
+            .flex_wrap()
+            .gap(px(8.))
+            .p(px(12.))
+            .rounded(px(8.))
+            .bg(c(t.card_solid))
+            .border_1()
+            .border_color(c(t.stroke));
+        for (lbl, hex) in slots {
+            bar = bar.child(
+                div()
+                    .flex_1()
+                    .min_w(px(140.))
+                    .flex()
+                    .items_center()
+                    .justify_between()
+                    .px(px(11.))
+                    .py(px(8.))
+                    .rounded(px(7.))
+                    .bg(c(t.card))
+                    .border_1()
+                    .border_color(c(t.stroke))
+                    .child(
+                        div()
+                            .flex()
+                            .flex_col()
+                            .child(
+                                div()
+                                    .text_size(px(12.))
+                                    .font_weight(FontWeight::MEDIUM)
+                                    .text_color(c(t.text))
+                                    .child(lbl),
+                            )
+                            .child(
+                                div()
+                                    .text_size(px(10.5))
+                                    .text_color(c(t.text_3))
+                                    .child(format!("#{hex:06X}")),
+                            ),
+                    )
+                    .child(
+                        div()
+                            .size(px(26.))
+                            .rounded(px(7.))
+                            .bg(rgb(hex))
+                            .border_1()
+                            .border_color(c(t.stroke_strong)),
+                    ),
+            );
+        }
+        card = card.child(bar);
+    }
+    card.into_any_element()
+}
+
+fn render_skins_tab(
+    state: &AppState,
+    t: ShellTokens,
+    on_action: &(impl Fn(Action, &mut gpui::Window, &mut gpui::App) + 'static + Clone),
+) -> AnyElement {
+    let mut filter = seg_group(t);
+    for f in SkinFilter::ALL {
+        let cb = on_action.clone();
+        filter = filter.child(
+            seg_btn(
+                gpui::ElementId::Name(format!("skf-{}", f.label()).into()),
+                f.label(),
+                state.skin_filter == f,
+                t,
+            )
+            .on_click(move |_, w, cx| cb(Action::SetSkinFilter(f), w, cx)),
+        );
+    }
+    let skins: Vec<SkinId> = SkinId::ALL
+        .into_iter()
+        .filter(|&s| state.skin_filter == SkinFilter::All || s.category() == state.skin_filter)
+        .collect();
+
+    let mut grid = div().flex().flex_col().gap(px(12.));
+    for pair in skins.chunks(2) {
+        let mut row = div().flex().gap(px(12.)).w_full();
+        for &sk in pair {
+            let active = state.skin == sk;
+            let cb = on_action.clone();
+            row = row.child(
+                div()
+                    .id(gpui::ElementId::Name(format!("sk-{}", sk.name()).into()))
+                    .flex_1()
+                    .min_w_0()
+                    .flex()
+                    .flex_col()
+                    .gap(px(10.))
+                    .p(px(12.))
+                    .rounded(px(8.))
+                    .bg(c(t.card))
+                    .border_1()
+                    .border_color(c(if active { t.accent } else { t.stroke }))
+                    .cursor_pointer()
+                    .hover(move |s| {
+                        s.border_color(c(if active { t.accent } else { t.stroke_strong }))
+                    })
+                    .on_click(move |_, w, cx| cb(Action::SetSkin(sk), w, cx))
+                    .child(
+                        div()
+                            .flex()
+                            .items_center()
+                            .justify_between()
+                            .child(
+                                div()
+                                    .flex()
+                                    .flex_col()
+                                    .child(
+                                        div()
+                                            .font_weight(FontWeight::SEMIBOLD)
+                                            .text_color(c(t.text))
+                                            .child(sk.name()),
+                                    )
+                                    .child(
+                                        div()
+                                            .text_size(px(11.))
+                                            .text_color(c(t.text_3))
+                                            .child(sk.desc()),
+                                    ),
+                            )
+                            .child(badge_sm(
+                                if active { "Active" } else { "Use" },
+                                if active {
+                                    BadgeTone::Ok
+                                } else {
+                                    BadgeTone::Neutral
+                                },
+                                false,
+                                t,
+                            )),
+                    )
+                    .child(
+                        zebra_well(t)
+                            .p(px(12.))
+                            .flex()
+                            .justify_center()
+                            .overflow_hidden()
+                            .child(render_popup(
+                                state,
+                                PopupOpts {
+                                    skin: sk,
+                                    live: false,
+                                    fillets: None,
+                                    scaled: false,
+                                    id_prefix: "sk-prev",
+                                    max_width: Some(300.),
+                                },
+                                on_action.clone(),
+                            )),
+                    ),
+            );
+        }
+        if pair.len() == 1 {
+            row = row.child(div().flex_1());
+        }
+        grid = grid.child(row);
+    }
+
+    div()
+        .flex()
+        .flex_col()
+        .gap(px(12.))
+        .child(div().flex().child(filter))
+        .child(grid)
+        .into_any_element()
+}
+
+fn render_readout_tab(
+    state: &AppState,
+    t: ShellTokens,
+    on_action: &(impl Fn(Action, &mut gpui::Window, &mut gpui::App) + 'static + Clone),
+) -> AnyElement {
+    let th = state.active_theme();
+    let mut grid = div().flex().flex_col().gap(px(12.));
+    for pair in ReadoutId::ALL.chunks(2) {
+        let mut row = div().flex().gap(px(12.)).w_full();
+        for &rd in pair {
+            let active = state.readout == rd;
+            let cb = on_action.clone();
+            row = row.child(
+                div()
+                    .id(gpui::ElementId::Name(format!("rd-{}", rd.name()).into()))
+                    .flex_1()
+                    .min_w_0()
+                    .flex()
+                    .flex_col()
+                    .gap(px(10.))
+                    .p(px(14.))
+                    .rounded(px(8.))
+                    .bg(c(t.card))
+                    .border_1()
+                    .border_color(c(if active { t.accent } else { t.stroke }))
+                    .cursor_pointer()
+                    .hover(move |s| {
+                        s.border_color(c(if active { t.accent } else { t.stroke_strong }))
+                    })
+                    .on_click(move |_, w, cx| cb(Action::SetReadout(rd), w, cx))
+                    .child(
+                        div()
+                            .flex()
+                            .items_start()
+                            .justify_between()
+                            .child(
+                                div()
+                                    .flex()
+                                    .flex_col()
+                                    .child(
+                                        div()
+                                            .font_weight(FontWeight::SEMIBOLD)
+                                            .text_color(c(t.text))
+                                            .child(rd.name()),
+                                    )
+                                    .child(
+                                        div()
+                                            .text_size(px(11.))
+                                            .text_color(c(t.text_3))
+                                            .child(rd.desc()),
+                                    ),
+                            )
+                            .when(active, |d| {
+                                d.child(badge_sm("Active", BadgeTone::Ok, false, t))
+                            }),
+                    )
+                    .child(
+                        div()
+                            .w_full()
+                            .flex()
+                            .items_center()
+                            .justify_between()
+                            .px(px(12.))
+                            .py(px(7.))
+                            .rounded(px(6.))
+                            .bg(c(t.card_solid))
+                            .border_1()
+                            .border_color(c(t.stroke))
+                            .child(
+                                div()
+                                    .flex()
+                                    .gap(px(6.))
+                                    .child(
+                                        div()
+                                            .size(px(14.))
+                                            .rounded(px(3.))
+                                            .bg(rgb_a(t.text >> 8, 0.12)),
+                                    )
+                                    .child(
+                                        div()
+                                            .size(px(14.))
+                                            .rounded(px(3.))
+                                            .bg(rgb_a(t.text >> 8, 0.12)),
+                                    ),
+                            )
+                            .child(
+                                div()
+                                    .flex()
+                                    .items_center()
+                                    .gap(px(8.))
+                                    .child(
+                                        div()
+                                            .px(px(8.))
+                                            .py(px(4.))
+                                            .rounded(px(5.))
+                                            .bg(rgb(th.bg))
+                                            .child(render_readout(state, rd, true)),
+                                    )
+                                    .child(
+                                        div()
+                                            .text_size(px(10.))
+                                            .text_color(c(t.text_3))
+                                            .child("3:42 PM"),
+                                    ),
+                            ),
+                    ),
+            );
+        }
+        if pair.len() == 1 {
+            row = row.child(div().flex_1());
+        }
+        grid = grid.child(row);
+    }
+    grid.into_any_element()
+}

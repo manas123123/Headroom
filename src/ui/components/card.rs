@@ -1,0 +1,62 @@
+use crate::design::{ShellTokens, c};
+use gpui::{Div, FontWeight, SharedString, div, prelude::*, px};
+
+pub fn f_card(t: ShellTokens) -> Div {
+    div()
+        .flex()
+        .flex_col()
+        .gap(px(14.))
+        .p(px(18.))
+        .rounded(px(8.))
+        .bg(c(t.card))
+        .border_1()
+        .border_color(c(t.stroke))
+}
+
+pub fn f_row(t: ShellTokens) -> Div {
+    div()
+        .flex()
+        .flex_wrap()
+        .items_center()
+        .justify_between()
+        .gap(px(14.))
+        .px(px(18.))
+        .py(px(13.))
+        .rounded(px(8.))
+        .bg(c(t.card))
+        .border_1()
+        .border_color(c(t.stroke))
+}
+
+pub fn section_lbl(text: impl Into<SharedString>, t: ShellTokens) -> Div {
+    div()
+        .text_size(px(12.))
+        .font_weight(FontWeight::SEMIBOLD)
+        .text_color(c(t.text_2))
+        .mt(px(4.))
+        .mb(px(2.))
+        .child(text.into())
+}
+
+pub fn page_title(title: impl Into<SharedString>, t: ShellTokens) -> Div {
+    div()
+        .text_size(px(28.))
+        .font_weight(FontWeight::SEMIBOLD)
+        .text_color(c(t.text))
+        .child(title.into())
+}
+
+pub fn subtitle(text: impl Into<SharedString>, t: ShellTokens) -> Div {
+    div()
+        .text_size(px(13.))
+        .text_color(c(t.text_2))
+        .child(text.into())
+}
+
+pub fn zebra_well(t: ShellTokens) -> Div {
+    div()
+        .rounded(px(7.))
+        .border_1()
+        .border_color(c(t.stroke))
+        .bg(c(t.card_solid))
+}

@@ -7,8 +7,8 @@ use std::{
 
 use async_channel::{Receiver, Sender};
 use gpui::{
-    App, AsyncApp, Bounds, Global, Window, WindowBounds, WindowHandle, WindowKind, WindowOptions,
-    point, prelude::*, px, size,
+    App, AsyncApp, Bounds, Context, Global, Render, TitlebarOptions, Window, WindowBounds,
+    WindowHandle, WindowKind, WindowOptions, point, prelude::*, px, size,
 };
 use raw_window_handle::{HasWindowHandle, RawWindowHandle};
 use windows_sys::Win32::{
@@ -31,14 +31,20 @@ use windows_sys::Win32::{
 use windows_sys::w;
 
 use crate::{
-    model::{Corner, Skin, State},
-    ui::Preview,
+    domain::{HotPosition, Page, SkinId},
+    state::{Action, AppState, SideEffect, reduce},
+    surfaces::popup::{PopupOpts, render_popup},
+    ui::HeadroomApp,
 };
 
-pub struct TrayState(pub State);
+pub struct TrayState(pub AppState);
 impl Global for TrayState {}
-struct FullWindow(WindowHandle<Preview>);
+struct FullWindow(WindowHandle<HeadroomApp>);
 impl Global for FullWindow {}
+struct PopupWindow(WindowHandle<TrayPopup>);
+impl Global for PopupWindow {}
+struct TrayEvents(Sender<Event>);
+impl Global for TrayEvents {}
 
 const TRAY_CLASS: *const u16 = w!("Headroom.NotificationArea");
 const TRAY_CALLBACK: u32 = WM_APP + 1;
@@ -52,7 +58,7 @@ const POPUP_HEIGHT: f32 = 272.;
 enum Event {
     Activate(POINT),
     HotCorner(RECT),
-    Open(bool),
+    Open(Page),
     Menu(POINT),
     ExplorerStarted,
     Quit,
@@ -69,6 +75,88 @@ struct Tray {
     registered: bool,
     // The window procedure borrows this allocation until DestroyWindow returns.
     _callbacks: Box<Callbacks>,
+}
+
+struct TrayPopup;
+
+impl Render for TrayPopup {
+    fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
+        let state = cx.global::<TrayState>().0.clone();
+        let hwnd = native_handle(window).ok();
+        let events = cx.try_global::<TrayEvents>().map(|e| e.0.clone());
+
+        let on_action = move |act: Action, w: &mut Window, cx: &mut App| {
+            let mut next = cx.global::<TrayState>().0.clone();
+            match act {
+                Action::Navigate(target) => {
+                    hide_popup(w);
+                    if let Some(tx) = &events {
+                        let _ = tx.try_send(Event::Open(target));
+                    }
+                    return;
+                }
+                Action::FocusInInsights { .. } => {
+                    let _ = reduce(&mut next, act);
+                    cx.set_global(TrayState(next));
+                    hide_popup(w);
+                    if let Some(tx) = &events {
+                        let _ = tx.try_send(Event::Open(Page::Insights));
+                    }
+                    return;
+                }
+                Action::ClosePopup => {
+                    if !next.popup_pinned {
+                        hide_popup(w);
+                    }
+                    next.popup_menu = false;
+                    cx.set_global(TrayState(next));
+                    cx.refresh_windows();
+                    return;
+                }
+                Action::Quit => {
+                    hide_popup(w);
+                    if let Some(tx) = &events {
+                        let _ = tx.try_send(Event::Quit);
+                    }
+                    return;
+                }
+                other => {
+                    let effect = reduce(&mut next, other);
+                    cx.set_global(TrayState(next));
+                    if effect == SideEffect::QuitApp {
+                        if let Some(hwnd) = hwnd {
+                            unsafe { ShowWindowAsync(hwnd, SW_HIDE) };
+                        }
+                        if let Some(tx) = &events {
+                            let _ = tx.try_send(Event::Quit);
+                        }
+                    } else if let Some(full) = cx.try_global::<FullWindow>().map(|fw| fw.0) {
+                        let synced = cx.global::<TrayState>().0.clone();
+                        let _ = full.update(cx, |view, _, cx| {
+                            view.state.popup_pinned = synced.popup_pinned;
+                            view.state.popup_page = synced.popup_page;
+                            view.state.popup_menu = synced.popup_menu;
+                            cx.notify();
+                        });
+                    }
+                    cx.refresh_windows();
+                }
+            }
+        };
+
+        render_popup(
+            &state,
+            PopupOpts {
+                skin: state.skin,
+                live: true,
+                fillets: None,
+                scaled: true,
+                id_prefix: "tray-pop",
+                max_width: None,
+            },
+            on_action,
+        )
+    }
 }
 
 impl Tray {
@@ -255,7 +343,7 @@ unsafe extern "system" fn window_proc(
             }
             let event = match lparam as u16 as u32 {
                 NIN_POPUPOPEN | KEY_SELECT => Some(Event::Activate(point)),
-                WM_LBUTTONDBLCLK => Some(Event::Open(true)),
+                WM_LBUTTONDBLCLK => Some(Event::Open(Page::Overview)),
                 WM_CONTEXTMENU => Some(Event::Menu(point)),
                 _ => None,
             };
@@ -287,7 +375,7 @@ fn popup_placement(anchor: RECT, width: f32, height: f32) -> io::Result<(RECT, i
     };
     Ok((
         place_in_work_area(anchor, info.rcWork, scale, width, height),
-        (32.4 * scale).round() as i32,
+        (28.0 * scale).round() as i32,
     ))
 }
 
@@ -331,10 +419,15 @@ pub fn hide_popup(window: &Window) {
     }
 }
 
-pub fn open_full_window(settings: bool, cx: &mut App) -> gpui::Result<()> {
+pub fn open_full_window(page: Page, cx: &mut App) -> gpui::Result<()> {
     if let Some(handle) = cx.try_global::<FullWindow>().map(|window| window.0)
         && let Ok(result) = handle.update(cx, |view, window, cx| {
-            view.select_full_page(settings, cx);
+            view.state.page = page;
+            view.state.notice = None;
+            let synced = cx.global::<TrayState>().0.clone();
+            view.state.ins_selected = synced.ins_selected;
+            view.state.ins_window = synced.ins_window;
+            cx.notify();
             let hwnd = native_handle(window)?;
             unsafe {
                 ShowWindowAsync(hwnd, SW_RESTORE);
@@ -345,16 +438,57 @@ pub fn open_full_window(settings: bool, cx: &mut App) -> gpui::Result<()> {
     {
         return Ok(result?);
     }
-    let bounds = Bounds::centered(None, size(px(1080.), px(740.)), cx);
+
+    let initial_state = {
+        let mut s = cx.global::<TrayState>().0.clone();
+        s.page = page;
+        s
+    };
+    let async_cx = cx.to_async();
+    let events = cx.try_global::<TrayEvents>().map(|e| e.0.clone());
+
+    let bounds = Bounds::centered(None, size(px(1160.), px(780.)), cx);
     let window = cx.open_window(
         WindowOptions {
             window_bounds: Some(WindowBounds::Windowed(bounds)),
-            window_min_size: Some(size(px(810.), px(660.))),
+            window_min_size: Some(size(px(860.), px(620.))),
+            titlebar: Some(TitlebarOptions {
+                title: Some("Headroom".into()),
+                appears_transparent: true,
+                ..Default::default()
+            }),
             ..Default::default()
         },
         |window, cx| {
             window.set_window_title("Headroom");
-            cx.new(|cx| Preview::new_full_window(settings, cx))
+            let async_sync = async_cx.clone();
+            let async_hide = async_cx.clone();
+            let events_quit = events.clone();
+            let hwnd_opt = native_handle(window).ok();
+            cx.new(|cx| {
+                let mut app = HeadroomApp::new(initial_state, cx);
+                app.on_sync_tray = Some(Box::new(move |next_state| {
+                    let cloned = next_state.clone();
+                    let _ = async_sync.update(|cx| {
+                        cx.set_global(TrayState(cloned));
+                        if let Some(pop) = cx.try_global::<PopupWindow>().map(|p| p.0) {
+                            let _ = pop.update(cx, |_, _, cx| cx.notify());
+                        }
+                    });
+                }));
+                app.on_hide_or_quit = Some(Box::new(move |quit| {
+                    if quit {
+                        if let Some(tx) = &events_quit {
+                            let _ = tx.try_send(Event::Quit);
+                        } else {
+                            let _ = async_hide.update(|cx| cx.quit());
+                        }
+                    } else if let Some(hwnd) = hwnd_opt {
+                        unsafe { ShowWindowAsync(hwnd, SW_HIDE) };
+                    }
+                }));
+                app
+            })
         },
     )?;
     let hwnd = window.update(cx, |_, window, _| native_handle(window))??;
@@ -372,7 +506,7 @@ fn create_popup(cx: &mut AsyncApp) -> Result<HWND, Box<dyn Error>> {
             WindowOptions {
                 window_bounds: Some(WindowBounds::Windowed(Bounds {
                     origin: point(px(0.), px(0.)),
-                    size: size(px(Skin::Inline.width()), px(POPUP_HEIGHT)),
+                    size: size(px(SkinId::Inline.width()), px(POPUP_HEIGHT)),
                 })),
                 titlebar: None,
                 show: false,
@@ -389,11 +523,13 @@ fn create_popup(cx: &mut AsyncApp) -> Result<HWND, Box<dyn Error>> {
                     hide_popup(window);
                     false
                 });
-                cx.new(|cx| Preview::new_tray_popup(window, cx))
+                cx.new(|_| TrayPopup)
             },
         )
     })??;
-    Ok(handle.update(cx, |_, window, _| native_handle(window))??)
+    let hwnd = handle.update(cx, |_, window, _| native_handle(window))??;
+    let _ = cx.update(|cx| cx.set_global(PopupWindow(handle)));
+    Ok(hwnd)
 }
 
 fn show_popup(hwnd: HWND, anchor: RECT, width: f32, height: f32) -> io::Result<()> {
@@ -459,7 +595,7 @@ pub fn run(cx: &mut App) {
         cx.quit();
         return;
     }
-    cx.set_global(TrayState(State::default()));
+    cx.set_global(TrayState(AppState::new()));
     let (mut tray, events) = match Tray::new() {
         Ok(tray) => tray,
         Err(error) => {
@@ -468,6 +604,7 @@ pub fn run(cx: &mut App) {
             return;
         }
     };
+    cx.set_global(TrayEvents(tray._callbacks.events.clone()));
     let hot_corner = cx.spawn({
         let sender = tray._callbacks.events.clone();
         async move |cx| watch_hot_corner(cx, sender).await
@@ -517,6 +654,13 @@ pub fn run(cx: &mut App) {
                                     cx.background_executor()
                                         .timer(std::time::Duration::from_millis(75))
                                         .await;
+                                    let pinned = cx
+                                        .update(|cx| cx.global::<TrayState>().0.popup_pinned)
+                                        .unwrap_or(false);
+                                    if pinned {
+                                        outside_ticks = 0;
+                                        continue;
+                                    }
                                     let mut cursor = POINT::default();
                                     let mut bounds = RECT::default();
                                     if unsafe {
@@ -557,13 +701,15 @@ pub fn run(cx: &mut App) {
                         break;
                     }
                     if selected == SETTINGS_ITEM || selected == OPEN_ITEM {
-                        let _ = tray
-                            ._callbacks
-                            .events
-                            .try_send(Event::Open(selected == SETTINGS_ITEM));
+                        let target = if selected == SETTINGS_ITEM {
+                            Page::Settings
+                        } else {
+                            Page::Overview
+                        };
+                        let _ = tray._callbacks.events.try_send(Event::Open(target));
                     }
                 }
-                Event::Open(settings) => {
+                Event::Open(page) => {
                     if let Some(window) = popup {
                         unsafe { ShowWindowAsync(window, SW_HIDE) };
                     } else {
@@ -575,7 +721,7 @@ pub fn run(cx: &mut App) {
                             }
                         }
                     }
-                    if let Ok(Err(error)) = cx.update(|cx| open_full_window(settings, cx)) {
+                    if let Ok(Err(error)) = cx.update(|cx| open_full_window(page, cx)) {
                         show_error(error.as_ref());
                     }
                 }
@@ -600,31 +746,28 @@ pub fn run(cx: &mut App) {
     .detach();
 }
 
-fn popup_dimensions(state: &State) -> (f32, f32) {
-    let ids = state.providers();
-    let height = match state.skin {
-        _ if ids.is_empty() => 130.,
-        Skin::Inline if ids.len() == 1 => {
-            if ids[0] == 0 {
-                174.
-            } else {
-                152.
-            }
-        }
-        Skin::Inline => POPUP_HEIGHT,
-        Skin::Dots => 282.,
-        Skin::Numerals | Skin::NumeralsCompact => 244.,
-        Skin::Lines => 256.,
-        Skin::Columns => 236.,
-        Skin::CompactRows => 316.,
-        Skin::QuotaColumns => 294.,
-        Skin::ProviderColumns => 206.,
-        _ => 226.,
+fn popup_dimensions(state: &AppState) -> (f32, f32) {
+    let ids = state.active_providers();
+    let count = ids.len().min(4);
+    let scale = state.popup_scale as f32 / 100.0;
+    let base_h = match state.skin {
+        _ if count == 0 => 136.,
+        SkinId::Inline if count == 1 => 176.,
+        SkinId::Inline => POPUP_HEIGHT,
+        SkinId::Dots => 282.,
+        SkinId::Numerals | SkinId::NumeralsCompact => 256.,
+        SkinId::Lines => 264.,
+        SkinId::Columns => 244.,
+        SkinId::CompactRows => 264.,
+        SkinId::QuotaColumns => 294.,
+        SkinId::ProviderColumns => 228.,
+        _ => 246.,
     };
-    (state.skin.width(), height)
+    let pager = if ids.len() > 4 { 20. } else { 0. };
+    (state.skin.width() * scale, (base_h + pager) * scale)
 }
 
-fn corner_target(corner: Corner, secondary: bool) -> Option<RECT> {
+fn corner_target(pos: HotPosition, secondary: bool) -> Option<RECT> {
     use windows_sys::Win32::Graphics::Gdi::*;
     unsafe extern "system" fn first_secondary(
         monitor: HMONITOR,
@@ -663,23 +806,59 @@ fn corner_target(corner: Corner, secondary: bool) -> Option<RECT> {
     if monitor.is_null() || unsafe { GetMonitorInfoW(monitor, &mut info) } == 0 {
         return None;
     }
-    let screen = info.rcMonitor;
-    let left = if corner.right() {
-        screen.right - 5
-    } else {
-        screen.left
-    };
-    let top = if corner.top() {
-        screen.top
-    } else {
-        screen.bottom - 5
-    };
-    Some(RECT {
-        left,
-        top,
-        right: left + 5,
-        bottom: top + 5,
-    })
+    let s = info.rcMonitor;
+    let mid_x = s.left + (s.right - s.left) / 2;
+    let mid_y = s.top + (s.bottom - s.top) / 2;
+    match pos {
+        HotPosition::TopLeft => Some(RECT {
+            left: s.left,
+            top: s.top,
+            right: s.left + 6,
+            bottom: s.top + 6,
+        }),
+        HotPosition::TopCenter => Some(RECT {
+            left: mid_x - 36,
+            top: s.top,
+            right: mid_x + 36,
+            bottom: s.top + 5,
+        }),
+        HotPosition::TopRight => Some(RECT {
+            left: s.right - 6,
+            top: s.top,
+            right: s.right,
+            bottom: s.top + 6,
+        }),
+        HotPosition::MiddleLeft => Some(RECT {
+            left: s.left,
+            top: mid_y - 36,
+            right: s.left + 5,
+            bottom: mid_y + 36,
+        }),
+        HotPosition::MiddleRight => Some(RECT {
+            left: s.right - 5,
+            top: mid_y - 36,
+            right: s.right,
+            bottom: mid_y + 36,
+        }),
+        HotPosition::BottomLeft => Some(RECT {
+            left: s.left,
+            top: s.bottom - 6,
+            right: s.left + 6,
+            bottom: s.bottom,
+        }),
+        HotPosition::BottomCenter => Some(RECT {
+            left: mid_x - 36,
+            top: s.bottom - 5,
+            right: mid_x + 36,
+            bottom: s.bottom,
+        }),
+        HotPosition::BottomRight => Some(RECT {
+            left: s.right - 6,
+            top: s.bottom - 6,
+            right: s.right,
+            bottom: s.bottom,
+        }),
+    }
 }
 
 async fn watch_hot_corner(cx: &mut AsyncApp, sender: Sender<Event>) {
@@ -692,7 +871,8 @@ async fn watch_hot_corner(cx: &mut AsyncApp, sender: Sender<Event>) {
     loop {
         let Ok(next) = cx.update(|cx| {
             let s = &cx.global::<TrayState>().0;
-            s.hot.then_some((s.corner, s.second_display, s.delay_ms))
+            s.hot_enabled
+                .then_some((s.hot_position, s.second_display, s.delay_ms))
         }) else {
             return;
         };
@@ -703,9 +883,9 @@ async fn watch_hot_corner(cx: &mut AsyncApp, sender: Sender<Event>) {
             entered = None;
             opened = false;
         }
-        if let Some((corner, secondary, delay)) = next {
+        if let Some((pos, secondary, delay)) = next {
             if now >= refresh_at {
-                target = corner_target(corner, secondary);
+                target = corner_target(pos, secondary);
                 refresh_at = now + Duration::from_secs(1);
             }
             let mut cursor = POINT::default();
@@ -717,7 +897,7 @@ async fn watch_hot_corner(cx: &mut AsyncApp, sender: Sender<Event>) {
                     && cursor.y < bounds.bottom
             }) {
                 let start = entered.get_or_insert(now);
-                if !opened && now.duration_since(*start) >= Duration::from_millis(delay) {
+                if !opened && now.duration_since(*start) >= Duration::from_millis(delay as u64) {
                     if sender.try_send(Event::HotCorner(bounds)).is_err() {
                         return;
                     }
@@ -753,7 +933,7 @@ mod tests {
             right: -35,
             bottom: 1068,
         };
-        let popup = place_in_work_area(icon, work, 1.25, Skin::Inline.width(), POPUP_HEIGHT);
+        let popup = place_in_work_area(icon, work, 1.25, SkinId::Inline.width(), POPUP_HEIGHT);
         assert_eq!(popup.right, icon.right);
         assert_eq!(popup.right - popup.left, 360);
         assert_eq!(popup.bottom, 1038);
@@ -773,8 +953,36 @@ mod tests {
             right: 50,
             bottom: 28,
         };
-        let popup = place_in_work_area(icon, work, 1., Skin::Inline.width(), POPUP_HEIGHT);
+        let popup = place_in_work_area(icon, work, 1., SkinId::Inline.width(), POPUP_HEIGHT);
         assert_eq!(popup.left, work.left);
         assert_eq!(popup.top, work.top);
+    }
+
+    #[test]
+    fn popup_dimensions_scale_and_add_pager_over_four_providers() {
+        use crate::domain::ProviderId;
+        let mut s = AppState::new();
+        s.enabled_order.clear();
+        let (w0, h0) = popup_dimensions(&s);
+        assert_eq!(w0, SkinId::Inline.width());
+        assert_eq!(h0, 136.);
+
+        s.enabled_order = vec![ProviderId(0)];
+        let (_, h1) = popup_dimensions(&s);
+        assert_eq!(h1, 176.);
+
+        s.enabled_order = vec![ProviderId(0), ProviderId(1)];
+        let (_, h2) = popup_dimensions(&s);
+        assert_eq!(h2, POPUP_HEIGHT);
+
+        s.enabled_order = (0..5).map(ProviderId).collect();
+        let (_, h5) = popup_dimensions(&s);
+        assert_eq!(h5, POPUP_HEIGHT + 20.);
+
+        s.skin = SkinId::Dots;
+        s.popup_scale = 125;
+        let (wd, hd) = popup_dimensions(&s);
+        assert_eq!(wd, SkinId::Dots.width() * 1.25);
+        assert_eq!(hd, (282. + 20.) * 1.25);
     }
 }
