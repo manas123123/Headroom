@@ -441,11 +441,32 @@ h1 { margin: 0; font-size: 28px; font-weight: 620; letter-spacing: -0.025em; lin
 .theme-mini-bar { height: 4px; border-radius: 99px; width: 100%; overflow: hidden; }
 .theme-mini-fill { height: 100%; border-radius: 99px; }
 .custom-bar {
-  display: grid; grid-template-columns: repeat(auto-fit, minmax(155px, 1fr)); gap: 8px;
+  display: grid; grid-template-columns: repeat(auto-fit, minmax(168px, 1fr)); gap: 8px;
   padding: 12px; border-radius: 8px; background: var(--card-solid); border: 1px solid var(--stroke);
+  box-shadow: var(--card-shadow);
+  animation: panelReveal 240ms var(--spring) both; transform-origin: top center;
 }
-.c-item { display: flex; justify-content: space-between; align-items: center; padding: 6px 10px; border-radius: 6px; background: var(--card); border: 1px solid var(--stroke); font-size: 12px; cursor: pointer; }
-.c-item input[type="color"] { width: 22px; height: 22px; padding: 0; border: none; background: none; border-radius: 4px; cursor: pointer; }
+.c-item {
+  position: relative; display: flex; justify-content: space-between; align-items: center; gap: 10px;
+  padding: 8px 11px; border-radius: 7px; background: var(--card); border: 1px solid var(--stroke);
+  font-size: 12px; cursor: pointer;
+  transition: background 140ms var(--ease), border-color 140ms var(--ease), transform 140ms var(--ease);
+}
+.c-item:hover { background: var(--card-hover); border-color: var(--stroke-strong); transform: translateY(-1px); }
+.c-item:active { transform: scale(0.985); }
+.c-item-meta { display: flex; flex-direction: column; gap: 1px; min-width: 0; }
+.c-item-lbl { font-weight: 560; color: var(--text); font-size: 12px; }
+.c-item-hex { font-family: var(--mono); font-size: 10.5px; color: var(--text-3); text-transform: uppercase; }
+.c-swatch {
+  position: relative; width: 26px; height: 26px; border-radius: 7px; flex: none;
+  border: 1px solid color-mix(in srgb, var(--text) 22%, transparent);
+  box-shadow: inset 0 0 0 1px rgba(255,255,255,0.12), 0 2px 6px rgba(0,0,0,0.22);
+  overflow: hidden; transition: transform 160ms var(--spring), box-shadow 160ms var(--ease);
+}
+.c-item:hover .c-swatch { transform: scale(1.08); }
+.c-swatch input[type="color"] { position: absolute; inset: -6px; width: calc(100% + 12px); height: calc(100% + 12px); opacity: 0; border: none; padding: 0; cursor: pointer; }
+.panel-reveal { animation: panelReveal 240ms var(--spring) both; transform-origin: top center; }
+@keyframes panelReveal { from { opacity: 0; transform: translateY(-6px) scale(0.985); } to { opacity: 1; transform: translateY(0) scale(1); } }
 
 .skin-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(305px, 1fr)); gap: 12px; }
 .skin-card { padding: 12px; border-radius: 8px; background: var(--card); border: 1px solid var(--stroke); display: flex; flex-direction: column; gap: 9px; cursor: pointer; overflow: visible; transition: border-color 120ms; }
@@ -1099,7 +1120,7 @@ function pageStudio() {
         ${Object.entries(THEMES).map(([id,t])=>renderThemeCard(id,t)).join("")}
         ${renderThemeCard("custom",{...st.custom,name:"Custom…"})}
       </div>
-      ${st.themeId==="custom"?`<div class="custom-bar">${[["bg","Background"],["card","Card"],["accent","Accent"],["text","Text"],["alert","Low-quota"]].map(([k,l])=>`<label class="c-item"><span>${l} <span class="mono" style="color:var(--text-3);font-size:10px">${st.custom[k]}</span></span><input type="color" data-custom-color="${k}" value="${st.custom[k]}"/></label>`).join("")}</div>`:''}
+      ${st.themeId==="custom"?`<div class="custom-bar">${[["bg","Background"],["card","Card"],["accent","Accent"],["text","Text"],["alert","Low-quota"]].map(([k,l])=>`<label class="c-item"><span class="c-item-meta"><span class="c-item-lbl">${l}</span><span class="c-item-hex">${st.custom[k]}</span></span><span class="c-swatch" style="background:${st.custom[k]}"><input type="color" data-custom-color="${k}" value="${st.custom[k]}"/></span></label>`).join("")}</div>`:''}
     </div>`;
   } else if(st.studioTab==="skins"){
     const filtered = SKINS.filter(s => st.skinFilter==="All" || s.cat===st.skinFilter);
@@ -1146,10 +1167,10 @@ function pageStudio() {
 function pageSettings() {
   return `<div><h1>Settings</h1></div>
   <div class="f-card"><div style="display:flex;justify-content:space-between;align-items:center"><strong>Hot Corners &amp; Edges</strong><button type="button" class="f-sw" role="switch" aria-checked="${st.hot}" data-action="toggle-hot"></button></div>
-    ${st.hot?`<div class="hot-grid" style="align-items:stretch"><div class="monitor">${POSITIONS.map(p=>`<button type="button" class="ez ${p.id} ${st.corner===p.id?'active':''}" data-action="corner" data-c="${p.id}" title="${p.label}">${p.s}</button>`).join("")}<div class="mon-tb"></div></div><div style="display:flex;flex-direction:column;justify-content:space-between;gap:12px;padding:2px 0"><div style="display:flex;flex-direction:column;gap:10px"><div style="display:grid;grid-template-columns:72px minmax(0,1fr);align-items:center;gap:12px"><span style="font-size:12px;color:var(--text-3)">Position</span><strong style="font-size:13.5px">${POSITIONS.find(p=>p.id===st.corner).label}</strong></div><div style="display:grid;grid-template-columns:72px minmax(0,1fr);align-items:center;gap:12px"><span style="font-size:12px;color:var(--text-3)">Delay</span><div class="f-seg" style="justify-self:start">${[200,350,600].map(ms=>`<button type="button" class="f-seg-btn ${st.delayMs===ms?'active':''}" data-action="delay" data-ms="${ms}">${ms} ms</button>`).join("")}</div></div><div style="display:grid;grid-template-columns:72px minmax(0,1fr);align-items:center;gap:12px"><span style="font-size:12px;color:var(--text-3)">Display</span><div class="f-seg" style="justify-self:start"><button type="button" class="f-seg-btn ${!st.secondDisplay?'active':''}" data-action="display" data-v="false">Primary</button><button type="button" class="f-seg-btn ${st.secondDisplay?'active':''}" data-action="display" data-v="true">Second</button></div></div></div><div style="display:flex;justify-content:flex-start"><button type="button" class="f-btn accent sm" data-action="test-hot">Test notch</button></div></div></div>`:""}
+    ${st.hot?`<div class="hot-grid panel-reveal" style="align-items:stretch"><div class="monitor">${POSITIONS.map(p=>`<button type="button" class="ez ${p.id} ${st.corner===p.id?'active':''}" data-action="corner" data-c="${p.id}" title="${p.label}">${p.s}</button>`).join("")}<div class="mon-tb"></div></div><div style="display:flex;flex-direction:column;justify-content:space-between;gap:12px;padding:2px 0"><div style="display:flex;flex-direction:column;gap:10px"><div style="display:grid;grid-template-columns:72px minmax(0,1fr);align-items:center;gap:12px"><span style="font-size:12px;color:var(--text-3)">Position</span><strong style="font-size:13.5px">${POSITIONS.find(p=>p.id===st.corner).label}</strong></div><div style="display:grid;grid-template-columns:72px minmax(0,1fr);align-items:center;gap:12px"><span style="font-size:12px;color:var(--text-3)">Delay</span><div class="f-seg" style="justify-self:start">${[200,350,600].map(ms=>`<button type="button" class="f-seg-btn ${st.delayMs===ms?'active':''}" data-action="delay" data-ms="${ms}">${ms} ms</button>`).join("")}</div></div><div style="display:grid;grid-template-columns:72px minmax(0,1fr);align-items:center;gap:12px"><span style="font-size:12px;color:var(--text-3)">Display</span><div class="f-seg" style="justify-self:start"><button type="button" class="f-seg-btn ${!st.secondDisplay?'active':''}" data-action="display" data-v="false">Primary</button><button type="button" class="f-seg-btn ${st.secondDisplay?'active':''}" data-action="display" data-v="true">Second</button></div></div></div><div style="display:flex;justify-content:flex-start"><button type="button" class="f-btn accent sm" data-action="test-hot">Test notch</button></div></div></div>`:""}
   </div>
   <div class="f-card"><div style="display:flex;justify-content:space-between;align-items:center"><strong>Quota Alerts</strong><button type="button" class="f-sw" role="switch" aria-checked="${st.alertEnabled}" data-action="toggle-alert"></button></div>
-    ${st.alertEnabled?`<div style="display:flex;flex-direction:column;gap:10px"><div style="display:flex;justify-content:space-between;align-items:center"><span class="mono" data-th-lbl style="font-weight:600">Alert below ${st.alertThreshold}%</span></div><div class="th-bar"><div class="th-sample"></div><div class="th-zone" id="th-zone" style="width:${st.alertThreshold}%"></div></div><input type="range" min="5" max="50" step="1" value="${st.alertThreshold}" data-range="threshold" aria-label="Alert threshold"/><div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px"><div class="f-seg">${[["5h","5h"],["weekly","Weekly"],["both","Both"]].map(([k,l])=>`<button type="button" class="f-seg-btn ${st.alertScope===k?'active':''}" data-action="alert-scope" data-v="${k}">${l}</button>`).join("")}</div><button type="button" class="f-btn sm" data-action="test-toast">Send test alert</button></div><div style="display:flex;justify-content:space-between;align-items:center;padding-top:6px;border-top:1px solid var(--stroke)"><span>Notify when window resets to 100%</span><button type="button" class="f-sw" role="switch" aria-checked="${st.alertReset}" data-action="alert-reset"></button></div></div>`:""}
+    ${st.alertEnabled?`<div class="panel-reveal" style="display:flex;flex-direction:column;gap:10px"><div style="display:flex;justify-content:space-between;align-items:center"><span class="mono" data-th-lbl style="font-weight:600">Alert below ${st.alertThreshold}%</span></div><div class="th-bar"><div class="th-sample"></div><div class="th-zone" id="th-zone" style="width:${st.alertThreshold}%"></div></div><input type="range" min="5" max="50" step="1" value="${st.alertThreshold}" data-range="threshold" aria-label="Alert threshold"/><div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px"><div class="f-seg">${[["5h","5h"],["weekly","Weekly"],["both","Both"]].map(([k,l])=>`<button type="button" class="f-seg-btn ${st.alertScope===k?'active':''}" data-action="alert-scope" data-v="${k}">${l}</button>`).join("")}</div><button type="button" class="f-btn sm" data-action="test-toast">Send test alert</button></div><div style="display:flex;justify-content:space-between;align-items:center;padding-top:6px;border-top:1px solid var(--stroke)"><span>Notify when window resets to 100%</span><button type="button" class="f-sw" role="switch" aria-checked="${st.alertReset}" data-action="alert-reset"></button></div></div>`:""}
   </div>
   <div class="f-stack"><div class="section-lbl">Taskbar &amp; Tray</div>
     <div class="f-row"><div><strong>Always-on placement</strong></div><div class="f-seg"><button type="button" class="f-seg-btn ${!st.trayOnly?'active':''}" data-action="tray-only" data-v="false">Bottom-left</button><button type="button" class="f-seg-btn ${st.trayOnly?'active':''}" data-action="tray-only" data-v="true">Tray fallback</button></div></div>
@@ -1165,7 +1186,7 @@ function pageSettings() {
     <div class="f-row"><strong>Retention</strong><div class="f-seg">${[7,30,90].map(d=>`<button type="button" class="f-seg-btn ${st.retentionDays===d?'active':''}" data-action="retention" data-v="${d}">${d}d</button>`).join("")}</div></div>
     <div class="f-row"><strong>Record history</strong><button type="button" class="f-sw" role="switch" aria-checked="${st.recordHistory}" data-action="record"></button></div>
     <div class="f-row"><strong>Clear history</strong><button type="button" class="f-btn danger sm" data-action="ask-clear">Clear history</button></div>
-    ${st.confirmClear?`<div class="f-row"><strong>Clear sample history?</strong><div style="display:flex;gap:6px"><button type="button" class="f-btn danger sm" data-action="confirm-clear">Confirm</button><button type="button" class="f-btn sm" data-action="cancel-clear">Cancel</button></div></div>`:""}
+    ${st.confirmClear?`<div class="f-row panel-reveal"><strong>Clear sample history?</strong><div style="display:flex;gap:6px"><button type="button" class="f-btn danger sm" data-action="confirm-clear">Confirm</button><button type="button" class="f-btn sm" data-action="cancel-clear">Cancel</button></div></div>`:""}
   </div>
   <div style="font-size:11.5px;color:var(--text-3)">History is stored locally on this device.</div>`;
 }
