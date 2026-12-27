@@ -406,6 +406,10 @@ fn show_error(error: &dyn Error) {
 }
 
 pub fn run(cx: &mut App) {
+    if !unsafe { FindWindowW(TRAY_CLASS, null()) }.is_null() {
+        cx.quit();
+        return;
+    }
     let (mut tray, events) = match Tray::new() {
         Ok(tray) => tray,
         Err(error) => {
@@ -418,6 +422,7 @@ pub fn run(cx: &mut App) {
         // GPUI 0.2.2 quits on Windows when its last window is destroyed.
         // Keep the lazily created popup hidden between activations.
         let mut popup: Option<HWND> = None;
+        let mut pointer_tracking = None;
         while let Ok(event) = events.recv().await {
             match event {
                 Event::Activate(point) => {
@@ -431,10 +436,51 @@ pub fn run(cx: &mut App) {
                         }
                     }
                     if let Some(window) = popup {
-                        if unsafe { IsWindowVisible(window) } == 0
-                            && let Err(error) = show_popup(window, tray.icon_rect(point))
-                        {
-                            show_error(&error);
+                        if unsafe { IsWindowVisible(window) } == 0 {
+                            let anchor = tray.icon_rect(point);
+                            let icon_surface = unsafe {
+                                WindowFromPoint(POINT {
+                                    x: anchor.left + (anchor.right - anchor.left) / 2,
+                                    y: anchor.top + (anchor.bottom - anchor.top) / 2,
+                                })
+                            };
+                            if let Err(error) = show_popup(window, anchor) {
+                                show_error(&error);
+                                continue;
+                            }
+                            pointer_tracking = Some(cx.spawn(async move |cx| {
+                                let mut outside_ticks = 0;
+                                while unsafe { IsWindowVisible(window) } != 0 {
+                                    cx.background_executor()
+                                        .timer(std::time::Duration::from_millis(75))
+                                        .await;
+                                    let mut cursor = POINT::default();
+                                    let mut bounds = RECT::default();
+                                    if unsafe {
+                                        GetCursorPos(&mut cursor) == 0
+                                            || GetWindowRect(window, &mut bounds) == 0
+                                    } {
+                                        break;
+                                    }
+                                    let contains = |rect: RECT| {
+                                        cursor.x >= rect.left
+                                            && cursor.x < rect.right
+                                            && cursor.y >= rect.top
+                                            && cursor.y < rect.bottom
+                                    };
+                                    let over_icon = contains(anchor)
+                                        && unsafe { WindowFromPoint(cursor) } == icon_surface;
+                                    if over_icon || contains(bounds) {
+                                        outside_ticks = 0;
+                                    } else {
+                                        outside_ticks += 1;
+                                        if outside_ticks == 4 {
+                                            unsafe { ShowWindowAsync(window, SW_HIDE) };
+                                            break;
+                                        }
+                                    }
+                                }
+                            }));
                         }
                     }
                 }
@@ -455,6 +501,10 @@ pub fn run(cx: &mut App) {
                 }
                 Event::Quit => break,
             }
+        }
+        drop(pointer_tracking);
+        if let Some(window) = popup {
+            unsafe { ShowWindow(window, SW_HIDE) };
         }
         drop(tray);
         let _ = cx.update(|cx| cx.quit());

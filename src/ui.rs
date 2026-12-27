@@ -938,7 +938,10 @@ impl Preview {
             ));
         } else if skin.stacked() || ids.len() == 1 {
             for (i, id) in ids.into_iter().enumerate() {
-                let c = self.provider_card(skin, id, p_width, prefix, cx);
+                let mut c = self.provider_card(skin, id, p_width, prefix, cx);
+                if self.tray_popup {
+                    c = c.w_full();
+                }
                 providers =
                     providers.child(self.card_motion(c, id, i, interactive && !self.tray_popup));
             }
@@ -1844,6 +1847,7 @@ impl Render for Preview {
                 }))
                 .child(
                     self.panel(Skin::Inline, "tray-popup", true, cx)
+                        .w_full()
                         .min_h_full(),
                 );
         }
