@@ -807,8 +807,6 @@ input[type="range"] { width: 100%; accent-color: var(--accent); cursor: pointer;
     <header class="win-bar">
       <span></span>
       <div style="display:flex;align-items:center;gap:8px;height:100%">
-        <button type="button" class="f-btn sm" data-action="test-hot">Test Notch</button>
-        <button type="button" class="f-btn sm" data-action="toggle-sc" id="sc-btn">Scenario ▾</button>
         <div class="win-caption-btns" aria-label="Window controls">
           <button type="button" class="win-cap-btn" data-action="win-min" title="Minimize" aria-label="Minimize">
             <svg viewBox="0 0 12 12" width="11" height="11"><path d="M2 6h8" stroke="currentColor" stroke-width="1.2"/></svg>
@@ -2230,7 +2228,7 @@ function render() {
   document.querySelector(".win")?.classList.toggle("collapsed", st.sidebarCollapsed);
   document.querySelectorAll(".nav-btn").forEach(el=>el.classList.toggle("active",el.dataset.page===st.page));
   document.getElementById("nav-prov-count").textContent=activeProviders().length;
-  document.getElementById("sc-btn").textContent=`${SCENARIOS.find(s=>s.id===st.scenario).label} ▾`;
+  const scBtn = document.getElementById("sc-btn"); if (scBtn) scBtn.textContent=`${SCENARIOS.find(s=>s.id===st.scenario).label} ▾`;
   document.getElementById("notice-slot").innerHTML=st.notice?`<div class="notice"><span>${esc(st.notice.m)}</span><button type="button" class="f-btn sm" data-action="dismiss-notice">✕</button></div>`:"";
   const pr=document.getElementById("page-root");
   const changedPage = lastRenderedPage !== st.page;
