@@ -1,0 +1,646 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Headroom — v3 Swiss Split Studio</title>
+<style>
+:root {
+  --bg: #0a0a0b;
+  --panel: #111113;
+  --panel-2: #17171a;
+  --line: rgba(255, 255, 255, 0.1);
+  --line-strong: rgba(255, 255, 255, 0.22);
+  --text: #fafafa;
+  --text-2: #a1a1aa;
+  --text-3: #6b6b73;
+  --violet: #8b5cf6;
+  --lime: #a3e635;
+  --err: #ef4444;
+  --warn: #eab308;
+  --inv-bg: #fafafa;
+  --inv-text: #0a0a0b;
+  --font: "Segoe UI Variable", "Inter", system-ui, -apple-system, sans-serif;
+  --mono: "Cascadia Mono", "JetBrains Mono", ui-monospace, monospace;
+}
+body[data-theme="light"] {
+  --bg: #ffffff;
+  --panel: #f5f5f4;
+  --panel-2: #eaeae8;
+  --line: rgba(10, 10, 11, 0.1);
+  --line-strong: rgba(10, 10, 11, 0.24);
+  --text: #0a0a0b;
+  --text-2: #52525b;
+  --text-3: #71717a;
+  --violet: #7c3aed;
+  --lime: #4d7c0f;
+  --inv-bg: #0a0a0b;
+  --inv-text: #ffffff;
+}
+body[data-reduced-motion="true"], body[data-reduced-motion="true"] * {
+  transition-duration: 0.01ms !important; animation-duration: 0.01ms !important;
+}
+*, *::before, *::after { box-sizing: border-box; }
+html, body {
+  margin: 0; height: 100%; background: var(--bg); color: var(--text);
+  font-family: var(--font); font-size: 13.5px; line-height: 1.45; overflow: hidden;
+  -webkit-font-smoothing: antialiased;
+}
+button { font: inherit; color: inherit; background: none; border: none; cursor: pointer; }
+button:focus-visible { outline: 2px solid var(--violet); outline-offset: 2px; }
+.mono { font-family: var(--mono); font-variant-numeric: tabular-nums; }
+.hidden { display: none !important; }
+
+/* Ultra-slim 60px icon rail + center viewport + pinnable preview pane */
+.shell { display: grid; grid-template-columns: 60px minmax(0, 1fr) auto; height: 100vh; width: 100vw; }
+.rail {
+  display: flex; flex-direction: column; align-items: center; justify-content: space-between;
+  padding: 14px 0; background: var(--panel); border-right: 1px solid var(--line);
+}
+.rail-group { display: flex; flex-direction: column; align-items: center; gap: 6px; }
+.rail-btn {
+  width: 40px; height: 40px; border-radius: 10px; display: inline-flex;
+  align-items: center; justify-content: center; color: var(--text-2);
+  transition: all 140ms ease; position: relative;
+}
+.rail-btn:hover { background: var(--panel-2); color: var(--text); }
+.rail-btn.active { background: var(--inv-bg); color: var(--inv-text); }
+
+/* Center column */
+.center { display: flex; flex-direction: column; min-width: 0; min-height: 0; height: 100vh; }
+.header {
+  display: flex; align-items: center; justify-content: space-between; gap: 12px;
+  padding: 13px 26px; border-bottom: 1px solid var(--line); background: var(--bg);
+}
+.hdr-left { display: inline-flex; align-items: center; gap: 10px; }
+.hdr-title { font-size: 13px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.1em; }
+.hdr-right { display: inline-flex; align-items: center; gap: 8px; }
+.scroll { flex: 1; overflow-y: auto; padding: 28px 32px 56px; }
+.inner { max-width: 960px; margin: 0 auto; display: flex; flex-direction: column; gap: 24px; }
+
+/* Pinnable Live Popup side-pane */
+.side-pane {
+  width: 368px; height: 100vh; overflow-y: auto; background: var(--panel);
+  border-left: 1px solid var(--line); padding: 18px 18px 28px;
+  display: flex; flex-direction: column; gap: 14px;
+}
+.pane-head { display: flex; align-items: center; justify-content: space-between; border-bottom: 1px solid var(--line); padding-bottom: 10px; }
+.pane-kicker { font-family: var(--mono); font-size: 10.5px; text-transform: uppercase; letter-spacing: 0.1em; color: var(--text-3); }
+.pane-stage { display: flex; justify-content: center; padding: 16px 8px; border-radius: 10px; background: var(--bg); border: 1px solid var(--line); }
+
+.btn {
+  display: inline-flex; align-items: center; gap: 6px; padding: 6px 12px; border-radius: 6px;
+  font-size: 12px; font-weight: 600; border: 1px solid var(--line-strong); background: var(--panel);
+  white-space: nowrap; transition: background 140ms ease;
+}
+.btn:hover { background: var(--panel-2); }
+.btn-inv { background: var(--inv-bg); color: var(--inv-text); border-color: var(--inv-bg); }
+.btn-inv:hover { opacity: 0.88; background: var(--inv-bg); }
+.btn-err { color: var(--err); border-color: rgba(239,68,68,0.45); }
+.btn-sm { padding: 4px 9px; font-size: 11px; }
+
+.notice {
+  display: flex; justify-content: space-between; align-items: center; padding: 9px 14px;
+  border-radius: 6px; border: 1px solid var(--violet); background: rgba(139,92,246,0.1); font-size: 12px;
+}
+.notice.err { border-color: var(--err); background: rgba(239,68,68,0.1); color: var(--err); }
+
+/* Swiss editorial typography */
+.big-title { margin: 0; font-size: 40px; font-weight: 700; letter-spacing: -0.045em; line-height: 1; }
+.subtitle { margin: 6px 0 0; color: var(--text-2); font-size: 13.5px; }
+.rule { height: 1px; background: var(--line); }
+
+.edi-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 0; border: 1px solid var(--line); }
+.edi-cell { padding: 24px; display: flex; flex-direction: column; gap: 18px; border-right: 1px solid var(--line); border-bottom: 1px solid var(--line); }
+.edi-head { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; }
+.edi-name { font-size: 18px; font-weight: 700; letter-spacing: -0.02em; }
+.edi-tag { font-family: var(--mono); font-size: 10px; text-transform: uppercase; letter-spacing: 0.08em; padding: 2px 6px; border: 1px solid var(--line-strong); color: var(--text-2); }
+.edi-tag.ok { border-color: var(--lime); color: var(--lime); }
+.edi-tag.err { border-color: var(--err); color: var(--err); }
+.edi-tag.warn { border-color: var(--warn); color: var(--warn); }
+
+.edi-qrow {
+  display: flex; flex-direction: column; gap: 6px; width: 100%; text-align: left;
+  padding: 10px 0; border-top: 1px solid var(--line); transition: opacity 120ms ease;
+}
+.edi-qrow:hover { opacity: 0.8; }
+.edi-num { font-family: var(--mono); font-size: 46px; font-weight: 700; letter-spacing: -0.05em; line-height: 0.95; }
+.edi-bar { height: 8px; width: 100%; background: var(--panel-2); overflow: hidden; }
+.edi-bar > span { display: block; height: 100%; background: var(--violet); }
+.edi-bar.w > span { background: var(--lime); }
+.edi-bar.err > span { background: var(--err); }
+
+/* Controls */
+.seg { display: inline-flex; flex-wrap: wrap; border: 1px solid var(--line-strong); }
+.seg-btn { padding: 5px 11px; font-size: 11.5px; font-weight: 600; color: var(--text-2); border-right: 1px solid var(--line); }
+.seg-btn:last-child { border-right: none; }
+.seg-btn.active { background: var(--inv-bg); color: var(--inv-text); }
+
+.sw {
+  position: relative; width: 38px; height: 20px; border: 1px solid var(--line-strong);
+  background: var(--panel-2); flex: none;
+}
+.sw::after { content: ""; position: absolute; top: 2px; left: 2px; width: 14px; height: 14px; background: var(--text-2); transition: transform 140ms ease; }
+.sw[aria-checked="true"] { background: var(--inv-bg); border-color: var(--inv-bg); }
+.sw[aria-checked="true"]::after { transform: translateX(18px); background: var(--inv-text); }
+
+.row-table { border-top: 1px solid var(--line); }
+.row-item {
+  display: flex; align-items: center; justify-content: space-between; gap: 14px; flex-wrap: wrap;
+  padding: 14px 0; border-bottom: 1px solid var(--line);
+}
+.kicker { font-family: var(--mono); font-size: 10.5px; text-transform: uppercase; letter-spacing: 0.12em; color: var(--text-3); margin-bottom: 6px; }
+
+.chart-stage { position: relative; border: 1px solid var(--line); padding: 16px 14px 10px; background: var(--panel); }
+.chart-svg { width: 100%; height: auto; display: block; overflow: visible; }
+.chart-tip {
+  position: absolute; pointer-events: none; padding: 5px 8px; background: var(--inv-bg); color: var(--inv-text);
+  font-family: var(--mono); font-size: 10.5px; white-space: nowrap; transform: translate(-50%, -115%); z-index: 6;
+}
+
+.skin-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(310px, 1fr)); gap: 12px; }
+.skin-tile {
+  border: 1px solid var(--line); background: var(--panel); padding: 12px;
+  display: flex; flex-direction: column; gap: 10px; cursor: pointer; overflow: visible;
+}
+.skin-tile.active { border-color: var(--violet); box-shadow: 0 0 0 1px var(--violet); }
+.skin-stage { display: flex; justify-content: center; padding: 10px; background: #0a0a0b; overflow: visible; }
+.readout-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); gap: 10px; }
+.readout-tile { border: 1px solid var(--line); background: var(--panel); padding: 14px; display: flex; flex-direction: column; align-items: flex-start; gap: 10px; text-align: left; }
+.readout-tile.active { border-color: var(--violet); }
+
+.hot-grid { display: grid; grid-template-columns: 270px minmax(0, 1fr); gap: 18px; align-items: center; }
+.mon { position: relative; aspect-ratio: 16/10; border: 2px solid var(--line-strong); background: var(--panel); overflow: hidden; }
+.mon-tb { position: absolute; left: 0; right: 0; bottom: 0; height: 14px; background: var(--line); }
+.cz { position: absolute; width: 48px; height: 32px; border: 1px dashed var(--line-strong); color: var(--text-2); font-family: var(--mono); font-size: 10px; }
+.cz.active { background: var(--violet); border-style: solid; border-color: var(--violet); color: #fff; }
+.cz.top-left { top: 8px; left: 8px; }
+.cz.top-right { top: 8px; right: 8px; }
+.cz.bottom-left { bottom: 20px; left: 8px; }
+.cz.bottom-right { bottom: 20px; right: 8px; }
+
+/* Native popup skins (always dark crisp card inside tray preview) */
+.hr-popup { position: relative; display: flex; flex-direction: column; gap: 8px; padding: 10px; border-radius: 10px; background: #101012; border: 1px solid rgba(255,255,255,0.14); color: #fafafa; }
+.hr-pop-head { display: flex; justify-content: space-between; align-items: center; padding: 1px 2px 3px; }
+.hr-pop-btn { width: 22px; height: 22px; border-radius: 4px; color: #a1a1aa; display: inline-flex; align-items: center; justify-content: center; }
+.hr-pop-btn:hover { background: rgba(255,255,255,0.1); color: #fff; }
+.hr-pop-menu { position: absolute; top: 36px; right: 10px; min-width: 146px; padding: 4px; background: #1a1a1d; border: 1px solid rgba(255,255,255,0.16); z-index: 10; display: flex; flex-direction: column; gap: 1px; }
+.hr-menu-item { text-align: left; padding: 6px 8px; font-size: 11.5px; color: #fafafa; }
+.hr-menu-item:hover { background: rgba(255,255,255,0.08); }
+.hr-menu-item.danger { color: #f87171; }
+.hr-cards { display: flex; flex-direction: column; gap: 7px; }
+.hr-cards.two { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 7px; }
+.hr-card { display: flex; flex-direction: column; gap: 6px; padding: 9px; background: #17171a; border: 1px solid rgba(255,255,255,0.08); }
+.hr-qbtn { display: flex; flex-direction: column; gap: 4px; width: 100%; text-align: left; }
+.hr-qline { display: flex; justify-content: space-between; align-items: baseline; font-size: 10.5px; }
+.hr-bar { height: 4px; width: 100%; background: rgba(255,255,255,0.12); overflow: hidden; }
+.hr-bar > span { display: block; height: 100%; background: #fafafa; }
+.hr-dots { display: grid; grid-template-columns: repeat(10, 1fr); gap: 3px; }
+.hr-dot { aspect-ratio: 1; border-radius: 999px; background: rgba(255,255,255,0.12); position: relative; overflow: hidden; }
+.hr-dot > span { position: absolute; inset: 0; border-radius: 999px; background: #fafafa; transform-origin: left; }
+.hr-grid { display: grid; grid-template-columns: repeat(25, 1fr); gap: 1.5px; }
+.hr-px { aspect-ratio: 1; background: rgba(255,255,255,0.12); }
+.hr-px.on { background: #a3e635; }
+.hr-hatch { height: 8px; display: flex; background: rgba(255,255,255,0.08); }
+.hr-hatch-s { height: 100%; background: #fafafa; }
+.hr-hatch-r { flex: 1; background: repeating-linear-gradient(-45deg, rgba(255,255,255,0.22), rgba(255,255,255,0.22) 2px, transparent 2px, transparent 4px); }
+.hr-rail { position: relative; height: 8px; background: linear-gradient(90deg, #ef444466, #eab30866, #a3e63577); }
+.hr-rail-pin { position: absolute; top: -3px; width: 4px; height: 14px; background: #fff; transform: translateX(-50%); }
+.hr-num { font-family: var(--mono); font-size: 28px; font-weight: 700; line-height: 1; }
+.hr-num.sm { font-size: 22px; }
+.hr-compact { display: grid; grid-template-columns: 48px 1fr 36px 46px; align-items: center; gap: 6px; font-size: 10.5px; }
+.hr-col2 { display: grid; grid-template-columns: repeat(2, 1fr); gap: 6px; }
+.hr-colbox { padding: 6px; background: rgba(255,255,255,0.04); display: flex; flex-direction: column; gap: 3px; }
+
+/* Popovers & overlays */
+.sc-pop {
+  position: fixed; top: 54px; right: 24px; width: min(440px, calc(100vw - 32px)); max-height: 74vh; overflow-y: auto;
+  z-index: 40; padding: 14px; background: var(--bg); border: 1px solid var(--line-strong);
+  box-shadow: 0 22px 54px rgba(0,0,0,0.45); display: flex; flex-direction: column; gap: 12px;
+}
+.sc-pill { padding: 4px 9px; font-size: 11px; border: 1px solid var(--line); color: var(--text-2); }
+.sc-pill.active { background: var(--inv-bg); color: var(--inv-text); border-color: var(--inv-bg); }
+.backdrop { position: fixed; inset: 0; background: rgba(0,0,0,0.3); z-index: 50; }
+.popup-host { position: fixed; z-index: 60; }
+.popup-host[data-anchor="bottom-right"] { right: 20px; bottom: 20px; }
+.popup-host[data-anchor="bottom-left"] { left: 74px; bottom: 20px; }
+.popup-host[data-anchor="top-left"] { left: 74px; top: 64px; }
+.popup-host[data-anchor="top-right"] { right: 20px; top: 64px; }
+.quit-overlay { position: fixed; inset: 0; z-index: 100; display: flex; align-items: center; justify-content: center; background: var(--bg); }
+.quit-card { max-width: 360px; padding: 32px; border: 1px solid var(--line-strong); text-align: center; display: flex; flex-direction: column; align-items: center; gap: 12px; }
+@media (max-width: 1060px) {
+  .side-pane { display: none; }
+}
+@media (max-width: 720px) {
+  .shell { grid-template-columns: 52px minmax(0, 1fr); }
+  .hot-grid { grid-template-columns: 1fr; }
+}
+</style>
+</head>
+<body data-theme="dark" data-reduced-motion="false">
+<div class="shell">
+  <aside class="rail" aria-label="Icon navigation">
+    <div class="rail-group">
+      <button type="button" class="rail-btn" data-action="nav" data-page="usage" title="Headroom — Usage">
+        <svg viewBox="0 0 512 512" width="24" height="24"><rect width="512" height="512" rx="112" fill="#0a0a0b" stroke="rgba(255,255,255,0.22)" stroke-width="20"/><g fill="#fafafa"><circle cx="188" cy="188" r="47"/><circle cx="324" cy="188" r="47"/><circle cx="188" cy="324" r="47"/></g><circle cx="324" cy="324" r="47" fill="#a3e635"/></svg>
+      </button>
+      <div style="height:8px"></div>
+      <button type="button" class="rail-btn" data-action="nav" data-page="usage" title="Usage">
+        <svg viewBox="0 0 20 20" width="18" height="18" fill="none"><rect x="3" y="3" width="6" height="6" stroke="currentColor" stroke-width="1.6"/><rect x="11" y="3" width="6" height="6" stroke="currentColor" stroke-width="1.6"/><rect x="3" y="11" width="6" height="6" stroke="currentColor" stroke-width="1.6"/><rect x="11" y="11" width="6" height="6" stroke="currentColor" stroke-width="1.6"/></svg>
+      </button>
+      <button type="button" class="rail-btn" data-action="nav" data-page="history" title="History">
+        <svg viewBox="0 0 20 20" width="18" height="18" fill="none"><path d="M3 14L7.5 9.5L11 12.5L17 6" stroke="currentColor" stroke-width="1.6"/></svg>
+      </button>
+      <button type="button" class="rail-btn" data-action="nav" data-page="appearance" title="Appearance">
+        <svg viewBox="0 0 20 20" width="18" height="18" fill="none"><rect x="3" y="4" width="14" height="12" stroke="currentColor" stroke-width="1.6"/><path d="M3 9H17" stroke="currentColor" stroke-width="1.6"/></svg>
+      </button>
+      <button type="button" class="rail-btn" data-action="nav" data-page="settings" title="Settings">
+        <svg viewBox="0 0 20 20" width="18" height="18" fill="none"><circle cx="10" cy="10" r="3" stroke="currentColor" stroke-width="1.6"/><path d="M10 2.5V5M10 15V17.5M2.5 10H5M15 10H17.5" stroke="currentColor" stroke-width="1.6"/></svg>
+      </button>
+    </div>
+    <div class="rail-group">
+      <button type="button" class="rail-btn" data-action="toggle-theme" title="Switch Dark / Light polarity">◑</button>
+      <button type="button" class="rail-btn" data-action="toggle-pane" title="Toggle pinned live preview pane">◫</button>
+    </div>
+  </aside>
+
+  <section class="center">
+    <header class="header">
+      <div class="hdr-left">
+        <span class="hdr-title" id="hdr-title">Usage</span>
+        <span class="mono" style="font-size:11px;color:var(--text-3)" id="hdr-readout"></span>
+      </div>
+      <div class="hdr-right">
+        <button type="button" class="btn btn-sm" data-action="toggle-theme" id="theme-btn">Light</button>
+        <button type="button" class="btn btn-sm" data-action="toggle-pane" id="pane-btn">Hide preview</button>
+        <button type="button" class="btn btn-sm" data-action="toggle-popup">Float popup</button>
+        <button type="button" class="btn btn-sm" data-action="toggle-sc" id="sc-btn">Scenario ▾</button>
+      </div>
+    </header>
+    <div class="scroll">
+      <div class="inner">
+        <div id="notice-slot"></div>
+        <div id="page-root"></div>
+      </div>
+    </div>
+  </section>
+
+  <aside class="side-pane" id="side-pane" aria-label="Pinned Live Popup Preview"></aside>
+</div>
+
+<div class="sc-pop hidden" id="sc-pop"></div>
+<div class="backdrop hidden" id="backdrop" data-action="close-popup"></div>
+<div class="popup-host hidden" id="popup-host" data-anchor="bottom-right"></div>
+<div class="quit-overlay hidden" id="quit-overlay">
+  <div class="quit-card">
+    <strong style="font-size:20px;letter-spacing:-0.02em">Headroom quit (simulated)</strong>
+    <span style="font-size:12.5px;color:var(--text-2)">Tray icon and floating popup removed cleanly.</span>
+    <button type="button" class="btn btn-inv" data-action="relaunch">Relaunch Headroom</button>
+  </div>
+</div>
+
+<script>
+const PROVIDERS = [
+  { id: 0, name: "Codex", remaining: [68, 42], resets: ["2h 14m", "3d 6h"], credits: 2 },
+  { id: 1, name: "Gemini", remaining: [81, 56], resets: ["4h 02m", "5d 2h"], credits: null },
+  { id: 2, name: "Sample provider A", remaining: [24, 73], resets: ["1h 8m", "2d 5h"], credits: 0 },
+  { id: 3, name: "Sample provider B", remaining: [37, 87], resets: ["3h 12m", "1d 2h"], credits: null },
+  { id: 4, name: "Sample provider C", remaining: [55, 16], resets: ["1h 42m", "6d 4h"], credits: null },
+];
+const LINE_OFFSETS = [36,36,35,33,33,31,31,30,30,29,27,26,26,24,24,23,21,20,20,17,16,16,14,13,13,10,9,7,6,5,2,0];
+const COL_OFFSETS = [36,31,29,27,21,17,9,0];
+const SCENARIOS = [
+  { id: "Both", label: "Both · connected", group: "Providers" },
+  { id: "CodexOnly", label: "Codex only", group: "Providers" },
+  { id: "GeminiOnly", label: "Gemini only", group: "Providers" },
+  { id: "None", label: "None enabled", group: "Providers" },
+  { id: "Extra", label: "Extra mock providers (+N)", group: "Providers" },
+  { id: "Zero", label: "0% left", group: "Quota" },
+  { id: "Full", label: "100% left (active)", group: "Quota" },
+  { id: "Unused", label: "Unused 5h (no countdown)", group: "Quota" },
+  { id: "Unavailable", label: "Quota unavailable", group: "Quota" },
+  { id: "Missing", label: "CLI missing", group: "Connection" },
+  { id: "SignedOut", label: "Signed out", group: "Connection" },
+  { id: "Checking", label: "Checking connection", group: "Connection" },
+  { id: "Stale", label: "Stale cached data", group: "Connection" },
+  { id: "Error", label: "Error, retry succeeds", group: "Connection" },
+  { id: "RetryFailure", label: "Error, retry fails", group: "Connection" },
+  { id: "NoCredits", label: "Reset credits omitted", group: "Credits & history" },
+  { id: "ZeroCredits", label: "Zero reset credits", group: "Credits & history" },
+  { id: "New", label: "No history", group: "Credits & history" },
+];
+const CONN = {
+  Ready: { label: "Connected", cls: "ok", read: true, act: null },
+  Missing: { label: "CLI required", cls: "err", read: false, act: "Install CLI" },
+  SignedOut: { label: "Signed out", cls: "warn", read: false, act: "Sign in" },
+  Checking: { label: "Checking…", cls: "", read: false, act: null },
+  Error: { label: "Check failed", cls: "err", read: false, act: "Retry" },
+  Stale: { label: "Stale · 12m", cls: "warn", read: true, act: "Retry" },
+};
+const SKINS = [
+  { id: "Inline", name: "Classic", desc: "Inline bars & timers", stacked: true, w: 288 },
+  { id: "Dots", name: "Dot Grid", desc: "2×10 fractional dots", stacked: false, w: 326 },
+  { id: "Numerals", name: "Big Type", desc: "Oversized numerals", stacked: false, w: 326 },
+  { id: "NumeralsCompact", name: "Compact Type", desc: "Tight numeral card", stacked: false, w: 295 },
+  { id: "Grid", name: "Pixel Grid", desc: "4×25 bottom-up matrix", stacked: false, w: 326 },
+  { id: "Lines", name: "Trend Line", desc: "Inline sparkline", stacked: false, w: 326 },
+  { id: "Columns", name: "Trend Bars", desc: "Mini bar progression", stacked: false, w: 326 },
+  { id: "Hatched", name: "Hatched Bar", desc: "Solid vs hatched rest", stacked: false, w: 326 },
+  { id: "Balance", name: "Marker Rail", desc: "Range rail & pin", stacked: false, w: 326 },
+  { id: "CompactRows", name: "Compact Rows", desc: "Dense single-line rows", stacked: true, w: 326 },
+  { id: "QuotaColumns", name: "Quota Columns", desc: "Side-by-side 5h/Weekly", stacked: true, w: 326 },
+  { id: "ProviderColumns", name: "Provider Columns", desc: "Two-column split", stacked: false, w: 326 },
+];
+const READOUTS = [
+  { id: "Rings", name: "Rings" },
+  { id: "Numbers", name: "Percentages" },
+  { id: "Ticks", name: "Mini Bars" },
+  { id: "Cells", name: "Tiles" },
+];
+const CORNERS = [
+  { id: "top-left", label: "Top left", s: "TL" },
+  { id: "top-right", label: "Top right", s: "TR" },
+  { id: "bottom-left", label: "Bottom left", s: "BL" },
+  { id: "bottom-right", label: "Bottom right", s: "BR" },
+];
+const RANGES = [
+  { id: "Current", label: "Current window", start: "Window start" },
+  { id: "Week", label: "7 days", start: "7 days ago" },
+  { id: "Month", label: "30 days", start: "30 days ago" },
+];
+
+const st = {
+  page: "usage", theme: "dark", paneOpen: true,
+  skin: "Inline", readout: "Rings",
+  trayOnly: false, hoverOpen: false, hot: false, corner: "top-left", delayMs: 350, secondDisplay: false, launch: false,
+  reducedMotion: false, refreshMin: 2, retentionDays: 30, recordHistory: true, historyCleared: false, confirmClear: false,
+  enabled: [true, true], order: [0, 1], connections: ["Ready", "Ready"],
+  scenario: "Both", provider: 0, windowIdx: 0, range: "Current", setupProvider: null,
+  popupOpen: false, popupAnchor: "bottom-right", popupMenu: false, scOpen: false, notice: null, running: true,
+};
+
+function activeProviders() { const l = st.order.filter(i=>st.enabled[i]); if (st.scenario==="Extra") l.push(2,3,4); return l; }
+function getConn(id, ov) { return ov || st.connections[id] || "Ready"; }
+function getQuota(id, w, opts = {}) {
+  const p = PROVIDERS[id]; const c = getConn(id, opts.conn);
+  if (!CONN[c].read || (!opts.sample && id === 0 && st.scenario === "Unavailable")) return { remaining: null, reset: null, unused: false };
+  const unused = !opts.sample && id === 0 && w === 0 && st.scenario === "Unused";
+  let r = p.remaining[w];
+  if (!opts.sample && id === 0 && w === 0) { if (st.scenario==="Zero") r=0; else if (st.scenario==="Full"||st.scenario==="Unused") r=100; }
+  return { remaining: r, reset: unused ? null : p.resets[w], unused };
+}
+function getCredits(id, opts = {}) {
+  if (getQuota(id, 0, opts).remaining === null) return null;
+  if (!opts.sample && id === 0) { if (st.scenario==="NoCredits") return null; if (st.scenario==="ZeroCredits") return 0; }
+  return PROVIDERS[id].credits;
+}
+function gridFilled(rem, row, col) { return col * 4 + (3 - row) < rem; }
+function dotFrac(rem, idx) { return Math.max(0, Math.min(1, rem / 5 - idx)); }
+function historySeries(range, rem) {
+  const off = range === "Current" ? [31,31,29,28,26,26,23,20,-1,17,15,14,11,7,3,0]
+    : range === "Week" ? [29,28,24,26,23,-1,20,-2,32,19,16,28,24,15,6,0]
+    : [22,31,16,-1,28,-2,30,20,24,19,29,-2,25,15,8,0];
+  return off.map(v=>v===-1?{k:"gap"}:v===-2?{k:"reset"}:{k:"val",v:Math.min(100,rem+v)});
+}
+function histEmpty() { const q = getQuota(st.provider, st.windowIdx); return st.historyCleared || st.scenario==="New" || q.remaining===null || q.unused; }
+function normalize() {
+  const l = activeProviders(); if (!l.includes(st.provider)) st.provider = l[0] ?? 0;
+  if (st.setupProvider !== null && (st.setupProvider > 1 || !st.enabled[st.setupProvider])) st.setupProvider = null;
+}
+function esc(s) { return String(s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;"); }
+
+function renderReadout(id, sample = false) {
+  const ids = sample ? [0,1] : activeProviders();
+  const vis = ids.slice(0,2); const ov = Math.max(0, ids.length-2);
+  const flat = [0,1].flatMap(i=>vis[i]!==undefined?[getQuota(vis[i],0,{sample}).remaining,getQuota(vis[i],1,{sample}).remaining]:[null,null]);
+  let body = "";
+  if (id==="Rings") {
+    const c = 2*Math.PI*5;
+    body = flat.map((v,i)=>`<svg width="13" height="13" viewBox="0 0 13 13"><circle cx="6.5" cy="6.5" r="5" fill="none" stroke="rgba(161,161,170,0.3)" stroke-width="2"/><circle cx="6.5" cy="6.5" r="5" fill="none" stroke="${i%2?'#a3e635':'#8b5cf6'}" stroke-width="2" stroke-dasharray="${v===null?0:(c*v/100).toFixed(1)} ${c.toFixed(1)}" transform="rotate(-90 6.5 6.5)"/></svg>`).join("");
+  } else if (id==="Numbers") {
+    const f = v=>v===null?"—":v;
+    body = `<span class="mono" style="font-size:10px;font-weight:700">${f(flat[0])}/${f(flat[1])} · ${f(flat[2])}/${f(flat[3])}</span>`;
+  } else if (id==="Ticks") {
+    body = `<span style="display:inline-flex;align-items:flex-end;gap:2px;height:12px">${flat.map((v,i)=>`<span style="width:3px;height:${v===null?2:Math.max(2,Math.round(v/100*12))}px;background:${i%2?'#a3e635':'#8b5cf6'}"></span>`).join("")}</span>`;
+  } else {
+    body = `<span style="display:grid;grid-template-columns:repeat(2,6px);gap:2px">${flat.map(v=>`<span style="width:6px;height:6px;background:${v===null?'rgba(161,161,170,0.25)':`rgba(139,92,246,${Math.max(0.25,v/100).toFixed(2)})`}"></span>`).join("")}</span>`;
+  }
+  return `<span style="display:inline-flex;align-items:center;gap:4px">${body}${ov>0?`<span class="mono" style="font-size:9px;padding:1px 4px;background:var(--violet);color:#fff">+${ov}</span>`:""}</span>`;
+}
+
+function renderSkinVis(skinId, rem) {
+  if (rem === null) return `<div class="hr-bar"><span style="width:0%"></span></div>`;
+  if (skinId==="Dots") return `<div class="hr-dots">${Array.from({length:20},(_,i)=>`<span class="hr-dot"><span style="transform:scaleX(${dotFrac(rem,i).toFixed(2)})"></span></span>`).join("")}</div>`;
+  if (skinId==="Numerals"||skinId==="NumeralsCompact") return `<div class="hr-num ${skinId==='NumeralsCompact'?'sm':''}">${rem}%</div>`;
+  if (skinId==="Grid") { let s=""; for(let r=0;r<4;r++) for(let c=0;c<25;c++) s+=`<span class="hr-px ${gridFilled(rem,r,c)?'on':''}"></span>`; return `<div class="hr-grid">${s}</div>`; }
+  if (skinId==="Lines") { const pts=LINE_OFFSETS.map((o,i)=>`${(i/31*100).toFixed(1)},${(24-Math.min(100,rem+o)/100*21).toFixed(1)}`).join(" "); return `<svg viewBox="0 0 100 26" style="width:100%;height:26px" preserveAspectRatio="none"><polyline points="${pts}" fill="none" stroke="#a3e635" stroke-width="1.8"/></svg>`; }
+  if (skinId==="Columns") return `<svg viewBox="0 0 100 26" style="width:100%;height:26px" preserveAspectRatio="none">${COL_OFFSETS.map((o,i)=>{const h=Math.max(2,Math.min(100,rem+o)/100*23);return `<rect x="${i*12.5+1.5}" y="${(25-h).toFixed(1)}" width="9" height="${h.toFixed(1)}" fill="${i===7?'#a3e635':'rgba(139,92,246,0.55)'}"/>`;}).join("")}</svg>`;
+  if (skinId==="Hatched") return `<div class="hr-hatch"><div class="hr-hatch-s" style="width:${rem}%"></div><div class="hr-hatch-r"></div></div>`;
+  if (skinId==="Balance") return `<div class="hr-rail"><span class="hr-rail-pin" style="left:${rem}%"></span></div>`;
+  return `<div class="hr-bar"><span style="width:${rem}%"></span></div>`;
+}
+
+function renderPopup(skinId, live = false) {
+  const meta = SKINS.find(s=>s.id===skinId)||SKINS[0];
+  const sample = !live; const ids = sample ? [0,1] : activeProviders();
+  const w = sample ? Math.min(meta.w, 290) : meta.w;
+  const two = !meta.stacked && ids.length >= 2 && skinId !== "CompactRows";
+  let body = "";
+  if (!ids.length) body = `<div class="hr-card"><b>No providers enabled</b><span style="font-size:11px;color:#a1a1aa">Open Settings to enable Codex or Gemini.</span></div>`;
+  else if (skinId==="CompactRows") {
+    body = ids.map(id=>{const p=PROVIDERS[id];return `<div class="hr-card" style="padding:7px;gap:4px"><b style="font-size:11px">${esc(p.name)}</b>${[0,1].map(wi=>{const q=getQuota(id,wi,{sample});return `<button type="button" class="hr-qbtn" ${live?`data-action="jump-h" data-p="${id}" data-w="${wi}"`:"tabindex='-1'"}><div class="hr-compact"><span style="color:#a1a1aa">${wi?'Wk':'5h'}</span>${renderSkinVis('Inline',q.remaining)}<span class="mono" style="text-align:right">${q.remaining===null?'—':q.remaining+'%'}</span><span class="mono" style="color:#71717a;text-align:right">${q.reset??''}</span></div></button>`;}).join("")}</div>`;}).join("");
+  } else if (skinId==="QuotaColumns") {
+    body = ids.map(id=>{const p=PROVIDERS[id];const cr=getCredits(id,{sample});return `<div class="hr-card"><div style="display:flex;justify-content:space-between;font-size:11px"><b>${esc(p.name)}</b>${cr!==null?`<span class="mono" style="color:#71717a">${cr} cr</span>`:''}</div><div class="hr-col2">${[0,1].map(wi=>{const q=getQuota(id,wi,{sample});return `<button type="button" class="hr-colbox hr-qbtn" ${live?`data-action="jump-h" data-p="${id}" data-w="${wi}"`:"tabindex='-1'"}><span style="font-size:9.5px;color:#a1a1aa">${wi?'Weekly':'5h'}</span><span class="mono" style="font-size:14px;font-weight:700">${q.remaining===null?'—':q.remaining+'%'}</span>${renderSkinVis('Inline',q.remaining)}<span class="mono" style="font-size:9px;color:#71717a">${q.reset??''}</span></button>`;}).join("")}</div></div>`;}).join("");
+  } else {
+    body = ids.map(id=>{const p=PROVIDERS[id];const c=getConn(id,sample?"Ready":undefined);const cr=getCredits(id,{sample});return `<div class="hr-card"><div style="display:flex;justify-content:space-between;font-size:11px"><b>${esc(p.name)}</b>${cr!==null?`<span class="mono" style="color:#71717a">${cr} cr</span>`:''}</div>${!CONN[c].read&&!sample?`<span style="font-size:11px;color:#f87171">${CONN[c].label}</span>`:[0,1].map(wi=>{const q=getQuota(id,wi,{sample});return `<button type="button" class="hr-qbtn" ${live?`data-action="jump-h" data-p="${id}" data-w="${wi}"`:"tabindex='-1'"}><div class="hr-qline"><span style="color:#a1a1aa">${wi?'Weekly':'5h'}</span><span class="mono">${q.reset?`<span style="color:#71717a;margin-right:5px">${q.reset}</span>`:''}<b>${q.remaining===null?'—':q.remaining+'%'}</b></span></div>${renderSkinVis(skinId,q.remaining)}</button>`;}).join("")}</div>`;}).join("");
+  }
+  const head = live ? `<div class="hr-pop-head"><span style="font-size:11px;font-weight:700;letter-spacing:0.04em">HEADROOM</span><span><button type="button" class="hr-pop-btn" data-action="refresh">↻</button><button type="button" class="hr-pop-btn" data-action="toggle-pmenu">⋯</button></span></div>${st.popupMenu?`<div class="hr-pop-menu"><button type="button" class="hr-menu-item" data-action="pop-nav" data-page="usage">Open Headroom</button><button type="button" class="hr-menu-item" data-action="pop-nav" data-page="settings">Settings</button><button type="button" class="hr-menu-item danger" data-action="quit">Quit</button></div>`:''}` : "";
+  return `<div class="hr-popup" style="width:${w}px;max-width:100%">${head}<div class="hr-cards ${two?'two':''}">${body}</div></div>`;
+}
+
+function renderChartSvg(series, w = 860, h = 230) {
+  const pL=38,pR=14,pT=14,pB=16,pw=w-pL-pR,ph=h-pT-pB,sx=pw/(series.length-1);
+  const grid=[0,25,50,75,100].map(v=>{const y=pT+ph-v/100*ph;return `<line x1="${pL}" y1="${y}" x2="${w-pR}" y2="${y}" stroke="currentColor" opacity="0.1"/><text x="${pL-8}" y="${y+3.5}" text-anchor="end" fill="currentColor" opacity="0.45" font-family="var(--mono)" font-size="10">${v}%</text>`;}).join("");
+  const segs=[];let cur=[];const marks=[];const pts=[];
+  series.forEach((o,i)=>{const x=pL+i*sx;if(o.k==="val"){const y=pT+ph-o.v/100*ph;cur.push({x,y});pts.push({x,y,v:o.v,i});}else{if(cur.length){segs.push(cur);cur=[];}if(o.k==="gap")marks.push(`<rect x="${(x-sx*0.42).toFixed(1)}" y="${pT}" width="${(sx*0.84).toFixed(1)}" height="${ph}" fill="url(#v3gap)"/>`);if(o.k==="reset")marks.push(`<line x1="${x.toFixed(1)}" y1="${pT}" x2="${x.toFixed(1)}" y2="${pT+ph}" stroke="#8b5cf6" stroke-width="1.5" stroke-dasharray="4 3"/>`);}});
+  if(cur.length)segs.push(cur);
+  const lines=segs.filter(s=>s.length>1).map(s=>`<polyline points="${s.map(p=>`${p.x.toFixed(1)},${p.y.toFixed(1)}`).join(' ')}" fill="none" stroke="currentColor" stroke-width="2.2"/>`).join("");
+  const dots=pts.map(p=>`<circle cx="${p.x.toFixed(1)}" cy="${p.y.toFixed(1)}" r="3.2" fill="var(--violet)"/><circle class="c-hit" cx="${p.x.toFixed(1)}" cy="${p.y.toFixed(1)}" r="13" fill="transparent" data-px="${(p.x/w*100).toFixed(1)}" data-py="${(p.y/h*100).toFixed(1)}" data-v="${p.v}" data-i="${p.i}" data-t="${series.length}"/>`).join("");
+  return `<svg class="chart-svg" viewBox="0 0 ${w} ${h}"><defs><pattern id="v3gap" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(-45)"><rect width="2" height="6" fill="currentColor" opacity="0.16"/></pattern></defs>${grid}${marks.join("")}${lines}${dots}</svg>`;
+}
+
+function pageUsage() {
+  const ids = activeProviders();
+  return `<div><h1 class="big-title">Headroom</h1><p class="subtitle">Editorial overview · Live tray preview stays pinned right while you edit.</p></div>
+  ${ids.length ? `<div class="edi-grid">${ids.map(id=>{
+    const p=PROVIDERS[id]; const c=getConn(id); const cm=CONN[c]; const cr=getCredits(id);
+    const q5=getQuota(id,0); const qw=getQuota(id,1);
+    return `<article class="edi-cell">
+      <div class="edi-head"><div><div class="edi-name">${esc(p.name)}</div>${cr!==null?`<span class="mono" style="font-size:10.5px;color:var(--text-3)">${cr} reset credit${cr===1?'':'s'}</span>`:''}</div><span class="edi-tag ${cm.cls}">${cm.label}</span></div>
+      ${c!=="Ready"&&cm.act?`<div style="display:flex;justify-content:space-between;align-items:center;font-size:12px"><span>${c==='Stale'?'Cached 12m ago':'Needs setup'}</span><button type="button" class="btn btn-sm" data-action="prov-act" data-p="${id}">${cm.act}</button></div>`:''}
+      ${[{w:0,lbl:"5H LIMIT",q:q5,cls:""},{w:1,lbl:"WEEKLY",q:qw,cls:"w"}].map(r=>`<button type="button" class="edi-qrow" data-action="jump-h" data-p="${id}" data-w="${r.w}">
+        <div style="display:flex;justify-content:space-between;align-items:baseline"><span class="kicker" style="margin:0">${r.lbl}</span><span class="mono" style="font-size:11px;color:var(--text-2)">${r.q.unused?'UNUSED':r.q.reset?`RESETS ${r.q.reset}`:'—'}</span></div>
+        <div class="edi-num">${r.q.remaining===null?'—':r.q.remaining+'%'}</div>
+        <div class="edi-bar ${r.q.remaining!==null&&r.q.remaining<=15?'err':r.cls}"><span style="width:${r.q.remaining??0}%"></span></div>
+      </button>`).join("")}
+    </article>`;
+  }).join("")}</div>` : `<div style="border:1px dashed var(--line-strong);padding:38px;text-align:center"><strong>No providers enabled</strong><div style="margin-top:10px"><button type="button" class="btn btn-inv" data-action="nav" data-page="settings">Open Settings</button></div></div>`}`;
+}
+
+function pageHistory() {
+  const ids = activeProviders();
+  if (!ids.length) return `<h1 class="big-title">History</h1><p class="subtitle">Enable a provider in Settings to view history.</p>`;
+  const rMeta = RANGES.find(r=>r.id===st.range)||RANGES[0]; const q = getQuota(st.provider, st.windowIdx);
+  return `<div><h1 class="big-title">History</h1><p class="subtitle">${esc(PROVIDERS[st.provider].name)} · ${st.windowIdx?'Weekly':'5h limit'} · ${rMeta.label}</p></div>
+  <div style="display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap">
+    <div style="display:flex;gap:8px;flex-wrap:wrap">
+      <div class="seg">${ids.map(id=>`<button type="button" class="seg-btn ${st.provider===id?'active':''}" data-action="hp" data-p="${id}">${esc(PROVIDERS[id].name)}</button>`).join("")}</div>
+      <div class="seg"><button type="button" class="seg-btn ${st.windowIdx===0?'active':''}" data-action="hw" data-w="0">5h</button><button type="button" class="seg-btn ${st.windowIdx===1?'active':''}" data-action="hw" data-w="1">Weekly</button></div>
+    </div>
+    <div class="seg">${RANGES.map(r=>`<button type="button" class="seg-btn ${st.range===r.id?'active':''}" data-action="hr" data-r="${r.id}">${r.label}</button>`).join("")}</div>
+  </div>
+  ${histEmpty()?`<div style="border:1px dashed var(--line-strong);padding:36px;text-align:center;color:var(--text-2)">No recorded readings for this selection.</div>`:`<div class="chart-stage">${renderChartSvg(historySeries(st.range,q.remaining))}<div class="chart-tip hidden" id="chart-tip"></div><div style="display:flex;justify-content:space-between;font-family:var(--mono);font-size:10px;color:var(--text-3);margin-top:8px"><span>${rMeta.start}</span><span>Now · ${q.remaining}% left</span></div></div><div style="display:flex;gap:16px;font-family:var(--mono);font-size:10.5px;color:var(--text-2)"><span>— Reading</span><span style="color:var(--violet)">┆ Reset marker</span><span>▚ Missing gap</span></div>`}`;
+}
+
+function pageAppearance() {
+  return `<div style="display:flex;justify-content:space-between;align-items:flex-end;gap:12px;flex-wrap:wrap">
+    <div><h1 class="big-title">Appearance</h1><p class="subtitle">Click any skin to watch the pinned live tray popup update instantly.</p></div>
+    <button type="button" class="btn" data-action="restore">Restore defaults</button>
+  </div>
+  <div><div class="kicker">Taskbar readout</div><div class="readout-grid">${READOUTS.map(r=>`<button type="button" class="readout-tile ${st.readout===r.id?'active':''}" data-action="readout" data-id="${r.id}"><strong>${r.name}</strong><div style="padding:8px 10px;background:#0a0a0b">${renderReadout(r.id,true)}</div></button>`).join("")}</div></div>
+  <div><div class="kicker">All 12 popup skins</div><div class="skin-grid">${SKINS.map(s=>`<div class="skin-tile ${st.skin===s.id?'active':''}" role="button" tabindex="0" data-action="skin" data-id="${s.id}"><div style="display:flex;justify-content:space-between"><strong>${s.name}</strong><span class="mono" style="font-size:10px;color:${st.skin===s.id?'var(--violet)':'var(--text-3)'}">${st.skin===s.id?'ACTIVE':'USE'}</span></div><div class="skin-stage">${renderPopup(s.id,false)}</div></div>`).join("")}</div></div>
+  <div class="row-item"><div><strong>Reduced motion</strong><div style="font-size:12px;color:var(--text-2)">Skip animations and transitions.</div></div><button type="button" class="sw" role="switch" aria-checked="${st.reducedMotion}" data-action="reduced"></button></div>`;
+}
+
+function pageSettings() {
+  const setup = st.setupProvider !== null ? (() => {
+    const p=PROVIDERS[st.setupProvider]; const inst=getConn(st.setupProvider)==="Missing";
+    return `<div style="border:1px solid var(--violet);padding:16px;background:rgba(139,92,246,0.08);display:flex;flex-direction:column;gap:10px"><strong>${inst?"Install":"Connect"} ${esc(p.name)} (simulated)</strong><div style="display:flex;gap:8px"><button type="button" class="btn btn-inv btn-sm" data-action="setup-done" data-p="${st.setupProvider}">${inst?"Simulate install & recheck":"Simulate sign-in return"}</button><button type="button" class="btn btn-sm" data-action="setup-back">Back</button></div></div>`;
+  })() : "";
+  return `<div><h1 class="big-title">Settings</h1><p class="subtitle">Providers, Desktop triggers, Hot Corner, and local privacy.</p></div>
+  <div><div class="kicker">Providers</div>${setup}<div class="row-table">${st.order.map((id,pos)=>{const p=PROVIDERS[id];const en=st.enabled[id];const c=getConn(id);const cm=CONN[c];return `<div class="row-item"><div><strong>${esc(p.name)}</strong> <span class="edi-tag ${en?cm.cls:''}" style="margin-left:6px">${en?cm.label:'OFF'}</span></div><div style="display:flex;gap:8px;align-items:center">${en&&cm.act?`<button type="button" class="btn btn-sm" data-action="prov-act" data-p="${id}">${cm.act}</button>`:""}${en&&st.enabled[0]&&st.enabled[1]?`<button type="button" class="btn btn-sm" data-action="move-p">${pos===0?"Move down":"Move up"}</button>`:""}<button type="button" class="sw" role="switch" aria-checked="${en}" data-action="toggle-p" data-p="${id}"></button></div></div>`;}).join("")}</div></div>
+  <div><div class="kicker">Desktop &amp; Hot Corner</div><div class="row-table">
+    <div class="row-item"><div><strong>Placement</strong></div><div class="seg"><button type="button" class="seg-btn ${!st.trayOnly?'active':''}" data-action="tray-only" data-v="false">Bottom-left</button><button type="button" class="seg-btn ${st.trayOnly?'active':''}" data-action="tray-only" data-v="true">Tray fallback</button></div></div>
+    <div class="row-item"><div><strong>Open popup on hover</strong></div><button type="button" class="sw" role="switch" aria-checked="${st.hoverOpen}" data-action="hover-open"></button></div>
+    <div class="row-item" style="flex-direction:column;align-items:stretch"><div style="display:flex;justify-content:space-between;align-items:center"><strong>Hot Corner</strong><button type="button" class="sw" role="switch" aria-checked="${st.hot}" data-action="toggle-hot"></button></div>
+      ${st.hot?`<div class="hot-grid" style="margin-top:14px">
+        <div class="mon">${CORNERS.map(c=>`<button type="button" class="cz ${c.id} ${st.corner===c.id?'active':''}" data-action="corner" data-c="${c.id}">${c.s}</button>`).join("")}<div class="mon-tb"></div></div>
+        <div style="display:flex;flex-direction:column;gap:10px">
+          <div class="seg">${CORNERS.map(c=>`<button type="button" class="seg-btn ${st.corner===c.id?'active':''}" data-action="corner" data-c="${c.id}">${c.label}</button>`).join("")}</div>
+          <div class="seg">${[200,350,600].map(ms=>`<button type="button" class="seg-btn ${st.delayMs===ms?'active':''}" data-action="delay" data-ms="${ms}">${ms} ms</button>`).join("")}</div>
+          <div class="seg"><button type="button" class="seg-btn ${!st.secondDisplay?'active':''}" data-action="display" data-v="false">Primary</button><button type="button" class="seg-btn ${st.secondDisplay?'active':''}" data-action="display" data-v="true">Second</button></div>
+          <div><button type="button" class="btn btn-inv btn-sm" data-action="test-hot">Test Hot Corner popup</button></div>
+        </div>
+      </div>`:""}
+    </div>
+    <div class="row-item"><div><strong>Launch at sign-in</strong></div><button type="button" class="sw" role="switch" aria-checked="${st.launch}" data-action="launch"></button></div>
+  </div></div>
+  <div><div class="kicker">Data &amp; privacy</div><div class="row-table">
+    <div class="row-item"><div><strong>Refresh interval</strong></div><div class="seg">${[1,2,5].map(m=>`<button type="button" class="seg-btn ${st.refreshMin===m?'active':''}" data-action="refresh-min" data-v="${m}">${m} min</button>`).join("")}</div></div>
+    <div class="row-item"><div><strong>Retention</strong></div><div class="seg">${[7,30,90].map(d=>`<button type="button" class="seg-btn ${st.retentionDays===d?'active':''}" data-action="retention" data-v="${d}">${d} days</button>`).join("")}</div></div>
+    <div class="row-item"><div><strong>Record usage history</strong></div><button type="button" class="sw" role="switch" aria-checked="${st.recordHistory}" data-action="record"></button></div>
+    <div class="row-item"><div><strong>Local history</strong></div><div style="display:flex;gap:8px"><button type="button" class="btn btn-sm" data-action="nav" data-page="history">Open History</button><button type="button" class="btn btn-err btn-sm" data-action="ask-clear">Clear history</button></div></div>
+    ${st.confirmClear?`<div class="row-item" style="background:rgba(239,68,68,0.08);padding:12px"><div><strong>Clear sample history?</strong></div><div style="display:flex;gap:8px"><button type="button" class="btn btn-err btn-sm" data-action="confirm-clear">Confirm clear</button><button type="button" class="btn btn-sm" data-action="cancel-clear">Cancel</button></div></div>`:""}
+  </div></div>`;
+}
+
+function render() {
+  document.body.dataset.theme = st.theme;
+  document.body.dataset.reducedMotion = String(st.reducedMotion);
+  document.querySelectorAll(".rail-btn[data-page]").forEach((el,i)=>{ if(i>0) el.classList.toggle("active", el.dataset.page===st.page); });
+  document.getElementById("hdr-title").textContent = st.page.toUpperCase();
+  document.getElementById("hdr-readout").innerHTML = renderReadout(st.readout);
+  document.getElementById("theme-btn").textContent = st.theme === "dark" ? "Light" : "Dark";
+  document.getElementById("pane-btn").textContent = st.paneOpen ? "Hide preview" : "Show preview";
+  document.getElementById("sc-btn").textContent = `${SCENARIOS.find(s=>s.id===st.scenario).label} ▾`;
+  document.getElementById("notice-slot").innerHTML = st.notice ? `<div class="notice ${st.notice.t||''}"><span>${esc(st.notice.m)}</span><button type="button" class="btn btn-sm" data-action="dismiss-notice">✕</button></div>` : "";
+  document.getElementById("page-root").innerHTML = st.page==="usage"?pageUsage():st.page==="history"?pageHistory():st.page==="appearance"?pageAppearance():pageSettings();
+
+  const pane = document.getElementById("side-pane");
+  pane.classList.toggle("hidden", !st.paneOpen);
+  if (st.paneOpen) {
+    pane.innerHTML = `<div class="pane-head"><span class="pane-kicker">Pinned Tray Popup</span><span class="mono" style="font-size:10px;color:var(--text-3)">${SKINS.find(s=>s.id===st.skin).name}</span></div>
+      <div class="pane-stage">${renderPopup(st.skin, true)}</div>
+      <div style="font-size:11.5px;color:var(--text-3);line-height:1.5">This side-pane mirrors the exact live tray popup state. Switch skins, reorder providers, or change scenarios to see updates immediately.</div>`;
+  }
+
+  const pop = document.getElementById("sc-pop");
+  pop.classList.toggle("hidden", !st.scOpen);
+  if (st.scOpen) {
+    const groups=[...new Set(SCENARIOS.map(s=>s.group))];
+    pop.innerHTML = `<div style="display:flex;justify-content:space-between;align-items:center"><strong>18 Mock Scenarios</strong><button type="button" class="btn btn-sm" data-action="toggle-sc">✕</button></div>` +
+      groups.map(g=>`<div><div class="kicker">${g}</div><div style="display:flex;flex-wrap:wrap;gap:5px">${SCENARIOS.filter(s=>s.group===g).map(s=>`<button type="button" class="sc-pill ${st.scenario===s.id?'active':''}" data-action="set-sc" data-id="${s.id}">${esc(s.label)}</button>`).join("")}</div></div>`).join("");
+  }
+
+  const host = document.getElementById("popup-host");
+  document.getElementById("backdrop").classList.toggle("hidden", !st.popupOpen);
+  host.classList.toggle("hidden", !st.popupOpen);
+  if (st.popupOpen) { host.dataset.anchor=st.popupAnchor; host.innerHTML=renderPopup(st.skin,true); }
+  document.getElementById("quit-overlay").classList.toggle("hidden", st.running);
+}
+
+function handle(el) {
+  const a=el.dataset.action;
+  if (a==="nav") { st.page=el.dataset.page; st.scOpen=false; st.notice=null; st.confirmClear=false; }
+  else if (a==="toggle-theme") st.theme=st.theme==="dark"?"light":"dark";
+  else if (a==="toggle-pane") st.paneOpen=!st.paneOpen;
+  else if (a==="jump-h") { st.provider=+el.dataset.p; st.windowIdx=+el.dataset.w; st.range="Current"; st.page="history"; st.popupOpen=false; st.popupMenu=false; normalize(); }
+  else if (a==="hp") st.provider=+el.dataset.p;
+  else if (a==="hw") st.windowIdx=+el.dataset.w;
+  else if (a==="hr") st.range=el.dataset.r;
+  else if (a==="skin") { st.skin=el.dataset.id; st.notice={m:`Skin set to ${SKINS.find(s=>s.id===st.skin).name}.`}; }
+  else if (a==="readout") st.readout=el.dataset.id;
+  else if (a==="restore") { st.skin="Inline"; st.readout="Rings"; st.notice={m:"Restored Classic skin and Rings readout."}; }
+  else if (a==="reduced") st.reducedMotion=!st.reducedMotion;
+  else if (a==="toggle-p") { st.enabled[+el.dataset.p]=!st.enabled[+el.dataset.p]; normalize(); }
+  else if (a==="move-p") { if(st.enabled[0]&&st.enabled[1]) st.order.reverse(); }
+  else if (a==="prov-act") {
+    const id=+el.dataset.p; const c=getConn(id);
+    if (c==="Missing"||c==="SignedOut") { st.setupProvider=id; st.page="settings"; st.popupOpen=false; }
+    else { st.connections[id]="Checking"; render(); setTimeout(()=>{ if(id===0&&st.scenario==="RetryFailure"){st.connections[id]="Error";st.notice={m:"Retry failed (simulated).",t:"err"};}else{st.connections[id]="Ready";st.notice={m:`${PROVIDERS[id].name} reconnected.`};} render(); }, st.reducedMotion?30:380); return; }
+  }
+  else if (a==="setup-done") { st.connections[+el.dataset.p]="Ready"; st.setupProvider=null; st.notice={m:"Provider connected."}; }
+  else if (a==="setup-back") st.setupProvider=null;
+  else if (a==="tray-only") st.trayOnly=el.dataset.v==="true";
+  else if (a==="hover-open") st.hoverOpen=!st.hoverOpen;
+  else if (a==="toggle-hot") st.hot=!st.hot;
+  else if (a==="corner") st.corner=el.dataset.c;
+  else if (a==="delay") st.delayMs=+el.dataset.ms;
+  else if (a==="display") st.secondDisplay=el.dataset.v==="true";
+  else if (a==="test-hot") { st.popupAnchor=st.corner; st.popupOpen=true; st.popupMenu=false; }
+  else if (a==="launch") st.launch=!st.launch;
+  else if (a==="refresh-min") st.refreshMin=+el.dataset.v;
+  else if (a==="retention") st.retentionDays=+el.dataset.v;
+  else if (a==="record") st.recordHistory=!st.recordHistory;
+  else if (a==="ask-clear") st.confirmClear=true;
+  else if (a==="cancel-clear") st.confirmClear=false;
+  else if (a==="confirm-clear") { st.historyCleared=true; st.confirmClear=false; st.notice={m:"Sample history cleared."}; }
+  else if (a==="dismiss-notice") st.notice=null;
+  else if (a==="toggle-sc") st.scOpen=!st.scOpen;
+  else if (a==="set-sc") {
+    const sc=el.dataset.id; st.scenario=sc; st.connections=["Ready","Ready"]; st.historyCleared=false; st.setupProvider=null; st.scOpen=false;
+    st.enabled=sc==="CodexOnly"?[true,false]:sc==="GeminiOnly"?[false,true]:sc==="None"?[false,false]:[true,true];
+    st.connections[0]=sc==="Missing"?"Missing":sc==="SignedOut"?"SignedOut":sc==="Checking"?"Checking":sc==="Stale"?"Stale":(sc==="Error"||sc==="RetryFailure")?"Error":"Ready";
+    normalize();
+  }
+  else if (a==="refresh") st.notice={m:"Sample quotas refreshed."};
+  else if (a==="toggle-popup") { st.popupAnchor=st.trayOnly?"bottom-right":"bottom-left"; st.popupOpen=!st.popupOpen; st.popupMenu=false; st.scOpen=false; }
+  else if (a==="close-popup") { st.popupOpen=false; st.popupMenu=false; }
+  else if (a==="toggle-pmenu") st.popupMenu=!st.popupMenu;
+  else if (a==="pop-nav") { st.popupOpen=false; st.popupMenu=false; st.page=el.dataset.page; }
+  else if (a==="quit") { st.popupOpen=false; st.popupMenu=false; st.running=false; }
+  else if (a==="relaunch") { st.running=true; st.page="usage"; }
+  render();
+}
+document.addEventListener("click", (e)=>{ const el=e.target.closest("[data-action]"); if(el) return handle(el); if(st.scOpen&&!e.target.closest("#sc-pop")){st.scOpen=false;render();} });
+document.addEventListener("keydown", (e)=>{ if(e.key==="Escape"){st.popupMenu=false;st.popupOpen=false;st.scOpen=false;render();} });
+document.addEventListener("mousemove", (e)=>{
+  const h=e.target.closest(".c-hit"); const tip=document.getElementById("chart-tip"); if(!tip) return;
+  if(!h){tip.classList.add("hidden");return;}
+  tip.textContent=`${h.dataset.v}% left · #${+h.dataset.i+1}/${h.dataset.t}`;
+  tip.style.left=`${h.dataset.px}%`; tip.style.top=`${h.dataset.py}%`; tip.classList.remove("hidden");
+});
+render();
+</script>
+</body>
+</html>
