@@ -1,18 +1,26 @@
-# Headroom — Phase 1 native preview
+# Headroom
 
-This is a Rust/GPUI UI-only implementation of the supplied Headroom reference bundle. The only actual provider choices are Codex and Gemini; the extra-provider scenario is explicitly sample-only. Nothing reads account data, the filesystem for usage history, the OS taskbar, sign-in state, or provider credentials. No server, webview, JavaScript UI, or persistent database is used.
+Headroom is a native Rust/GPUI Windows tray app with a separate design preview. Both modes use mocked Codex and Gemini quotas.
 
 ## Build and run on Windows
 
 Use stable Rust with the Windows MSVC target, Cargo, and rustfmt. Install Visual Studio C++ Build Tools with the Windows SDK. The app uses Rust edition 2024 and pins `gpui` to 0.2.2. `Cargo.lock` records the dependency versions for reproducible builds.
 
-From a Developer PowerShell / x64 Native Tools shell in the Headroom directory:
+From a Developer PowerShell / x64 Native Tools shell in the Headroom directory, start tray mode with this command.
 
 ```powershell
 cargo run --locked
 ```
 
-To verify the preview source and fixtures:
+Look for the Headroom logo in the notification area or under **Show hidden icons**. Click the icon to open Inline Countdowns. Press Escape or click away to dismiss the popup. Right-click the icon and choose **Quit** to exit.
+
+Open the Phase 1 simulated desktop and its fixtures with this command.
+
+```powershell
+cargo run --locked -- --preview
+```
+
+Run the source and fixture checks with these commands.
 
 ```powershell
 cargo fmt --check
@@ -42,6 +50,7 @@ The only review controls outside the simulated app surfaces are the navigation a
 ## Code map
 
 - `src/main.rs` — application and native window entry point.
+- `src/tray.rs` — Windows notification icon, native context menu, and quota popup placement.
 - `src/model.rs` — deterministic fixtures, provider selection, quota/history distinctions, and state-only tests.
 - `src/theme.rs` — shared visual tokens, scaled sizing, mark and basic layout primitives.
 - `src/meters.rs` — native readout indicators, all graphic meters, and history chart.
@@ -65,4 +74,4 @@ The Windows smoke checks exercised all 12 skins, four readouts, and 18 fixtures 
 
 Skin preference file import/export is outside this preview. Pixel-level visual comparison, Windows assistive-technology checks, and profiling remain open.
 
-Stop at Phase 1 until explicit UI approval. Do not add real authentication, OS changes, taskbar integration, background polling, packaging, telemetry, databases, publishing, or backend code while resolving build and visual issues.
+The real tray milestone uses the same mock fixtures. The full Headroom window, Windows Hot Corner, and live quota data are separate milestones.

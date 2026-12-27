@@ -3,12 +3,20 @@
 mod meters;
 mod model;
 mod theme;
+#[cfg(windows)]
+mod tray;
 mod ui;
 
 use gpui::{App, Application, Bounds, WindowBounds, WindowOptions, prelude::*, px, size};
 use ui::Preview;
 
 fn main() {
+    #[cfg(windows)]
+    if !std::env::args_os().skip(1).any(|arg| arg == "--preview") {
+        Application::new().run(tray::run);
+        return;
+    }
+
     Application::new().run(|cx: &mut App| {
         let bounds = Bounds::centered(None, size(px(1080.), px(770.)), cx);
         cx.open_window(

@@ -52,6 +52,7 @@ enum Command {
 
 pub struct Preview {
     s: State,
+    tray_popup: bool,
     root_focus: FocusHandle,
     taskbar_focus: FocusHandle,
     tray_focus: FocusHandle,
@@ -75,6 +76,7 @@ impl Preview {
                 reduced_motion: system_prefers_reduced_motion(),
                 ..State::default()
             },
+            tray_popup: false,
             root_focus: cx.focus_handle(),
             taskbar_focus: cx.focus_handle(),
             tray_focus: cx.focus_handle(),
@@ -91,6 +93,25 @@ impl Preview {
             animation_id: 0,
             initialized: false,
         }
+    }
+    #[cfg(windows)]
+    pub fn new_tray_popup(window: &mut Window, cx: &mut Context<Self>) -> Self {
+        let mut preview = Self::new(cx);
+        preview.tray_popup = true;
+        cx.observe_window_activation(window, |this, window, cx| {
+            if !window.is_window_active() {
+                this.dismiss_tray_popup(window, cx);
+            }
+        })
+        .detach();
+        preview
+    }
+    #[cfg(windows)]
+    fn dismiss_tray_popup(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        crate::tray::hide_popup(window);
+        self.s.menu = None;
+        self.overflow_focus.focus(window);
+        cx.notify();
     }
     fn source_focus(&self, source: Source) -> &FocusHandle {
         match source {
@@ -706,6 +727,9 @@ impl Preview {
                     )
             }
         };
+        if self.tray_popup {
+            return body.into_any_element();
+        }
         div()
             .id(SharedString::from(format!("{prefix}-quota-{id}-{w:?}")))
             .w_full()
@@ -751,7 +775,7 @@ impl Preview {
             1.35
         });
         let head = title(p.name, 11.7).line_height(line_height);
-        card = card.child(if available {
+        card = card.child(if available && !self.tray_popup {
             div()
                 .id(SharedString::from(format!("{prefix}-provider-{id}")))
                 .cursor_pointer()
@@ -912,7 +936,8 @@ impl Preview {
         } else if skin.stacked() || ids.len() == 1 {
             for (i, id) in ids.into_iter().enumerate() {
                 let c = self.provider_card(skin, id, p_width, prefix, cx);
-                providers = providers.child(self.card_motion(c, id, i, interactive));
+                providers =
+                    providers.child(self.card_motion(c, id, i, interactive && !self.tray_popup));
             }
         } else {
             let half = (p_width - f32::from(scaled(7.))) / 2.;
@@ -968,8 +993,9 @@ impl Preview {
             .border_1()
             .border_color(rgb(EDGE))
             .rounded(px(10.))
-            .shadow_lg()
-            .child(
+            .shadow_lg();
+        if !self.tray_popup {
+            menu = menu.child(
                 self.button(
                     "menu-settings",
                     "Settings",
@@ -979,17 +1005,19 @@ impl Preview {
                 )
                 .track_focus(&self.menu_focus)
                 .justify_start(),
-            )
-            .child(
-                self.button(
-                    "menu-refresh",
-                    "Refresh now",
-                    false,
-                    Command::RefreshNow,
-                    cx,
-                )
-                .justify_start(),
             );
+        }
+        let mut refresh = self.button(
+            "menu-refresh",
+            "Refresh now",
+            false,
+            Command::RefreshNow,
+            cx,
+        );
+        if self.tray_popup {
+            refresh = refresh.track_focus(&self.menu_focus);
+        }
+        menu = menu.child(refresh.justify_start());
         if !overflow {
             menu = menu.child(
                 self.button("menu-quit", "Quit", false, Command::Quit, cx)
@@ -1784,7 +1812,41 @@ impl Render for Preview {
     fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         if !self.initialized {
             self.initialized = true;
-            self.root_focus.focus(window);
+            if self.tray_popup {
+                self.overflow_focus.focus(window);
+            } else {
+                self.root_focus.focus(window);
+            }
+        }
+        #[cfg(windows)]
+        if self.tray_popup {
+            return col()
+                .size_full()
+                .font_family("Segoe UI")
+                .text_size(px(13.))
+                .text_color(rgb(TEXT))
+                .track_focus(&self.root_focus)
+                .on_key_down(cx.listener(|this, event: &gpui::KeyDownEvent, win, cx| {
+                    match event.keystroke.key.as_str() {
+                        "escape" => {
+                            this.dismiss_tray_popup(win, cx);
+                            cx.stop_propagation();
+                        }
+                        "tab" => {
+                            if event.keystroke.modifiers.shift {
+                                win.focus_prev();
+                            } else {
+                                win.focus_next();
+                            }
+                            cx.stop_propagation();
+                        }
+                        _ => {}
+                    }
+                }))
+                .child(
+                    self.panel(Skin::Inline, "tray-popup", true, cx)
+                        .min_h_full(),
+                );
         }
         let head = row()
             .justify_between()
