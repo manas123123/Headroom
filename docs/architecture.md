@@ -167,11 +167,28 @@ src/
 
 ---
 
-## 5. Phased Implementation Plan
+## 5. UI-First Roadmap
 
-1. **Phase A — Foundation:** `domain/`, `state/`, `providers/` (mocked), `design/` tokens + bundled logos, `ui/components/`.
-2. **Phase B — Shared Surfaces:** `surfaces/popup/` (12 skins + concave fillets + pager) and `surfaces/readout/` (9 styles).
-3. **Phase C — App Shell & Core Pages:** `ui/shell.rs` + `overview/`, `providers/`, `studio/`, `settings/`.
-4. **Phase D — Analytics & Insights:** `analytics/` (unit-tested) + `ui/pages/insights/` (6 cards + Weekly/Monthly calendar heatmap).
-5. **Phase E — Native Windows Integration:** wire `platform/windows/` to shared `AppState` (tray, 8-pos hot corner, morphing transparent notch, taskbar readout).
-6. **Phase F — First Live Backend:** implement `fetch_live` in `providers/plugins/openai_codex.rs`.
+All backend calls, authentication, and database work stay paused until the entire native GPUI UI is built with mocked data and explicitly approved.
+
+### Track 1 — Complete Native GPUI UI (Mock Data Only)
+
+| Milestone | Scope | Key Modules |
+| --- | --- | --- |
+| **M1 · Foundation** | Core types, single-source state + reducer, mock provider registry, Fluent Dark/Light tokens, 12 popup themes + Custom builder, bundled logos, motion curves | `domain/`, `state/`, `providers/`, `design/` |
+| **M2 · Fluent GPUI Controls** | Button, Toggle switch, Segmented pill (sliding thumb), custom Dropdown, Range Slider, Color Picker, Accordion, Search Input, Badge, Canvas helpers | `ui/components/*` |
+| **M3 · Shared Surfaces** | Popup frame (Pin/Refresh/More, 4-provider pager), 18×18 concave fillets, all 12 skins, and all 9 taskbar readout styles (+N overflow) | `surfaces/popup/*`, `surfaces/readout/*` |
+| **M4 · App Shell & Core Pages** | Frameless Win11 titlebar + caption buttons, collapsible sidebar, `Overview`, `Providers` (search/filters, live cursor drag + FLIP toggle), `Studio`, `Settings` (priority-ordered accordions) | `ui/shell.rs`, `ui/pages/{overview,providers,studio,settings}/*` |
+| **M5 · Insights & Analytics** | Pure unit-tested math + all 6 canvas visualizations (`Burn-Down & Bursts`, `Window Outcomes`, `Daily Burn & YoY` >100%, `Weekly/Monthly` calendar heatmap, `Routing Matrix`, `Resets & Pace`), solo/multi filters, card picker | `analytics/*`, `ui/pages/insights/*` |
+| **M6 · Native Windows Surfaces & Polish** | Wire Tray icon, 8-position Hot Corner morphing notch (bidirectional open/close), Always-on Taskbar Readout, simulated Toast alerts, verify 100%/125% DPI and Reduced Motion | `platform/windows/*` |
+
+> **Gate — Explicit UI Approval:** Review the complete native GPUI app on Windows with mocked data. Backend work begins only after sign-off.
+
+### Track 2 — Live Backend & Features (After UI Approval)
+
+| Milestone | Scope | Key Modules |
+| --- | --- | --- |
+| **M7 · Local Persistence** | Local JSON config + SQLite history recording, retention pruning (`7d/30d/90d`), Clear history | `state/persistence.rs` |
+| **M8 · First Live Provider (`OpenAI Codex`)** | Real `fetch_live` (CLI / OAuth / local session), connection states, auth guide link flow | `providers/plugins/openai_codex.rs` |
+| **M9 · Live Runtime** | Background refresh intervals (`1s`–`5m`), real low-quota & 100%-reset Windows Toasts, Launch at sign-in | `platform/windows/notifications.rs`, `app.rs` |
+| **M10 · Expand Providers** | Plug-and-play `fetch_live` for Antigravity, Gemini Web, AI Studio, Claude, Cursor, Copilot, Windsurf, OpenRouter | `providers/plugins/*.rs` |
