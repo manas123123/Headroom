@@ -42,6 +42,7 @@ const POPUP_HEIGHT: f32 = 272.;
 
 enum Event {
     Activate(POINT),
+    Settings,
     Menu(POINT),
     ExplorerStarted,
     Quit,
@@ -243,6 +244,7 @@ unsafe extern "system" fn window_proc(
             }
             let event = match lparam as u16 as u32 {
                 NIN_POPUPOPEN | KEY_SELECT => Some(Event::Activate(point)),
+                WM_LBUTTONDBLCLK => Some(Event::Settings),
                 WM_CONTEXTMENU => Some(Event::Menu(point)),
                 _ => None,
             };
@@ -320,7 +322,7 @@ pub fn hide_popup(window: &Window) {
 
 pub fn open_settings(cx: &mut App) -> gpui::Result<()> {
     let bounds = Bounds::centered(None, size(px(900.), px(680.)), cx);
-    cx.open_window(
+    let window = cx.open_window(
         WindowOptions {
             window_bounds: Some(WindowBounds::Windowed(bounds)),
             ..Default::default()
@@ -330,6 +332,11 @@ pub fn open_settings(cx: &mut App) -> gpui::Result<()> {
             cx.new(Preview::new_settings)
         },
     )?;
+    let hwnd = window.update(cx, |_, window, _| native_handle(window))??;
+    unsafe {
+        ShowWindowAsync(hwnd, SW_SHOWNORMAL);
+        SetForegroundWindow(hwnd);
+    }
     Ok(())
 }
 
@@ -509,18 +516,23 @@ pub fn run(cx: &mut App) {
                         break;
                     }
                     if selected == SETTINGS_ITEM {
-                        if popup.is_none() {
-                            match create_popup(cx) {
-                                Ok(window) => popup = Some(window),
-                                Err(error) => {
-                                    show_error(error.as_ref());
-                                    continue;
-                                }
+                        let _ = tray._callbacks.events.try_send(Event::Settings);
+                    }
+                }
+                Event::Settings => {
+                    if let Some(window) = popup {
+                        unsafe { ShowWindowAsync(window, SW_HIDE) };
+                    } else {
+                        match create_popup(cx) {
+                            Ok(window) => popup = Some(window),
+                            Err(error) => {
+                                show_error(error.as_ref());
+                                continue;
                             }
                         }
-                        if let Ok(Err(error)) = cx.update(open_settings) {
-                            show_error(error.as_ref());
-                        }
+                    }
+                    if let Ok(Err(error)) = cx.update(open_settings) {
+                        show_error(error.as_ref());
                     }
                 }
                 Event::ExplorerStarted => {

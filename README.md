@@ -12,7 +12,7 @@ From a Developer PowerShell / x64 Native Tools shell in the Headroom directory, 
 cargo run --locked
 ```
 
-Look for the Headroom logo in the notification area or under **Show hidden icons**. Hover over the icon to open Inline Countdowns. Right-click and choose **Settings** to open the full settings window, or choose **Quit** to exit.
+Look for the Headroom logo in the notification area or under **Show hidden icons**. Hover over the icon to open Inline Countdowns. Double-click the icon to open the full Settings window. The right-click menu has **Settings** and **Quit**.
 
 Open the Phase 1 simulated desktop and its fixtures with this command.
 
