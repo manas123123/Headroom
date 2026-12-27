@@ -238,7 +238,8 @@ h1 { margin: 0; font-size: 28px; font-weight: 620; letter-spacing: -0.025em; lin
   transition: border-color 160ms var(--ease), transform 160ms var(--ease);
 }
 .dash-kpi:hover { border-color: var(--stroke-strong); transform: translateY(-1px); }
-.dash-kpi-lbl { font-size: 11px; font-weight: 600; color: var(--text-3); text-transform: uppercase; letter-spacing: 0.04em; display: flex; align-items: center; justify-content: space-between; gap: 6px; white-space: nowrap; }
+.dash-kpi-lbl { font-size: 10.5px; font-weight: 600; color: var(--text-3); text-transform: uppercase; letter-spacing: 0.04em; display: flex; align-items: center; justify-content: space-between; gap: 6px; white-space: nowrap; min-width: 0; }
+.dash-kpi-lbl > span:first-child { overflow: hidden; text-overflow: ellipsis; min-width: 0; }
 .dash-kpi-val { font-size: 23px; font-weight: 660; letter-spacing: -0.02em; line-height: 1.1; display: flex; align-items: center; gap: 9px; white-space: nowrap; }
 .dash-kpi-sub { font-size: 11.5px; color: var(--text-2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .dash-surface-grid { display: grid; grid-template-columns: 1.15fr 1fr; gap: 12px; align-items: stretch; }
@@ -881,7 +882,7 @@ function pageOverview() {
   ${ids.length ? `
   <div class="dash-kpi-grid">
     <div class="dash-kpi">
-      <div class="dash-kpi-lbl"><span>Active Providers</span><span class="badge ok"><span class="dot"></span>Live</span></div>
+      <div class="dash-kpi-lbl"><span>Providers</span><span class="badge ok" style="padding:1px 6px;font-size:10px;flex:none"><span class="dot"></span>Live</span></div>
       <div class="dash-kpi-val mono">${ids.length}<span style="font-size:13px;font-weight:500;color:var(--text-3)">/ ${PROVIDERS.length}</span></div>
       <div class="dash-kpi-sub">${ids.map(id=>PROVIDERS[id].short).join(", ")}</div>
     </div>
@@ -894,17 +895,17 @@ function pageOverview() {
         </svg>
         ${avg5}%
       </div>
-      <div class="dash-kpi-sub">Across ${q5s.length} active 5h window${q5s.length===1?'':'s'}</div>
+      <div class="dash-kpi-sub">${q5s.length} active window${q5s.length===1?'':'s'}</div>
     </div>
     <div class="dash-kpi">
-      <div class="dash-kpi-lbl"><span>Tightest Quota</span>${lowest && lowest.q.remaining<=st.alertThreshold?`<span class="badge err">Alert</span>`:''}</div>
+      <div class="dash-kpi-lbl"><span>Tightest Quota</span>${lowest && lowest.q.remaining<=st.alertThreshold?`<span class="badge err" style="padding:1px 6px;font-size:10px;flex:none">Alert</span>`:''}</div>
       <div class="dash-kpi-val mono" style="color:${lowest && lowest.q.remaining<=st.alertThreshold?'var(--err)':lowest && lowest.q.remaining<=35?'var(--warn)':'var(--text)'}">${lowest?fmtPct(lowest.q.remaining):'—'}</div>
       <div class="dash-kpi-sub">${lowest?`${esc(PROVIDERS[lowest.id].short)} · ${lowest.wi?'Weekly':'5h limit'}`:'No active readings'}</div>
     </div>
     <div class="dash-kpi">
       <div class="dash-kpi-lbl"><span>Next Reset</span></div>
       <div class="dash-kpi-val mono">${lowest?fmtReset(lowest.q):'—'}</div>
-      <div class="dash-kpi-sub">${lowest?esc(PROVIDERS[lowest.id].short)+' window resets next':'Waiting for data'}</div>
+      <div class="dash-kpi-sub">${lowest?`${esc(PROVIDERS[lowest.id].short)} · ${lowest.wi?'Weekly':'5h limit'}`:'Waiting for data'}</div>
     </div>
   </div>
 
