@@ -1100,15 +1100,23 @@ function pageOverview() {
         const col=hCols[i%hCols.length];
         const q=getQuota(id,st.windowIdx);
         const pts=historySeries(st.range,q.remaining??60);
-        const line=pts.filter(pt=>pt!==null).map(pt=>{
-          const x=pL+pt.t*cw, y=pT+(1-pt.v/100)*ch;
-          return `${x.toFixed(1)},${y.toFixed(1)}`;
-        }).join(" ");
-        const dots=pts.filter(pt=>pt!==null).map(pt=>{
-          const x=pL+pt.t*cw, y=pT+(1-pt.v/100)*ch;
-          return `<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="2.8" fill="var(--card-solid)" stroke="${col}" stroke-width="1.8"/>`;
-        }).join("");
-        return `<polyline fill="none" stroke="${col}" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" points="${line}"/>${dots}`;
+        const n=Math.max(1,pts.length-1);
+        const segs=[];
+        let cur=[];
+        const dots=[];
+        pts.forEach((pt,idx)=>{
+          const x=pL+(idx/n)*cw;
+          if(pt.k==="val"){
+            const y=pT+(1-pt.v/100)*ch;
+            cur.push(`${x.toFixed(1)},${y.toFixed(1)}`);
+            dots.push(`<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="2.8" fill="var(--card-solid)" stroke="${col}" stroke-width="1.8"/>`);
+          } else {
+            if(cur.length>1) segs.push(`<polyline fill="none" stroke="${col}" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" points="${cur.join(" ")}"/>`);
+            cur=[];
+          }
+        });
+        if(cur.length>1) segs.push(`<polyline fill="none" stroke="${col}" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" points="${cur.join(" ")}"/>`);
+        return segs.join("")+dots.join("");
       }).join("");
       return `<div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap">
         <div style="display:flex;align-items:center;gap:14px;flex-wrap:wrap">
