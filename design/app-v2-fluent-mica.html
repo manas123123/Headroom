@@ -251,6 +251,26 @@ h1 { margin: 0; font-size: 28px; font-weight: 620; letter-spacing: -0.025em; lin
   border-radius: 6px; padding: 3px 7px; font-size: 11.5px; cursor: pointer;
 }
 .prov-src-inline:hover { color: var(--text); border-color: var(--stroke-strong); }
+.f-dd { position: relative; display: inline-block; }
+.f-dd-btn {
+  display: inline-flex; align-items: center; gap: 6px; padding: 4px 9px;
+  border-radius: 6px; background: var(--card-solid); border: 1px solid var(--stroke-strong);
+  font-size: 11.5px; color: var(--text-2); transition: color 110ms, background 110ms, border-color 110ms;
+}
+.f-dd-btn:hover { background: var(--card-hover); color: var(--text); }
+.f-dd-menu {
+  position: absolute; left: 0; top: calc(100% + 5px); min-width: 148px; padding: 4px;
+  border-radius: 8px; background: var(--card); border: 1px solid var(--stroke-strong);
+  box-shadow: 0 14px 34px rgba(0,0,0,0.42); z-index: 35;
+  display: flex; flex-direction: column; gap: 2px;
+}
+.f-dd-opt {
+  display: flex; align-items: center; justify-content: space-between; gap: 8px;
+  width: 100%; padding: 6px 9px; border-radius: 5px; font-size: 12px; color: var(--text-2); text-align: left;
+  transition: background 100ms, color 100ms;
+}
+.f-dd-opt:hover { background: var(--layer); color: var(--text); }
+.f-dd-opt.active { background: var(--layer); color: var(--text); font-weight: 560; }
 .prov-tile {
   background: var(--card); border: 1px solid var(--stroke); border-radius: 10px;
   padding: 14px 15px; display: flex; align-items: center; justify-content: space-between; gap: 12px;
@@ -571,7 +591,7 @@ const st = {
   trayOnly: false, hoverOpen: true, hot: true, corner: "top-center", delayMs: 350, secondDisplay: false, launch: false,
   alertEnabled: true, alertThreshold: 20, alertScope: "both", alertReset: true,
   refreshSec: 120, retentionDays: 30, recordHistory: true,
-  scenario: "CodexOnly", scOpen: false, popupOpen: false, popupMode: "tray", popupAnchor: "bottom-right", popupMenu: false, popupPage: 0, notice: null, running: true,
+  scenario: "CodexOnly", scOpen: false, openSrcMenu: null, popupOpen: false, popupMode: "tray", popupAnchor: "bottom-right", popupMenu: false, popupPage: 0, notice: null, running: true,
 };
 let toastT = null;
 
@@ -761,7 +781,13 @@ function renderProvidersGridHtml() {
         <span class="mono" style="font-size:11.5px;font-weight:600;color:var(--text-2);min-width:34px;text-align:right">${fmtPct(q5.remaining)}</span>
       </div>
       <div class="prov-card-foot" style="padding-top:4px;border-top:1px solid var(--stroke)">
-        <select class="prov-src-inline" data-src-select="${id}" aria-label="Connection source">${p.sources.map(src=>`<option value="${src}" ${st.sources[id]===src?'selected':''}>${src}</option>`).join("")}</select>
+        <div class="f-dd">
+          <button type="button" class="f-dd-btn" data-action="toggle-src-menu" data-p="${id}" aria-expanded="${st.openSrcMenu===id}">
+            <span>${st.sources[id]}</span>
+            <svg viewBox="0 0 12 12" width="10" height="10" fill="none"><path d="M2.5 4.5L6 8L9.5 4.5" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          </button>
+          ${st.openSrcMenu===id?`<div class="f-dd-menu" role="menu">${p.sources.map(src=>`<button type="button" class="f-dd-opt ${st.sources[id]===src?'active':''}" role="menuitem" data-action="pick-src" data-p="${id}" data-src="${src}"><span>${src}</span>${st.sources[id]===src?'<span style="color:var(--accent)">✓</span>':''}</button>`).join("")}</div>`:''}
+        </div>
         <div style="display:flex;gap:4px;align-items:center">
           ${cm.act ? `<button type="button" class="f-btn sm" data-action="prov-act" data-p="${id}">${cm.act}</button>` : ''}
           <button type="button" class="f-btn sm ghost" data-action="open-dash" data-p="${id}" title="Open dashboard">↗</button>
@@ -779,7 +805,7 @@ function renderProvidersGridHtml() {
           <div style="font-size:11px;color:var(--text-3);margin-top:2px">${p.cat}</div>
         </div>
       </div>
-      <button type="button" class="f-btn sm" data-action="toggle-p" data-p="${id}">Enable</button>
+      <button type="button" class="f-sw" role="switch" aria-checked="false" data-action="toggle-p" data-p="${id}" aria-label="Enable ${esc(p.name)}"></button>
     </article>`;
   };
   let html = "";
@@ -932,6 +958,8 @@ function handle(el) {
   else if(a==="restore"){st.themeId="obs";st.skin="Inline";st.readout="Rings";st.popupScale=100;st.showCredits=true;st.notice={m:"Restored defaults."};}
   else if(a==="toggle-p"){const id=+el.dataset.p;const idx=st.enabledOrder.indexOf(id);if(idx>=0)st.enabledOrder.splice(idx,1);else st.enabledOrder.push(id);normalize();}
   else if(a==="move-p"){const id=+el.dataset.p;const dir=el.dataset.dir;const i=st.enabledOrder.indexOf(id);const j=dir==="up"?i-1:i+1;if(i>=0&&j>=0&&j<st.enabledOrder.length){[st.enabledOrder[i],st.enabledOrder[j]]=[st.enabledOrder[j],st.enabledOrder[i]];}}
+  else if(a==="toggle-src-menu"){const id=+el.dataset.p;st.openSrcMenu=st.openSrcMenu===id?null:id;}
+  else if(a==="pick-src"){st.sources[+el.dataset.p]=el.dataset.src;st.openSrcMenu=null;}
   else if(a==="set-src")st.sources[+el.dataset.p]=el.dataset.src;
   else if(a==="open-dash"){st.popupOpen=false;st.notice={m:`Would open ${(PROVIDERS[+el.dataset.p]||PROVIDERS[0]).url}`};}
   else if(a==="prov-act"){const id=+el.dataset.p;const c=getConn(id);if(c==="SignedOut"){st.connections[id]="Ready";st.notice={m:"Signed in (simulated)."};}else if(c==="Outage"){st.notice={m:"Would open status page."};}else{st.connections[id]="Checking";render();setTimeout(()=>{st.connections[id]=(id===0&&st.scenario==="RetryFailure")?"Error":"Ready";render();},st.reducedMotion?20:360);return;}}
@@ -952,7 +980,7 @@ function handle(el) {
   else if(a==="quit"){st.popupOpen=false;st.popupMenu=false;st.running=false;}else if(a==="relaunch"){st.running=true;st.page="overview";}
   render();
 }
-document.addEventListener("click",(e)=>{const el=e.target.closest("[data-action]");if(el)return handle(el);if(st.scOpen&&!e.target.closest("#sc-pop")){st.scOpen=false;render();}});
+document.addEventListener("click",(e)=>{const el=e.target.closest("[data-action]");if(el)return handle(el);let changed=false;if(st.scOpen&&!e.target.closest("#sc-pop")){st.scOpen=false;changed=true;}if(st.openSrcMenu!==null&&!e.target.closest(".f-dd")){st.openSrcMenu=null;changed=true;}if(changed)render();});
 document.addEventListener("input",(e)=>{
   if(e.target.dataset.srcSelect !== undefined){
     st.sources[+e.target.dataset.srcSelect]=e.target.value;
@@ -982,7 +1010,7 @@ document.addEventListener("input",(e)=>{
   }
   if(e.target.dataset.range==="threshold"){st.alertThreshold=+e.target.value;render();}
 });
-document.addEventListener("keydown",(e)=>{if(e.key==="Escape"){st.popupMenu=false;st.popupOpen=false;st.scOpen=false;render();}});
+document.addEventListener("keydown",(e)=>{if(e.key==="Escape"){st.popupMenu=false;st.popupOpen=false;st.scOpen=false;st.openSrcMenu=null;render();}});
 let wheelLock = false;
 document.addEventListener("wheel",(e)=>{
   const pop = e.target.closest("#popup-host .hr-popup, #studio-live-popup .hr-popup");
