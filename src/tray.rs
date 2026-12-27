@@ -7,8 +7,8 @@ use std::{
 
 use async_channel::{Receiver, Sender};
 use gpui::{
-    App, AsyncApp, Bounds, Window, WindowBounds, WindowKind, WindowOptions, point, prelude::*, px,
-    size,
+    App, AsyncApp, Bounds, Global, Window, WindowBounds, WindowHandle, WindowKind, WindowOptions,
+    point, prelude::*, px, size,
 };
 use raw_window_handle::{HasWindowHandle, RawWindowHandle};
 use windows_sys::Win32::{
@@ -30,19 +30,28 @@ use windows_sys::Win32::{
 };
 use windows_sys::w;
 
-use crate::{model::Skin, ui::Preview};
+use crate::{
+    model::{Skin, State},
+    ui::Preview,
+};
+
+pub struct TrayState(pub State);
+impl Global for TrayState {}
+struct FullWindow(WindowHandle<Preview>);
+impl Global for FullWindow {}
 
 const TRAY_CLASS: *const u16 = w!("Headroom.NotificationArea");
 const TRAY_CALLBACK: u32 = WM_APP + 1;
 const ICON_ID: u32 = 1;
 const QUIT_ITEM: usize = 1;
 const SETTINGS_ITEM: usize = 2;
+const OPEN_ITEM: usize = 3;
 const KEY_SELECT: u32 = NIN_SELECT + 1;
 const POPUP_HEIGHT: f32 = 272.;
 
 enum Event {
     Activate(POINT),
-    Settings,
+    Open(bool),
     Menu(POINT),
     ExplorerStarted,
     Quit,
@@ -175,6 +184,7 @@ impl Tray {
         }
         // The Shell gives this process foreground permission for the context-menu callback.
         unsafe {
+            AppendMenuW(menu, MF_STRING, OPEN_ITEM, w!("Open Headroom"));
             AppendMenuW(menu, MF_STRING, SETTINGS_ITEM, w!("Settings"));
             AppendMenuW(menu, MF_STRING, QUIT_ITEM, w!("Quit"));
             SetForegroundWindow(self.window);
@@ -244,7 +254,7 @@ unsafe extern "system" fn window_proc(
             }
             let event = match lparam as u16 as u32 {
                 NIN_POPUPOPEN | KEY_SELECT => Some(Event::Activate(point)),
-                WM_LBUTTONDBLCLK => Some(Event::Settings),
+                WM_LBUTTONDBLCLK => Some(Event::Open(true)),
                 WM_CONTEXTMENU => Some(Event::Menu(point)),
                 _ => None,
             };
@@ -257,7 +267,7 @@ unsafe extern "system" fn window_proc(
     unsafe { DefWindowProcW(window, message, wparam, lparam) }
 }
 
-fn popup_placement(anchor: RECT) -> io::Result<(RECT, i32)> {
+fn popup_placement(anchor: RECT, width: f32, height: f32) -> io::Result<(RECT, i32)> {
     let monitor = unsafe { MonitorFromRect(&anchor, MONITOR_DEFAULTTONEAREST) };
     let mut info = MONITORINFO {
         cbSize: size_of::<MONITORINFO>() as u32,
@@ -275,15 +285,15 @@ fn popup_placement(anchor: RECT) -> io::Result<(RECT, i32)> {
         1.
     };
     Ok((
-        place_in_work_area(anchor, info.rcWork, scale),
+        place_in_work_area(anchor, info.rcWork, scale, width, height),
         (32.4 * scale).round() as i32,
     ))
 }
 
-fn place_in_work_area(anchor: RECT, work: RECT, scale: f32) -> RECT {
+fn place_in_work_area(anchor: RECT, work: RECT, scale: f32, width: f32, height: f32) -> RECT {
     let gap = (8. * scale).round() as i32;
-    let width = ((Skin::Inline.width() * scale).round() as i32).min(work.right - work.left);
-    let height = ((POPUP_HEIGHT * scale).round() as i32).min(work.bottom - work.top);
+    let width = ((width * scale).round() as i32).min(work.right - work.left);
+    let height = ((height * scale).round() as i32).min(work.bottom - work.top);
     let center_x = anchor.left + (anchor.right - anchor.left) / 2;
     let center_y = anchor.top + (anchor.bottom - anchor.top) / 2;
     let (left, top) = if center_x < work.left {
@@ -320,19 +330,34 @@ pub fn hide_popup(window: &Window) {
     }
 }
 
-pub fn open_settings(cx: &mut App) -> gpui::Result<()> {
-    let bounds = Bounds::centered(None, size(px(900.), px(680.)), cx);
+pub fn open_full_window(settings: bool, cx: &mut App) -> gpui::Result<()> {
+    if let Some(handle) = cx.try_global::<FullWindow>().map(|window| window.0)
+        && let Ok(result) = handle.update(cx, |view, window, cx| {
+            view.select_full_page(settings, cx);
+            let hwnd = native_handle(window)?;
+            unsafe {
+                ShowWindowAsync(hwnd, SW_RESTORE);
+                SetForegroundWindow(hwnd);
+            }
+            Ok::<_, io::Error>(())
+        })
+    {
+        return Ok(result?);
+    }
+    let bounds = Bounds::centered(None, size(px(1080.), px(740.)), cx);
     let window = cx.open_window(
         WindowOptions {
             window_bounds: Some(WindowBounds::Windowed(bounds)),
+            window_min_size: Some(size(px(810.), px(660.))),
             ..Default::default()
         },
         |window, cx| {
-            window.set_window_title("Headroom Settings");
-            cx.new(Preview::new_settings)
+            window.set_window_title("Headroom");
+            cx.new(|cx| Preview::new_full_window(settings, cx))
         },
     )?;
     let hwnd = window.update(cx, |_, window, _| native_handle(window))??;
+    cx.set_global(FullWindow(window));
     unsafe {
         ShowWindowAsync(hwnd, SW_SHOWNORMAL);
         SetForegroundWindow(hwnd);
@@ -370,8 +395,8 @@ fn create_popup(cx: &mut AsyncApp) -> Result<HWND, Box<dyn Error>> {
     Ok(handle.update(cx, |_, window, _| native_handle(window))??)
 }
 
-fn show_popup(hwnd: HWND, anchor: RECT) -> io::Result<()> {
-    let (bounds, corner_diameter) = popup_placement(anchor)?;
+fn show_popup(hwnd: HWND, anchor: RECT, width: f32, height: f32) -> io::Result<()> {
+    let (bounds, corner_diameter) = popup_placement(anchor, width, height)?;
     let width = bounds.right - bounds.left;
     let height = bounds.bottom - bounds.top;
     unsafe {
@@ -433,6 +458,7 @@ pub fn run(cx: &mut App) {
         cx.quit();
         return;
     }
+    cx.set_global(TrayState(State::default()));
     let (mut tray, events) = match Tray::new() {
         Ok(tray) => tray,
         Err(error) => {
@@ -467,7 +493,12 @@ pub fn run(cx: &mut App) {
                                     y: anchor.top + (anchor.bottom - anchor.top) / 2,
                                 })
                             };
-                            if let Err(error) = show_popup(window, anchor) {
+                            let Ok((width, height)) =
+                                cx.update(|cx| popup_dimensions(&cx.global::<TrayState>().0))
+                            else {
+                                break;
+                            };
+                            if let Err(error) = show_popup(window, anchor, width, height) {
                                 show_error(&error);
                                 continue;
                             }
@@ -515,11 +546,14 @@ pub fn run(cx: &mut App) {
                     if selected == QUIT_ITEM {
                         break;
                     }
-                    if selected == SETTINGS_ITEM {
-                        let _ = tray._callbacks.events.try_send(Event::Settings);
+                    if selected == SETTINGS_ITEM || selected == OPEN_ITEM {
+                        let _ = tray
+                            ._callbacks
+                            .events
+                            .try_send(Event::Open(selected == SETTINGS_ITEM));
                     }
                 }
-                Event::Settings => {
+                Event::Open(settings) => {
                     if let Some(window) = popup {
                         unsafe { ShowWindowAsync(window, SW_HIDE) };
                     } else {
@@ -531,7 +565,7 @@ pub fn run(cx: &mut App) {
                             }
                         }
                     }
-                    if let Ok(Err(error)) = cx.update(open_settings) {
+                    if let Ok(Err(error)) = cx.update(|cx| open_full_window(settings, cx)) {
                         show_error(error.as_ref());
                     }
                 }
@@ -555,6 +589,30 @@ pub fn run(cx: &mut App) {
     .detach();
 }
 
+fn popup_dimensions(state: &State) -> (f32, f32) {
+    let ids = state.providers();
+    let height = match state.skin {
+        _ if ids.is_empty() => 130.,
+        Skin::Inline if ids.len() == 1 => {
+            if ids[0] == 0 {
+                174.
+            } else {
+                152.
+            }
+        }
+        Skin::Inline => POPUP_HEIGHT,
+        Skin::Dots => 282.,
+        Skin::Numerals | Skin::NumeralsCompact => 244.,
+        Skin::Lines => 256.,
+        Skin::Columns => 236.,
+        Skin::CompactRows => 316.,
+        Skin::QuotaColumns => 294.,
+        Skin::ProviderColumns => 206.,
+        _ => 226.,
+    };
+    (state.skin.width(), height)
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -573,7 +631,7 @@ mod tests {
             right: -35,
             bottom: 1068,
         };
-        let popup = place_in_work_area(icon, work, 1.25);
+        let popup = place_in_work_area(icon, work, 1.25, Skin::Inline.width(), POPUP_HEIGHT);
         assert_eq!(popup.right, icon.right);
         assert_eq!(popup.right - popup.left, 360);
         assert_eq!(popup.bottom, 1038);
@@ -593,7 +651,7 @@ mod tests {
             right: 50,
             bottom: 28,
         };
-        let popup = place_in_work_area(icon, work, 1.);
+        let popup = place_in_work_area(icon, work, 1., Skin::Inline.width(), POPUP_HEIGHT);
         assert_eq!(popup.left, work.left);
         assert_eq!(popup.top, work.top);
     }

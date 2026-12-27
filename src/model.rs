@@ -407,7 +407,7 @@ pub fn dot_fraction(remaining: u8, index: usize) -> f32 {
     (remaining as f32 / 5. - index as f32).clamp(0., 1.)
 }
 
-#[derive(Debug)]
+#[derive(Clone, Debug)]
 pub struct State {
     pub page: Page,
     pub tab: Tab,

@@ -52,6 +52,7 @@ enum Command {
 
 pub struct Preview {
     s: State,
+    full_window: bool,
     tray_popup: bool,
     root_focus: FocusHandle,
     taskbar_focus: FocusHandle,
@@ -77,6 +78,7 @@ impl Preview {
                 ..State::default()
             },
             tray_popup: false,
+            full_window: false,
             root_focus: cx.focus_handle(),
             taskbar_focus: cx.focus_handle(),
             tray_focus: cx.focus_handle(),
@@ -98,6 +100,8 @@ impl Preview {
     pub fn new_tray_popup(window: &mut Window, cx: &mut Context<Self>) -> Self {
         let mut preview = Self::new(cx);
         preview.tray_popup = true;
+        cx.observe_global::<crate::tray::TrayState>(|_, cx| cx.notify())
+            .detach();
         cx.observe_window_activation(window, |this, window, cx| {
             if !window.is_window_active() {
                 this.dismiss_tray_popup(window, cx);
@@ -107,10 +111,24 @@ impl Preview {
         preview
     }
     #[cfg(windows)]
-    pub fn new_settings(cx: &mut Context<Self>) -> Self {
+    pub fn new_full_window(settings: bool, cx: &mut Context<Self>) -> Self {
         let mut preview = Self::new(cx);
-        preview.s.open_page(Page::Settings);
+        preview.full_window = true;
+        preview.s = cx.global::<crate::tray::TrayState>().0.clone();
+        preview.select_full_page(settings, cx);
         preview
+    }
+    #[cfg(windows)]
+    pub fn select_full_page(&mut self, settings: bool, cx: &mut Context<Self>) {
+        self.s.open_page(if settings {
+            Page::Settings
+        } else {
+            Page::Desktop
+        });
+        if settings {
+            self.s.tab = Tab::Providers;
+        }
+        cx.notify();
     }
     #[cfg(windows)]
     fn dismiss_tray_popup(&mut self, window: &mut Window, cx: &mut Context<Self>) {
@@ -273,6 +291,10 @@ impl Preview {
                     PROVIDERS[id].name,
                     if failed { "check failed" } else { "connected" }
                 ));
+                #[cfg(windows)]
+                if this.full_window {
+                    cx.set_global(crate::tray::TrayState(this.s.clone()));
+                }
                 cx.notify();
             });
         })
@@ -282,7 +304,7 @@ impl Preview {
         #[cfg(windows)]
         if self.tray_popup && matches!(command, Command::Page(Page::Settings)) {
             self.dismiss_tray_popup(window, cx);
-            let _ = crate::tray::open_settings(cx);
+            let _ = crate::tray::open_full_window(true, cx);
             return;
         }
         match command {
@@ -307,6 +329,9 @@ impl Preview {
                 self.root_focus.focus(window);
             }
             Command::Tab(tab) => {
+                if self.full_window {
+                    self.s.open_page(Page::Settings);
+                }
                 self.s.tab = tab;
                 self.s.confirm_clear = false;
             }
@@ -492,6 +517,10 @@ impl Preview {
                     false,
                 );
             }
+        }
+        #[cfg(windows)]
+        if self.full_window {
+            cx.set_global(crate::tray::TrayState(self.s.clone()));
         }
         cx.notify();
     }
@@ -1499,7 +1528,11 @@ impl Preview {
                 cx,
             ));
         }
-        let mut out = screen().child(title("Settings", 16.)).child(tabs);
+        let mut out = if self.full_window {
+            card().w_full()
+        } else {
+            screen().child(title("Settings", 16.)).child(tabs)
+        };
         match self.s.tab {
             Tab::Providers => {
                 for (position, id) in self.s.order.into_iter().enumerate() {
@@ -1821,6 +1854,272 @@ impl Render for Tip {
     }
 }
 
+impl Preview {
+    fn full_desktop_window(&self, cx: &mut Context<Self>) -> Div {
+        let active = match self.s.page {
+            Page::Desktop => "Usage",
+            Page::History => "History",
+            Page::Setup => "Providers",
+            _ => match self.s.tab {
+                Tab::Providers => "Providers",
+                Tab::Appearance => "Appearance",
+                Tab::Placement => "Desktop",
+                Tab::History => "Data & privacy",
+            },
+        };
+        let destinations = [
+            ("Usage", Command::Page(Page::Desktop)),
+            ("History", Command::Page(Page::History)),
+            ("Providers", Command::Tab(Tab::Providers)),
+            ("Appearance", Command::Tab(Tab::Appearance)),
+            ("Desktop", Command::Tab(Tab::Placement)),
+            ("Data & privacy", Command::Tab(Tab::History)),
+        ];
+        let mut sidebar = col()
+            .w(px(183.))
+            .flex_none()
+            .h_full()
+            .p(px(12.))
+            .pt(px(19.))
+            .border_r_1()
+            .border_color(rgb(EDGE))
+            .gap(px(4.))
+            .child(
+                row()
+                    .gap(px(9.))
+                    .px(px(7.))
+                    .mb(px(13.))
+                    .child(mark(26.))
+                    .child(title("Headroom", 15.)),
+            );
+        for (index, (label, command)) in destinations.into_iter().enumerate() {
+            if index == 2 {
+                sidebar = sidebar.child(muted("Settings").px(px(8.)).pt(px(10.)));
+            }
+            sidebar = sidebar.child(
+                self.button(
+                    format!("desktop-nav-{index}"),
+                    label,
+                    active == label,
+                    command,
+                    cx,
+                )
+                .justify_start()
+                .border_color(rgb(if active == label { EDGE } else { SURFACE }))
+                .bg(rgb(if active == label { 0x191919 } else { SURFACE })),
+            );
+        }
+        let description = match active {
+            "Usage" => "See how much Codex and Gemini quota you have left.",
+            "History" => "Review quota readings and reset times.",
+            "Providers" => "Choose which coding providers appear in Headroom.",
+            "Appearance" => "Choose how Headroom looks in the popup and the taskbar.",
+            "Desktop" => "Choose how you open Headroom from Windows.",
+            _ => "Control what Headroom keeps locally.",
+        };
+        let content = match active {
+            "Usage" => self.full_usage(cx),
+            "History" => self.history(cx),
+            "Appearance" => self.full_appearance(cx),
+            "Providers" if self.s.page == Page::Setup => self.setup(cx),
+            _ => self.settings(cx),
+        };
+        let main = col()
+            .flex_1()
+            .h_full()
+            .min_w_0()
+            .min_h_0()
+            .px(px(28.))
+            .py(px(25.))
+            .gap(px(14.))
+            .child(
+                row()
+                    .justify_between()
+                    .child(muted("Headroom desktop window"))
+                    .child(self.button(
+                        "full-sample-state",
+                        format!("Sample state  ·  {}  ▾", self.s.scenario.label()),
+                        self.s.scenario_picker,
+                        Command::ToggleScenarioPicker,
+                        cx,
+                    )),
+            )
+            .children(self.s.scenario_picker.then(|| {
+                row().flex_wrap().gap(px(5.)).children(
+                    [
+                        Scenario::Both,
+                        Scenario::Unused,
+                        Scenario::Stale,
+                        Scenario::SignedOut,
+                        Scenario::New,
+                    ]
+                    .into_iter()
+                    .map(|sample| {
+                        self.button(
+                            format!("full-sample-{sample:?}"),
+                            sample.label(),
+                            self.s.scenario == sample,
+                            Command::Scenario(sample),
+                            cx,
+                        )
+                    }),
+                )
+            }))
+            .child(
+                col()
+                    .gap(px(5.))
+                    .child(title(active, 30.))
+                    .child(muted(description)),
+            )
+            .child(content)
+            .children(self.s.notice.as_ref().map(|notice| muted(notice.clone())));
+        let main = if active == "Appearance" {
+            main.id("full-appearance-scroll")
+                .overflow_y_scroll()
+                .into_any_element()
+        } else {
+            main.into_any_element()
+        };
+        row()
+            .items_start()
+            .size_full()
+            .track_focus(&self.root_focus)
+            .bg(rgb(SURFACE))
+            .text_color(rgb(TEXT))
+            .font_family("Segoe UI")
+            .text_size(px(13.))
+            .child(sidebar)
+            .child(main)
+    }
+
+    fn full_usage(&self, cx: &mut Context<Self>) -> Div {
+        let providers = self.s.providers();
+        let cards = row().items_start().gap(px(9.)).flex_wrap().children(
+            providers
+                .iter()
+                .map(|&id| self.provider_card(Skin::Inline, id, 320., "usage", cx)),
+        );
+        let mut page = col().gap(px(14.)).child(cards);
+        if let Some(&provider) = providers.first() {
+            let quota = self.s.quota(provider, QuotaWindow::FiveHours);
+            let mut recent = card().child(
+                row()
+                    .justify_between()
+                    .child(title(
+                        format!("Recent history · {}", PROVIDERS[provider].name),
+                        14.,
+                    ))
+                    .child(self.button(
+                        "usage-view-history",
+                        "View history",
+                        false,
+                        Command::History(provider, QuotaWindow::FiveHours),
+                        cx,
+                    )),
+            );
+            if let Some(remaining) = quota.remaining.filter(|_| !self.s.history_cleared) {
+                recent = recent.child(meters::history_chart(history(Range::Week, remaining), None));
+            } else {
+                recent = recent.child(muted("No recorded quota readings."));
+            }
+            page = page.child(recent);
+        } else {
+            page = page.child(card().child(muted("No providers enabled.")));
+        }
+        page
+    }
+
+    fn full_appearance(&self, cx: &mut Context<Self>) -> Div {
+        let skins = [
+            (Skin::Inline, "Classic"),
+            (Skin::Dots, "Dot Grid"),
+            (Skin::Numerals, "Big Type"),
+            (Skin::NumeralsCompact, "Compact Type"),
+            (Skin::Grid, "Pixel Grid"),
+            (Skin::Lines, "Trend Line"),
+            (Skin::Columns, "Trend Bars"),
+            (Skin::Hatched, "Hatched Bar"),
+            (Skin::Balance, "Marker Rail"),
+        ];
+        // Keep the samples comparable even when the user disables a provider.
+        let mut sample_state = Self::new(cx);
+        sample_state.s.reduced_motion = true;
+        sample_state.tray_popup = true;
+        let mut gallery = row().flex_wrap().items_start().gap(px(12.));
+        for (skin, name) in skins {
+            let chosen = self.s.skin == skin;
+            let label = if chosen {
+                format!("{name}  ✓")
+            } else {
+                name.to_owned()
+            };
+            let sample = sample_state.panel(skin, &format!("appearance-{skin:?}"), false, cx);
+            gallery = gallery.child(
+                card()
+                    .flex_none()
+                    .w(px(skin.width() + 22.))
+                    .child(
+                        self.button(
+                            format!("appearance-{skin:?}"),
+                            label,
+                            chosen,
+                            Command::Skin(skin),
+                            cx,
+                        )
+                        .justify_start(),
+                    )
+                    .child(sample),
+            );
+        }
+        let mut readouts = row().flex_wrap().gap(px(12.));
+        for (readout, name) in
+            Readout::ALL
+                .into_iter()
+                .zip(["Rings", "Percentages", "Mini Bars", "Tiles"])
+        {
+            let chosen = self.s.readout == readout;
+            let label = if chosen {
+                format!("{name}  ✓")
+            } else {
+                name.to_owned()
+            };
+            readouts = readouts.child(
+                self.button(
+                    format!("full-readout-{readout:?}"),
+                    col()
+                        .items_start()
+                        .gap(px(9.))
+                        .child(label)
+                        .child(meters::readout(&sample_state.s, readout, SURFACE)),
+                    chosen,
+                    Command::Readout(readout),
+                    cx,
+                )
+                .min_w(px(128.))
+                .justify_start(),
+            );
+        }
+        col()
+            .gap(px(14.))
+            .pb(px(20.))
+            .child(
+                row()
+                    .justify_between()
+                    .child(title("Popup skin", 14.))
+                    .child(self.button(
+                        "full-restore",
+                        "Restore defaults",
+                        false,
+                        Command::Defaults,
+                        cx,
+                    )),
+            )
+            .child(gallery)
+            .child(title("Taskbar readout", 14.))
+            .child(readouts)
+    }
+}
+
 impl Render for Preview {
     fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         if !self.initialized {
@@ -1829,6 +2128,12 @@ impl Render for Preview {
         }
         #[cfg(windows)]
         if self.tray_popup {
+            let shared = &cx.global::<crate::tray::TrayState>().0;
+            self.s.skin = shared.skin;
+            self.s.enabled = shared.enabled;
+            self.s.order = shared.order;
+            self.s.scenario = shared.scenario;
+            self.s.connections = shared.connections;
             return col()
                 .size_full()
                 .font_family("Segoe UI")
@@ -1853,10 +2158,13 @@ impl Render for Preview {
                     }
                 }))
                 .child(
-                    self.panel(Skin::Inline, "tray-popup", true, cx)
+                    self.panel(self.s.skin, "tray-popup", true, cx)
                         .w_full()
                         .min_h_full(),
                 );
+        }
+        if self.full_window {
+            return self.full_desktop_window(cx);
         }
         let head = row()
             .justify_between()
