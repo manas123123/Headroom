@@ -1088,8 +1088,42 @@ function pageOverview() {
   </div>`;}).join("")}</div>
 
   <div class="f-card" id="inline-history">
-    <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap"><strong>History · ${esc(PROVIDERS[st.provider].short)}</strong><div style="display:flex;gap:6px;flex-wrap:wrap"><div class="f-seg">${ids.map(id=>`<button type="button" class="f-seg-btn ${st.provider===id?'active':''}" data-action="hp" data-p="${id}">${esc(PROVIDERS[id].short)}</button>`).join("")}</div><div class="f-seg"><button type="button" class="f-seg-btn ${st.windowIdx===0?'active':''}" data-action="hw" data-w="0">5h</button><button type="button" class="f-seg-btn ${st.windowIdx===1?'active':''}" data-action="hw" data-w="1">Wk</button></div><div class="f-seg">${RANGES.map(r=>`<button type="button" class="f-seg-btn ${st.range===r.id?'active':''}" data-action="hr" data-r="${r.id}">${r.label}</button>`).join("")}</div></div></div>
-    ${histEmpty()?`<div style="padding:26px;text-align:center;color:var(--text-3)">No recorded readings yet.</div>`:`<div class="chart-well">${renderChartSvg(historySeries(st.range,qSel.remaining))}<div class="chart-tip hidden" id="chart-tip"></div><div style="display:flex;justify-content:space-between;font-size:10.5px;color:var(--text-3);margin-top:6px"><span>${rMeta.start}</span><span>Now · ${qSel.remaining}% left</span></div></div>`}
+    ${(()=>{
+      const hCols=['var(--accent)','var(--ok)','var(--warn)','#c084fc','#38bdf8','#f472b6'];
+      const W=640, H=170, pL=34, pR=12, pT=12, pB=14;
+      const cw=W-pL-pR, ch=H-pT-pB;
+      const grid=[0,25,50,75,100].map(v=>{
+        const y=pT+(1-v/100)*ch;
+        return `<line x1="${pL}" y1="${y.toFixed(1)}" x2="${W-pR}" y2="${y.toFixed(1)}" stroke="color-mix(in srgb,var(--text) 8%,transparent)" stroke-width="1"/><text x="${pL-6}" y="${(y+3).toFixed(1)}" text-anchor="end" font-size="9.5" fill="var(--text-3)" font-family="var(--mono)">${v}%</text>`;
+      }).join("");
+      const series=ids.map((id,i)=>{
+        const col=hCols[i%hCols.length];
+        const q=getQuota(id,st.windowIdx);
+        const pts=historySeries(st.range,q.remaining??60);
+        const line=pts.filter(pt=>pt!==null).map(pt=>{
+          const x=pL+pt.t*cw, y=pT+(1-pt.v/100)*ch;
+          return `${x.toFixed(1)},${y.toFixed(1)}`;
+        }).join(" ");
+        const dots=pts.filter(pt=>pt!==null).map(pt=>{
+          const x=pL+pt.t*cw, y=pT+(1-pt.v/100)*ch;
+          return `<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="2.8" fill="var(--card-solid)" stroke="${col}" stroke-width="1.8"/>`;
+        }).join("");
+        return `<polyline fill="none" stroke="${col}" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" points="${line}"/>${dots}`;
+      }).join("");
+      return `<div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap">
+        <div style="display:flex;align-items:center;gap:14px;flex-wrap:wrap">
+          <strong>History</strong>
+          <div style="display:flex;gap:10px;font-size:11.5px;color:var(--text-2);flex-wrap:wrap">
+            ${ids.map((id,i)=>`<span style="display:inline-flex;align-items:center;gap:5px"><span style="width:9px;height:3px;border-radius:99px;background:${hCols[i%hCols.length]}"></span>${esc(PROVIDERS[id].short)} <span class="mono" style="color:var(--text-3)">${fmtPct(getQuota(id,st.windowIdx).remaining)}</span></span>`).join("")}
+          </div>
+        </div>
+        <div style="display:flex;gap:6px;flex-wrap:wrap">
+          <div class="f-seg"><button type="button" class="f-seg-btn ${st.windowIdx===0?'active':''}" data-action="hw" data-w="0">5h</button><button type="button" class="f-seg-btn ${st.windowIdx===1?'active':''}" data-action="hw" data-w="1">Wk</button></div>
+          <div class="f-seg">${RANGES.map(r=>`<button type="button" class="f-seg-btn ${st.range===r.id?'active':''}" data-action="hr" data-r="${r.id}">${r.label}</button>`).join("")}</div>
+        </div>
+      </div>
+      ${histEmpty()?`<div style="padding:26px;text-align:center;color:var(--text-3)">No recorded readings yet.</div>`:`<div class="chart-well"><svg class="chart-svg" viewBox="0 0 ${W} ${H}">${grid}${series}</svg><div style="display:flex;justify-content:space-between;font-size:10.5px;color:var(--text-3);margin-top:6px"><span>${rMeta.start}</span><span>Now</span></div></div>`}`;
+    })()}
   </div>`
   : `<div class="f-card" style="align-items:center;padding:38px;text-align:center"><strong>No providers enabled</strong><button type="button" class="f-btn accent" data-action="nav" data-page="providers">Browse providers</button></div>`}`;
 }
