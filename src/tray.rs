@@ -36,8 +36,9 @@ const TRAY_CLASS: *const u16 = w!("Headroom.NotificationArea");
 const TRAY_CALLBACK: u32 = WM_APP + 1;
 const ICON_ID: u32 = 1;
 const QUIT_ITEM: usize = 1;
+const SETTINGS_ITEM: usize = 2;
 const KEY_SELECT: u32 = NIN_SELECT + 1;
-const POPUP_HEIGHT: f32 = 266.;
+const POPUP_HEIGHT: f32 = 272.;
 
 enum Event {
     Activate(POINT),
@@ -166,28 +167,28 @@ impl Tray {
         }
     }
 
-    fn show_menu(&self, point: POINT) -> bool {
+    fn show_menu(&self, point: POINT) -> i32 {
         let menu = unsafe { CreatePopupMenu() };
         if menu.is_null() {
-            return false;
+            return 0;
         }
         // The Shell gives this process foreground permission for the context-menu callback.
         unsafe {
-            let added = AppendMenuW(menu, MF_STRING, QUIT_ITEM, w!("Quit")) != 0;
+            AppendMenuW(menu, MF_STRING, SETTINGS_ITEM, w!("Settings"));
+            AppendMenuW(menu, MF_STRING, QUIT_ITEM, w!("Quit"));
             SetForegroundWindow(self.window);
-            let selected = added
-                && TrackPopupMenu(
-                    menu,
-                    TPM_RETURNCMD | TPM_RIGHTBUTTON | TPM_NONOTIFY,
-                    point.x,
-                    point.y,
-                    0,
-                    self.window,
-                    null(),
-                ) == QUIT_ITEM as i32;
+            let selected = TrackPopupMenu(
+                menu,
+                TPM_RETURNCMD | TPM_RIGHTBUTTON | TPM_NONOTIFY,
+                point.x,
+                point.y,
+                0,
+                self.window,
+                null(),
+            );
             PostMessageW(self.window, WM_NULL, 0, 0);
             DestroyMenu(menu);
-            if !selected {
+            if selected == 0 {
                 Shell_NotifyIconW(NIM_SETFOCUS, &self.icon_data());
             }
             selected
@@ -315,6 +316,21 @@ pub fn hide_popup(window: &Window) {
     if let Ok(hwnd) = native_handle(window) {
         unsafe { ShowWindowAsync(hwnd, SW_HIDE) };
     }
+}
+
+pub fn open_settings(cx: &mut App) -> gpui::Result<()> {
+    let bounds = Bounds::centered(None, size(px(900.), px(680.)), cx);
+    cx.open_window(
+        WindowOptions {
+            window_bounds: Some(WindowBounds::Windowed(bounds)),
+            ..Default::default()
+        },
+        |window, cx| {
+            window.set_window_title("Headroom Settings");
+            cx.new(Preview::new_settings)
+        },
+    )?;
+    Ok(())
 }
 
 fn create_popup(cx: &mut AsyncApp) -> Result<HWND, Box<dyn Error>> {
@@ -488,8 +504,23 @@ pub fn run(cx: &mut App) {
                     if let Some(window) = popup {
                         unsafe { ShowWindowAsync(window, SW_HIDE) };
                     }
-                    if tray.show_menu(point) {
+                    let selected = tray.show_menu(point) as usize;
+                    if selected == QUIT_ITEM {
                         break;
+                    }
+                    if selected == SETTINGS_ITEM {
+                        if popup.is_none() {
+                            match create_popup(cx) {
+                                Ok(window) => popup = Some(window),
+                                Err(error) => {
+                                    show_error(error.as_ref());
+                                    continue;
+                                }
+                            }
+                        }
+                        if let Ok(Err(error)) = cx.update(open_settings) {
+                            show_error(error.as_ref());
+                        }
                     }
                 }
                 Event::ExplorerStarted => {

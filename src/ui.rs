@@ -107,6 +107,12 @@ impl Preview {
         preview
     }
     #[cfg(windows)]
+    pub fn new_settings(cx: &mut Context<Self>) -> Self {
+        let mut preview = Self::new(cx);
+        preview.s.open_page(Page::Settings);
+        preview
+    }
+    #[cfg(windows)]
     fn dismiss_tray_popup(&mut self, window: &mut Window, cx: &mut Context<Self>) {
         crate::tray::hide_popup(window);
         self.s.menu = None;
@@ -273,6 +279,12 @@ impl Preview {
         .detach();
     }
     fn apply(&mut self, command: Command, window: &mut Window, cx: &mut Context<Self>) {
+        #[cfg(windows)]
+        if self.tray_popup && matches!(command, Command::Page(Page::Settings)) {
+            self.dismiss_tray_popup(window, cx);
+            let _ = crate::tray::open_settings(cx);
+            return;
+        }
         match command {
             Command::Page(page) => {
                 self.invalidate_hover();
@@ -1000,29 +1012,24 @@ impl Preview {
             .border_color(rgb(EDGE))
             .rounded(px(10.))
             .shadow_lg();
-        if !self.tray_popup {
-            menu = menu.child(
-                self.button(
-                    "menu-settings",
-                    "Settings",
-                    false,
-                    Command::Page(Page::Settings),
-                    cx,
-                )
-                .track_focus(&self.menu_focus)
-                .justify_start(),
-            );
-        }
-        let mut refresh = self.button(
+        menu = menu.child(
+            self.button(
+                "menu-settings",
+                "Settings",
+                false,
+                Command::Page(Page::Settings),
+                cx,
+            )
+            .track_focus(&self.menu_focus)
+            .justify_start(),
+        );
+        let refresh = self.button(
             "menu-refresh",
             "Refresh now",
             false,
             Command::RefreshNow,
             cx,
         );
-        if self.tray_popup {
-            refresh = refresh.track_focus(&self.menu_focus);
-        }
         menu = menu.child(refresh.justify_start());
         if !overflow {
             menu = menu.child(
