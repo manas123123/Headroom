@@ -12,6 +12,8 @@ From a Developer PowerShell / x64 Native Tools shell in the Headroom directory, 
 cargo run --locked
 ```
 
+In **Open Headroom → Desktop**, enable **Hot Corner** and choose its corner, display, and dwell time. A second-display selection uses the first connected non-primary display.
+
 Look for the Headroom logo in the notification area or under **Show hidden icons**. Hover over the icon to open the quota popup. Right-click and choose **Open Headroom** for the Usage page, or **Settings** for the Providers page. Double-click also opens Settings. Popup skin and provider selections are shared for the running session. Closing the main window leaves the tray running. Choose **Quit** from the tray menu to exit.
 
 Open the Phase 1 simulated desktop and its fixtures with this command.

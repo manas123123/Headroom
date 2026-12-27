@@ -1735,7 +1735,11 @@ impl Preview {
                     .child(
                         self.setting(
                             "Display",
-                            "Mock display selection only.",
+                            if self.full_window {
+                                "Second display uses the first connected non-primary monitor."
+                            } else {
+                                "Mock display selection only."
+                            },
                             row()
                                 .gap(px(5.))
                                 .child(self.button(

@@ -31,7 +31,7 @@ use windows_sys::Win32::{
 use windows_sys::w;
 
 use crate::{
-    model::{Skin, State},
+    model::{Corner, Skin, State},
     ui::Preview,
 };
 
@@ -51,6 +51,7 @@ const POPUP_HEIGHT: f32 = 272.;
 
 enum Event {
     Activate(POINT),
+    HotCorner(RECT),
     Open(bool),
     Menu(POINT),
     ExplorerStarted,
@@ -467,6 +468,10 @@ pub fn run(cx: &mut App) {
             return;
         }
     };
+    let hot_corner = cx.spawn({
+        let sender = tray._callbacks.events.clone();
+        async move |cx| watch_hot_corner(cx, sender).await
+    });
     cx.spawn(async move |cx| {
         // GPUI 0.2.2 quits on Windows when its last window is destroyed.
         // Keep the lazily created popup hidden between activations.
@@ -474,7 +479,12 @@ pub fn run(cx: &mut App) {
         let mut pointer_tracking = None;
         while let Ok(event) = events.recv().await {
             match event {
-                Event::Activate(point) => {
+                Event::Activate(_) | Event::HotCorner(_) => {
+                    let (anchor, from_corner) = match event {
+                        Event::Activate(point) => (tray.icon_rect(point), false),
+                        Event::HotCorner(bounds) => (bounds, true),
+                        _ => unreachable!(),
+                    };
                     if popup.is_none() {
                         match create_popup(cx) {
                             Ok(window) => popup = Some(window),
@@ -486,7 +496,6 @@ pub fn run(cx: &mut App) {
                     }
                     if let Some(window) = popup {
                         if unsafe { IsWindowVisible(window) } == 0 {
-                            let anchor = tray.icon_rect(point);
                             let icon_surface = unsafe {
                                 WindowFromPoint(POINT {
                                     x: anchor.left + (anchor.right - anchor.left) / 2,
@@ -523,7 +532,8 @@ pub fn run(cx: &mut App) {
                                             && cursor.y < rect.bottom
                                     };
                                     let over_icon = contains(anchor)
-                                        && unsafe { WindowFromPoint(cursor) } == icon_surface;
+                                        && (from_corner
+                                            || unsafe { WindowFromPoint(cursor) } == icon_surface);
                                     if over_icon || contains(bounds) {
                                         outside_ticks = 0;
                                     } else {
@@ -580,6 +590,7 @@ pub fn run(cx: &mut App) {
             }
         }
         drop(pointer_tracking);
+        drop(hot_corner);
         if let Some(window) = popup {
             unsafe { ShowWindow(window, SW_HIDE) };
         }
@@ -611,6 +622,117 @@ fn popup_dimensions(state: &State) -> (f32, f32) {
         _ => 226.,
     };
     (state.skin.width(), height)
+}
+
+fn corner_target(corner: Corner, secondary: bool) -> Option<RECT> {
+    use windows_sys::Win32::Graphics::Gdi::*;
+    unsafe extern "system" fn first_secondary(
+        monitor: HMONITOR,
+        _: HDC,
+        _: *mut RECT,
+        data: LPARAM,
+    ) -> i32 {
+        let mut info = MONITORINFO {
+            cbSize: size_of::<MONITORINFO>() as u32,
+            ..Default::default()
+        };
+        if unsafe { GetMonitorInfoW(monitor, &mut info) } != 0 && info.dwFlags & 1 == 0 {
+            unsafe { *(data as *mut HMONITOR) = monitor };
+            return 0;
+        }
+        1
+    }
+    let monitor = if secondary {
+        let mut monitor: HMONITOR = null_mut();
+        unsafe {
+            EnumDisplayMonitors(
+                null_mut(),
+                null(),
+                Some(first_secondary),
+                (&mut monitor as *mut HMONITOR) as LPARAM,
+            )
+        };
+        monitor
+    } else {
+        unsafe { MonitorFromPoint(POINT::default(), MONITOR_DEFAULTTOPRIMARY) }
+    };
+    let mut info = MONITORINFO {
+        cbSize: size_of::<MONITORINFO>() as u32,
+        ..Default::default()
+    };
+    if monitor.is_null() || unsafe { GetMonitorInfoW(monitor, &mut info) } == 0 {
+        return None;
+    }
+    let screen = info.rcMonitor;
+    let left = if corner.right() {
+        screen.right - 5
+    } else {
+        screen.left
+    };
+    let top = if corner.top() {
+        screen.top
+    } else {
+        screen.bottom - 5
+    };
+    Some(RECT {
+        left,
+        top,
+        right: left + 5,
+        bottom: top + 5,
+    })
+}
+
+async fn watch_hot_corner(cx: &mut AsyncApp, sender: Sender<Event>) {
+    use std::time::{Duration, Instant};
+    let mut configuration = None;
+    let mut target = None;
+    let mut refresh_at = Instant::now();
+    let mut entered = None;
+    let mut opened = false;
+    loop {
+        let Ok(next) = cx.update(|cx| {
+            let s = &cx.global::<TrayState>().0;
+            s.hot.then_some((s.corner, s.second_display, s.delay_ms))
+        }) else {
+            return;
+        };
+        let now = Instant::now();
+        if next != configuration {
+            configuration = next;
+            refresh_at = now;
+            entered = None;
+            opened = false;
+        }
+        if let Some((corner, secondary, delay)) = next {
+            if now >= refresh_at {
+                target = corner_target(corner, secondary);
+                refresh_at = now + Duration::from_secs(1);
+            }
+            let mut cursor = POINT::default();
+            if let Some(bounds) = target.filter(|bounds| {
+                (unsafe { GetCursorPos(&mut cursor) != 0 })
+                    && cursor.x >= bounds.left
+                    && cursor.x < bounds.right
+                    && cursor.y >= bounds.top
+                    && cursor.y < bounds.bottom
+            }) {
+                let start = entered.get_or_insert(now);
+                if !opened && now.duration_since(*start) >= Duration::from_millis(delay) {
+                    if sender.try_send(Event::HotCorner(bounds)).is_err() {
+                        return;
+                    }
+                    opened = true;
+                }
+            } else {
+                entered = None;
+                opened = false;
+            }
+        }
+        let interval = if next.is_some() { 40 } else { 250 };
+        cx.background_executor()
+            .timer(Duration::from_millis(interval))
+            .await;
+    }
 }
 
 #[cfg(test)]
