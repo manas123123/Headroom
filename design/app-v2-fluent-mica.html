@@ -340,6 +340,8 @@ h1 { margin: 0; font-size: 28px; font-weight: 620; letter-spacing: -0.025em; lin
 .ins-stack-wrap { position: relative; display: flex; align-items: flex-end; gap: 10px; padding: 14px 4px 0; flex: 1; min-height: 150px; }
 .ins-avg-line { position: absolute; left: 0; right: 0; border-top: 1.5px dashed color-mix(in srgb, var(--text) 30%, transparent); pointer-events: none; z-index: 2; }
 .ins-avg-tag { position: absolute; right: 2px; top: -15px; font-family: var(--mono); font-size: 9.5px; color: var(--text-3); background: var(--card); padding: 0 4px; border-radius: 3px; }
+.ins-ref-line { position: absolute; left: 0; right: 0; border-top: 1.5px dotted color-mix(in srgb, var(--warn) 65%, transparent); pointer-events: none; z-index: 2; }
+.ins-ref-tag { position: absolute; left: 2px; top: -15px; font-family: var(--mono); font-size: 9.5px; color: var(--warn); background: var(--card); padding: 0 4px; border-radius: 3px; }
 .ins-stack-col { display: flex; flex-direction: column; align-items: center; gap: 5px; flex: 1; min-width: 0; z-index: 1; }
 .ins-stack-bar { width: 100%; max-width: 34px; height: 112px; border-radius: 5px; background: color-mix(in srgb, var(--text) 6%, transparent); display: flex; flex-direction: column-reverse; overflow: hidden; }
 .ins-stack-seg { width: 100%; transition: height 320ms var(--ease); }
@@ -1377,33 +1379,43 @@ function pageInsights() {
     ? [0, 1].map(wi => ({ id: sel[0], wi, label: `${wi === 0 ? "5h limit" : "Weekly"}`, col: wi === 0 ? providerColor(sel[0], active) : "color-mix(in srgb, " + providerColor(sel[0], active) + " 68%, var(--text))", q: getQuota(sel[0], wi) }))
     : sel.map(id => ({ id, wi: win, label: PROVIDERS[id].short, col: providerColor(id, active), q: getQuota(id, win) }));
 
-  // Daily burn stacked bars (Mon–Sun)
+  // Daily burn stacked bars (Mon–Sun) — uncapped so cumulative 5h resets & stacked providers naturally exceed 100%
   const dayNames = ["M", "T", "W", "T", "F", "S", "S"];
   const dayTotals = dayNames.map((_, d) => {
     const parts = sel.map(id => {
       const q = getQuota(id, win);
-      const base = q.remaining === null ? 0 : Math.max(6, Math.round(((100 - q.remaining) * 0.48 + ((id * 13 + d * 11 + (d === 3 ? 18 : 0) + (d >= 5 ? -10 : 4)) % 28)) / Math.max(1, sel.length * 0.72)));
-      return { id, val: Math.max(0, Math.min(85, base)), col: providerColor(id, active) };
+      if (q.remaining === null) return { id, val: 0, col: providerColor(id, active) };
+      const used = 100 - q.remaining;
+      const isWknd = d >= 5;
+      const wave = (id * 17 + d * 23 + (d === 3 ? 34 : 0) + (d === 1 ? 18 : 0)) % 46;
+      const val = win === 0
+        ? Math.max(18, Math.round((used * 1.15 + 32 + wave) * (isWknd ? 0.52 : 1.0)))
+        : Math.max(6, Math.round((8 + used * 0.22 + (wave % 14)) * (isWknd ? 0.6 : 1.0)));
+      return { id, val, col: providerColor(id, active) };
     });
     const sum = parts.reduce((s, p) => s + p.val, 0);
     return { d, label: dayNames[d], parts, sum };
   });
-  const maxDay = Math.max(40, ...dayTotals.map(x => x.sum));
+  const maxDay = Math.max(100, ...dayTotals.map(x => x.sum));
   const avgDay = Math.round(dayTotals.reduce((s, x) => s + x.sum, 0) / 7);
-  const avgLineBottom = Math.min(92, Math.max(8, (avgDay / maxDay) * 100));
+  const avgLinePx = Math.round((Math.min(maxDay, avgDay) / maxDay) * 112);
+  const refLinePx = Math.round((100 / maxDay) * 112);
 
   // Heatmap intensity tinted to solo color or accent
   const hmTint = isSolo ? providerColor(sel[0], active) : "var(--accent)";
   const hmSeed = sel.reduce((s, id) => s + id * 7 + 3, win * 5);
 
-  // Efficiency & Share
+  // Efficiency & Share + cumulative multi-window total
+  const rangeDays = range === "24h" ? 1 : range === "7d" ? 7 : 30;
   const effRows = sel.map(id => {
     const q = getQuota(id, win);
     const rem = q.remaining;
     const used = rem === null ? 0 : 100 - rem;
     const wasted = rem === null ? 0 : Math.round(rem * ((100 - Math.min(95, q.elapsed)) / 240 + 0.14));
     const usable = rem === null ? 0 : Math.max(0, rem - wasted);
-    return { id, rem, used, wasted, usable, col: providerColor(id, active) };
+    const provAvgDay = Math.round(dayTotals.reduce((s, day) => s + ((day.parts.find(p => p.id === id) || {}).val || 0), 0) / 7);
+    const cumPct = rem === null ? null : Math.round(provAvgDay * (win === 0 ? rangeDays : rangeDays / 7));
+    return { id, rem, used, wasted, usable, cumPct, col: providerColor(id, active) };
   });
   const shareVals = sel.map(id => {
     const q = getQuota(id, win);
@@ -1445,9 +1457,9 @@ function pageInsights() {
 
   <div class="dash-kpi-grid">
     <div class="dash-kpi">
-      <div class="dash-kpi-lbl"><span>Avg Utilization</span></div>
-      <div class="dash-kpi-val mono">${avgUtil !== null ? `${avgUtil}%` : "—"}</div>
-      <div class="dash-kpi-sub" style="color:${prevDelta > 0 ? 'var(--warn)' : 'var(--ok)'}">${prevDelta > 0 ? `↑ +${prevDelta}%` : `↓ ${prevDelta}%`} vs prior period</div>
+      <div class="dash-kpi-lbl"><span>${win === 0 ? "Avg Daily Burn" : "Avg Utilization"}</span></div>
+      <div class="dash-kpi-val mono" style="color:${win === 0 && avgDay > 100 ? 'var(--warn)' : 'var(--text)'}">${win === 0 ? `${avgDay}%` : (avgUtil !== null ? `${avgUtil}%` : "—")}</div>
+      <div class="dash-kpi-sub" style="color:${prevDelta > 0 ? 'var(--warn)' : 'var(--ok)'}">${win === 0 ? `${(avgDay / 100).toFixed(2)}× windows/day · ` : ""}${prevDelta > 0 ? `↑ +${prevDelta}%` : `↓ ${prevDelta}%`} vs prev</div>
     </div>
     <div class="dash-kpi">
       <div class="dash-kpi-lbl"><span>Peak Burn Rate</span></div>
@@ -1502,6 +1514,8 @@ function pageInsights() {
           }
           const used = 100 - q.remaining;
           const diff = used - q.elapsed;
+          const pacePct = q.unused ? 0 : Math.round((used / Math.max(1, q.elapsed)) * 100);
+          const paceTone = q.unused ? "var(--text-3)" : pacePct > 150 ? "var(--err)" : pacePct > 110 ? "var(--warn)" : pacePct < 90 ? "var(--ok)" : "var(--text-2)";
           const status = q.unused ? { t: "Unused", cls: "" } : diff > 10 ? { t: "Ahead", cls: "warn" } : diff < -10 ? { t: "Reserve", cls: "ok" } : { t: "On pace", cls: "" };
           const barCol = q.remaining <= st.alertThreshold ? "var(--err)" : diff > 10 ? "var(--warn)" : item.col;
           return `<div class="ins-pace-row">
@@ -1510,10 +1524,10 @@ function pageInsights() {
               <span style="display:inline-flex;align-items:center;gap:6px"><span class="badge ${status.cls}" style="padding:1px 6px;font-size:10px">${status.t}</span><span class="mono" style="color:var(--text-2)">${used}% used</span></span>
             </div>
             <div class="ins-pace-track">
-              <div class="ins-pace-fill" style="width:${used}%;background:${barCol}"></div>
+              <div class="ins-pace-fill" style="width:${Math.min(100, used)}%;background:${barCol}"></div>
               ${!q.unused ? `<span class="ins-pace-ideal" style="left:${q.elapsed}%" title="Ideal pace: ${q.elapsed}% elapsed"></span>` : ""}
             </div>
-            <div class="ins-pace-meta"><span>${q.elapsed}% window elapsed</span><span>${fmtReset(q)}</span></div>
+            <div class="ins-pace-meta"><span>${q.elapsed}% elapsed · <span class="mono" style="color:${paceTone};font-weight:600">${pacePct}% pace</span></span><span>${fmtReset(q)}</span></div>
           </div>`;
         }).join("")}
       </div>
@@ -1525,15 +1539,18 @@ function pageInsights() {
         <span class="badge">Avg ${avgDay}%</span>
       </div>
       <div class="ins-stack-wrap">
-        <div class="ins-avg-line" style="bottom:calc(22px + ${avgLineBottom * 0.72}%)"><span class="ins-avg-tag">avg</span></div>
-        ${dayTotals.map(day => `
-          <div class="ins-stack-col">
-            <span class="mono" style="font-size:10px;color:var(--text-3)">${day.sum}%</span>
+        ${maxDay > 100 ? `<div class="ins-ref-line" style="bottom:calc(21px + ${refLinePx}px)"><span class="ins-ref-tag">100%</span></div>` : ""}
+        <div class="ins-avg-line" style="bottom:calc(21px + ${avgLinePx}px)"><span class="ins-avg-tag">avg</span></div>
+        ${dayTotals.map(day => {
+          const sumCol = day.sum > 200 ? "var(--err)" : day.sum > 100 ? "var(--warn)" : "var(--text-3)";
+          return `<div class="ins-stack-col">
+            <span class="mono" style="font-size:10px;color:${sumCol};font-weight:${day.sum > 100 ? '650' : '500'}">${day.sum}%</span>
             <div class="ins-stack-bar" title="${day.parts.map(p => `${PROVIDERS[p.id].short}: ${p.val}%`).join(" · ")}">
-              ${day.parts.map(p => `<div class="ins-stack-seg" style="height:${(p.val / maxDay) * 100}%;background:${p.col}"></div>`).join("")}
+              ${day.parts.map(p => `<div class="ins-stack-seg" style="height:${((p.val / maxDay) * 100).toFixed(1)}%;background:${p.col}"></div>`).join("")}
             </div>
             <span class="mono" style="font-size:10.5px;color:var(--text-2)">${day.label}</span>
-          </div>`).join("")}
+          </div>`;
+        }).join("")}
       </div>
     </div>
 
@@ -1570,8 +1587,8 @@ function pageInsights() {
       <div class="ins-eff-list">
         ${effRows.map(row => `
           <div class="ins-eff-row">
-            <div style="display:flex;justify-content:space-between;font-size:12px">
-              <span style="display:inline-flex;align-items:center;gap:6px;font-weight:580"><span style="width:8px;height:8px;border-radius:99px;background:${row.col}"></span>${esc(PROVIDERS[row.id].short)}</span>
+            <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:12px">
+              <span style="display:inline-flex;align-items:center;gap:6px;font-weight:580"><span style="width:8px;height:8px;border-radius:99px;background:${row.col}"></span>${esc(PROVIDERS[row.id].short)}${row.cumPct !== null ? `<span class="badge ${row.cumPct > 100 ? 'warn' : ''}" style="padding:0 5px;font-size:9.5px;font-family:var(--mono)">${row.cumPct}% · ${(row.cumPct / 100).toFixed(1)}×</span>` : ""}</span>
               <span class="mono" style="font-size:11px;color:var(--text-2)">${row.rem === null ? "—" : `${row.used}% used · ${row.usable}% left · ${row.wasted}% est. unused`}</span>
             </div>
             <div class="ins-eff-bar">
