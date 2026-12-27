@@ -226,17 +226,31 @@ h1 { margin: 0; font-size: 28px; font-weight: 620; letter-spacing: -0.025em; lin
 .search-clear { position: absolute; right: 6px; width: 20px; height: 20px; border-radius: 4px; color: var(--text-3); display: inline-flex; align-items: center; justify-content: center; font-size: 11px; }
 .search-clear:hover { background: var(--layer); color: var(--text); }
 
-.prov-grid-active { display: grid; grid-template-columns: repeat(auto-fill, minmax(360px, 1fr)); gap: 14px; }
-.prov-grid-avail { display: grid; grid-template-columns: repeat(auto-fill, minmax(235px, 1fr)); gap: 12px; }
+.prov-grid-active { display: grid; grid-template-columns: repeat(auto-fill, minmax(290px, 1fr)); gap: 14px; }
+.prov-grid-avail { display: grid; grid-template-columns: repeat(auto-fill, minmax(225px, 1fr)); gap: 12px; }
 
 .prov-card {
-  background: var(--card); border: 1px solid var(--stroke); border-radius: 10px;
-  padding: 16px 18px; display: flex; flex-direction: column; gap: 14px;
-  box-shadow: var(--card-shadow);
-  transition: border-color 120ms, background 120ms, transform 120ms;
+  background: var(--card); border: 1px solid var(--stroke); border-radius: 11px;
+  padding: 15px 16px; display: flex; flex-direction: column; gap: 12px;
+  box-shadow: var(--card-shadow); cursor: grab;
+  transition: border-color 140ms, background 140ms, transform 140ms, opacity 140ms;
 }
 .prov-card:hover { border-color: var(--stroke-strong); }
-.prov-card.is-active { border-color: color-mix(in srgb, var(--stroke-strong) 100%, transparent); }
+.prov-card:active { cursor: grabbing; }
+.prov-card.dragging { opacity: 0.45; transform: scale(0.98); }
+.prov-card.drag-over { border-color: var(--accent); box-shadow: 0 0 0 2px var(--accent-soft); }
+.drag-grip { color: var(--text-3); display: inline-flex; flex: none; opacity: 0.55; transition: opacity 120ms; }
+.prov-card:hover .drag-grip { opacity: 1; }
+.prov-mini-quota { display: flex; align-items: center; gap: 10px; }
+.prov-mini-track { flex: 1; height: 5px; border-radius: 999px; background: color-mix(in srgb, var(--text) 12%, transparent); overflow: hidden; }
+.prov-mini-fill { height: 100%; border-radius: 999px; background: var(--text); opacity: 0.85; }
+.prov-mini-fill.warn { background: var(--warn); opacity: 1; }
+.prov-mini-fill.err { background: var(--err); opacity: 1; }
+.prov-src-inline {
+  background: var(--card-solid); color: var(--text-2); border: 1px solid var(--stroke);
+  border-radius: 6px; padding: 3px 7px; font-size: 11.5px; cursor: pointer;
+}
+.prov-src-inline:hover { color: var(--text); border-color: var(--stroke-strong); }
 .prov-tile {
   background: var(--card); border: 1px solid var(--stroke); border-radius: 10px;
   padding: 14px 15px; display: flex; align-items: center; justify-content: space-between; gap: 12px;
@@ -728,36 +742,30 @@ function renderProvidersGridHtml() {
   }
   const renderActiveCard = (id) => {
     const p = PROVIDERS[id]; const c = getConn(id); const cm = CONN[c];
-    const pos = active.indexOf(id);
-    return `<article class="prov-card is-active">
+    const q5 = getQuota(id, 0);
+    const barCls = q5.remaining !== null && q5.remaining <= st.alertThreshold ? "err" : q5.remaining !== null && q5.remaining <= 35 ? "warn" : "";
+    return `<article class="prov-card is-active" draggable="true" data-drag-id="${id}">
       <div class="prov-head-row">
         <div class="prov-id-group">
-          ${providerLogo(id)}
+          <span class="drag-grip" title="Drag to reorder"><svg viewBox="0 0 12 16" width="11" height="14" fill="currentColor"><circle cx="3" cy="3" r="1.3"/><circle cx="9" cy="3" r="1.3"/><circle cx="3" cy="8" r="1.3"/><circle cx="9" cy="8" r="1.3"/><circle cx="3" cy="13" r="1.3"/><circle cx="9" cy="13" r="1.3"/></svg></span>
+          ${providerLogo(id, true)}
           <div style="min-width:0">
-            <div style="font-weight:620;font-size:14.5px;line-height:1.25;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(p.name)}</div>
-            <div class="prov-meta-line">
-              <span class="prov-order">#${pos+1}</span>
-              <span class="badge ${cm.cls}"><span class="dot"></span>${cm.label}</span>
-            </div>
+            <div style="font-weight:620;font-size:13.5px;line-height:1.25;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(p.name)}</div>
+            <div class="prov-meta-line"><span class="badge ${cm.cls}" style="padding:1px 6px;font-size:10.5px"><span class="dot"></span>${cm.label}</span></div>
           </div>
         </div>
         <button type="button" class="f-sw" role="switch" aria-checked="true" data-action="toggle-p" data-p="${id}" aria-label="Disable ${esc(p.name)}"></button>
       </div>
-      <div class="prov-src-row">
-        <span style="font-size:11.5px;color:var(--text-3);font-weight:500">Source</span>
-        ${p.sources.length >= 3
-          ? `<select data-src-select="${id}" style="background:var(--card);color:var(--text);border:1px solid var(--stroke-strong);border-radius:6px;padding:4px 8px;font-size:12px;cursor:pointer">${p.sources.map(src=>`<option value="${src}" ${st.sources[id]===src?'selected':''}>${src}</option>`).join("")}</select>`
-          : `<div class="f-seg">${p.sources.map(src=>`<button type="button" class="f-seg-btn ${st.sources[id]===src?'active':''}" data-action="set-src" data-p="${id}" data-src="${src}">${src}</button>`).join("")}</div>`}
+      <div class="prov-mini-quota">
+        <div class="prov-mini-track"><div class="prov-mini-fill ${barCls}" style="width:${q5.remaining??0}%"></div></div>
+        <span class="mono" style="font-size:11.5px;font-weight:600;color:var(--text-2);min-width:34px;text-align:right">${fmtPct(q5.remaining)}</span>
       </div>
-      <div class="prov-card-foot">
-        <div style="display:flex;gap:6px;align-items:center">
+      <div class="prov-card-foot" style="padding-top:4px;border-top:1px solid var(--stroke)">
+        <select class="prov-src-inline" data-src-select="${id}" aria-label="Connection source">${p.sources.map(src=>`<option value="${src}" ${st.sources[id]===src?'selected':''}>${src}</option>`).join("")}</select>
+        <div style="display:flex;gap:4px;align-items:center">
           ${cm.act ? `<button type="button" class="f-btn sm" data-action="prov-act" data-p="${id}">${cm.act}</button>` : ''}
-          <button type="button" class="f-btn sm ghost" data-action="open-dash" data-p="${id}">Dashboard ↗</button>
+          <button type="button" class="f-btn sm ghost" data-action="open-dash" data-p="${id}" title="Open dashboard">↗</button>
         </div>
-        ${active.length > 1 ? `<div style="display:inline-flex;gap:4px">
-          <button type="button" class="f-btn sm" data-action="move-p" data-p="${id}" data-dir="up" ${pos===0?'disabled style="opacity:0.3"':''} title="Move earlier">←</button>
-          <button type="button" class="f-btn sm" data-action="move-p" data-p="${id}" data-dir="down" ${pos===active.length-1?'disabled style="opacity:0.3"':''} title="Move later">→</button>
-        </div>` : ''}
       </div>
     </article>`;
   };
@@ -990,6 +998,48 @@ document.addEventListener("wheel",(e)=>{
   render();
   setTimeout(()=>{ wheelLock = false; }, 160);
 },{ passive: false });
+
+// Drag-and-drop reordering for enabled provider cards
+let draggedProvId = null;
+document.addEventListener("dragstart",(e)=>{
+  const card = e.target.closest(".prov-card[data-drag-id]");
+  if(!card) return;
+  draggedProvId = +card.dataset.dragId;
+  card.classList.add("dragging");
+  e.dataTransfer.effectAllowed = "move";
+  e.dataTransfer.setData("text/plain", String(draggedProvId));
+});
+document.addEventListener("dragover",(e)=>{
+  const card = e.target.closest(".prov-card[data-drag-id]");
+  if(!card || draggedProvId === null || +card.dataset.dragId === draggedProvId) return;
+  e.preventDefault();
+  document.querySelectorAll(".prov-card.drag-over").forEach(el=>el.classList.remove("drag-over"));
+  card.classList.add("drag-over");
+});
+document.addEventListener("dragleave",(e)=>{
+  const card = e.target.closest(".prov-card[data-drag-id]");
+  if(card) card.classList.remove("drag-over");
+});
+document.addEventListener("drop",(e)=>{
+  const card = e.target.closest(".prov-card[data-drag-id]");
+  if(!card || draggedProvId === null) return;
+  e.preventDefault();
+  const targetId = +card.dataset.dragId;
+  if(targetId !== draggedProvId){
+    const from = st.enabledOrder.indexOf(draggedProvId);
+    const to = st.enabledOrder.indexOf(targetId);
+    if(from >= 0 && to >= 0){
+      const [moved] = st.enabledOrder.splice(from, 1);
+      st.enabledOrder.splice(to, 0, moved);
+      render();
+    }
+  }
+  draggedProvId = null;
+});
+document.addEventListener("dragend",()=>{
+  draggedProvId = null;
+  document.querySelectorAll(".prov-card.dragging, .prov-card.drag-over").forEach(el=>el.classList.remove("dragging","drag-over"));
+});
 document.addEventListener("mousemove",(e)=>{const h=e.target.closest(".c-hit");const tip=document.getElementById("chart-tip");if(!tip)return;if(!h){tip.classList.add("hidden");return;}tip.textContent=`${h.dataset.v}% left · #${+h.dataset.i+1}/${h.dataset.t}`;tip.style.left=`${h.dataset.px}%`;tip.style.top=`${h.dataset.py}%`;tip.classList.remove("hidden");});
 render();
 </script>
