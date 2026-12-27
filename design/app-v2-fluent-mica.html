@@ -229,6 +229,61 @@ h1 { margin: 0; font-size: 28px; font-weight: 620; letter-spacing: -0.025em; lin
 @keyframes noticeIn { from { opacity: 0; transform: translateY(-6px) scale(0.985); } to { opacity: 1; transform: translateY(0) scale(1); } }
 
 /* Overview */
+.dash-kpi-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 12px; }
+.dash-kpi {
+  background: var(--card); border: 1px solid var(--stroke); border-radius: 8px;
+  padding: 14px 16px; display: flex; flex-direction: column; gap: 6px;
+  box-shadow: var(--card-shadow);
+  transition: border-color 160ms var(--ease), transform 160ms var(--ease);
+}
+.dash-kpi:hover { border-color: var(--stroke-strong); transform: translateY(-1px); }
+.dash-kpi-lbl { font-size: 11px; font-weight: 600; color: var(--text-3); text-transform: uppercase; letter-spacing: 0.04em; display: flex; align-items: center; justify-content: space-between; gap: 6px; }
+.dash-kpi-val { font-size: 24px; font-weight: 660; letter-spacing: -0.02em; line-height: 1.1; display: flex; align-items: center; gap: 10px; }
+.dash-kpi-sub { font-size: 11.5px; color: var(--text-2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.dash-surface-grid { display: grid; grid-template-columns: 1.35fr 1fr 1fr; gap: 12px; }
+@media (max-width: 900px) { .dash-surface-grid { grid-template-columns: 1fr; } }
+.dash-surface-card {
+  background: var(--card); border: 1px solid var(--stroke); border-radius: 8px;
+  padding: 14px 16px; display: flex; flex-direction: column; gap: 10px;
+  box-shadow: var(--card-shadow);
+  transition: border-color 160ms var(--ease);
+}
+.dash-surface-card:hover { border-color: var(--stroke-strong); }
+.dash-surface-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; font-size: 12px; font-weight: 620; color: var(--text-2); }
+.dash-surface-stage {
+  flex: 1; min-height: 112px; border-radius: 7px; border: 1px solid var(--stroke);
+  background: repeating-linear-gradient(-45deg, var(--card-solid), var(--card-solid) 6px, color-mix(in srgb, var(--text) 3.5%, var(--card-solid)) 6px, color-mix(in srgb, var(--text) 3.5%, var(--card-solid)) 12px);
+  display: flex; align-items: center; justify-content: center; padding: 12px; overflow: hidden; position: relative;
+}
+.dash-mini-mon {
+  width: 148px; height: 86px; border-radius: 7px; border: 1.5px solid var(--stroke-strong);
+  background: color-mix(in srgb, var(--mica) 85%, #000); position: relative; box-shadow: 0 6px 18px rgba(0,0,0,0.22);
+}
+.dash-mini-notch {
+  position: absolute; background: var(--accent); border-radius: 3px;
+  box-shadow: 0 0 10px color-mix(in srgb, var(--accent) 55%, transparent);
+  transition: all 220ms var(--spring);
+}
+.dash-mini-notch[data-pos="top-left"] { top: 0; left: 0; width: 22px; height: 14px; border-radius: 0 0 6px 0; }
+.dash-mini-notch[data-pos="top-center"] { top: 0; left: 50%; transform: translateX(-50%); width: 34px; height: 9px; border-radius: 0 0 6px 6px; }
+.dash-mini-notch[data-pos="top-right"] { top: 0; right: 0; width: 22px; height: 14px; border-radius: 0 0 0 6px; }
+.dash-mini-notch[data-pos="middle-left"] { top: 50%; left: 0; transform: translateY(-50%); width: 9px; height: 28px; border-radius: 0 6px 6px 0; }
+.dash-mini-notch[data-pos="middle-right"] { top: 50%; right: 0; transform: translateY(-50%); width: 9px; height: 28px; border-radius: 6px 0 0 6px; }
+.dash-mini-notch[data-pos="bottom-left"] { bottom: 0; left: 0; width: 22px; height: 14px; border-radius: 0 6px 0 0; }
+.dash-mini-notch[data-pos="bottom-center"] { bottom: 0; left: 50%; transform: translateX(-50%); width: 34px; height: 9px; border-radius: 6px 6px 0 0; }
+.dash-mini-notch[data-pos="bottom-right"] { bottom: 0; right: 0; width: 22px; height: 14px; border-radius: 6px 0 0 0; }
+.dash-insights-grid { display: grid; grid-template-columns: 1.55fr 1fr; gap: 12px; }
+@media (max-width: 860px) { .dash-insights-grid { grid-template-columns: 1fr; } }
+.dash-cmp-row { display: grid; grid-template-columns: 112px 1fr 48px; align-items: center; gap: 10px; font-size: 12px; }
+.dash-cmp-bars { display: flex; flex-direction: column; gap: 4px; }
+.dash-cmp-bar-wrap { display: flex; align-items: center; gap: 6px; }
+.dash-cmp-track { flex: 1; height: 6px; border-radius: 99px; background: color-mix(in srgb, var(--text) 10%, transparent); position: relative; overflow: visible; }
+.dash-cmp-fill { height: 100%; border-radius: 99px; transition: width 320ms var(--ease); }
+.dash-cmp-fill.h5 { background: var(--text); opacity: 0.9; }
+.dash-cmp-fill.wk { background: var(--accent); opacity: 0.85; }
+.dash-cmp-fill.warn { background: var(--warn); opacity: 1; }
+.dash-cmp-fill.err { background: var(--err); opacity: 1; }
+.dash-cmp-thresh { position: absolute; top: -2px; bottom: -2px; width: 1.5px; background: var(--err); opacity: 0.65; pointer-events: none; }
 .ov-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 16px; }
 .qbtn { display: flex; flex-direction: column; gap: 7px; width: 100%; padding: 12px 14px; border-radius: 7px; background: var(--card-solid); border: 1px solid var(--stroke); text-align: left; transition: border-color 160ms var(--ease), background 160ms var(--ease), transform 160ms var(--ease), box-shadow 160ms var(--ease); }
 .qbtn:hover { border-color: var(--stroke-strong); background: var(--card-hover); transform: translateY(-1px); }
@@ -770,11 +825,152 @@ function renderChartSvg(series, w=860, h=200) {
 
 function pageOverview() {
   const ids=activeProviders(); const rMeta=RANGES.find(r=>r.id===st.range)||RANGES[0]; const qSel=getQuota(st.provider,st.windowIdx);
-  return `<div style="display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap">
-    <h1>Overview</h1>
-    <button type="button" class="f-btn" data-action="refresh">↻ Refresh</button>
+  const allQs = ids.flatMap(id => [0,1].map(wi => ({ id, wi, q: getQuota(id, wi) }))).filter(x => x.q.remaining !== null);
+  const q5s = ids.map(id => ({ id, q: getQuota(id, 0) })).filter(x => x.q.remaining !== null);
+  const avg5 = q5s.length ? Math.round(q5s.reduce((s,x)=>s+x.q.remaining,0)/q5s.length) : 0;
+  const lowest = allQs.length ? [...allQs].sort((a,b)=>a.q.remaining-b.q.remaining)[0] : null;
+  const totalCredits = ids.reduce((s,id)=>s+(getCredits(id)||0),0);
+  const healthyCnt = allQs.filter(x=>x.q.remaining>35).length;
+  const warnCnt = allQs.filter(x=>x.q.remaining>st.alertThreshold&&x.q.remaining<=35).length;
+  const errCnt = allQs.filter(x=>x.q.remaining<=st.alertThreshold).length;
+  const totalCnt = Math.max(1, allQs.length);
+  const rCirc = 2 * Math.PI * 13;
+  const avgOffset = rCirc * (1 - avg5/100);
+  const dCirc = 2 * Math.PI * 30;
+  const okLen = (healthyCnt/totalCnt)*dCirc, warnLen = (warnCnt/totalCnt)*dCirc, errLen = (errCnt/totalCnt)*dCirc;
+  const cornerLabel = (CORNERS.find(c=>c.id===st.corner)||{}).label || st.corner;
+  const refreshLabel = st.refreshSec >= 60 ? `${st.refreshSec/60}m` : `${st.refreshSec}s`;
+
+  return `<div style="display:flex;justify-content:space-between;align-items:flex-end;gap:12px;flex-wrap:wrap">
+    <div>
+      <h1>Overview</h1>
+      <div class="subtitle">${ids.length} active · refreshes every ${refreshLabel}${totalCredits?` · ${totalCredits} credits available`:''}</div>
+    </div>
+    <div style="display:flex;gap:8px;flex-wrap:wrap">
+      <button type="button" class="f-btn" data-action="test-hot">Test notch</button>
+      <button type="button" class="f-btn" data-action="toggle-popup">Float popup</button>
+      <button type="button" class="f-btn accent" data-action="refresh">↻ Refresh</button>
+    </div>
   </div>
-  ${ids.length?`<div class="ov-grid">${ids.map(id=>{const p=PROVIDERS[id];const c=getConn(id);const cm=CONN[c];const cr=getCredits(id);return `<div class="f-card">
+
+  ${ids.length ? `
+  <div class="dash-kpi-grid">
+    <div class="dash-kpi">
+      <div class="dash-kpi-lbl"><span>Active Providers</span><span class="badge ok"><span class="dot"></span>Live</span></div>
+      <div class="dash-kpi-val mono">${ids.length}<span style="font-size:13px;font-weight:500;color:var(--text-3)">/ ${PROVIDERS.length}</span></div>
+      <div class="dash-kpi-sub">${ids.map(id=>PROVIDERS[id].short).join(", ")}</div>
+    </div>
+    <div class="dash-kpi">
+      <div class="dash-kpi-lbl"><span>Avg 5h Headroom</span></div>
+      <div class="dash-kpi-val mono">
+        <svg width="32" height="32" viewBox="0 0 32 32" style="transform:rotate(-90deg);flex:none">
+          <circle cx="16" cy="16" r="13" fill="none" stroke="color-mix(in srgb,var(--text) 12%,transparent)" stroke-width="3.5"/>
+          <circle cx="16" cy="16" r="13" fill="none" stroke="${avg5<=st.alertThreshold?'var(--err)':avg5<=35?'var(--warn)':'var(--accent)'}" stroke-width="3.5" stroke-linecap="round" stroke-dasharray="${rCirc.toFixed(1)}" stroke-dashoffset="${avgOffset.toFixed(1)}" style="transition:stroke-dashoffset 320ms var(--ease)"/>
+        </svg>
+        ${avg5}%
+      </div>
+      <div class="dash-kpi-sub">Across ${q5s.length} active 5h window${q5s.length===1?'':'s'}</div>
+    </div>
+    <div class="dash-kpi">
+      <div class="dash-kpi-lbl"><span>Tightest Quota</span>${lowest && lowest.q.remaining<=st.alertThreshold?`<span class="badge err">Alert</span>`:''}</div>
+      <div class="dash-kpi-val mono" style="color:${lowest && lowest.q.remaining<=st.alertThreshold?'var(--err)':lowest && lowest.q.remaining<=35?'var(--warn)':'var(--text)'}">${lowest?fmtPct(lowest.q.remaining):'—'}</div>
+      <div class="dash-kpi-sub">${lowest?`${esc(PROVIDERS[lowest.id].short)} · ${lowest.wi?'Weekly':'5h limit'}`:'No active readings'}</div>
+    </div>
+    <div class="dash-kpi">
+      <div class="dash-kpi-lbl"><span>Next Reset</span></div>
+      <div class="dash-kpi-val mono">${lowest?fmtReset(lowest.q):'—'}</div>
+      <div class="dash-kpi-sub">${lowest?esc(PROVIDERS[lowest.id].short)+' window resets next':'Waiting for data'}</div>
+    </div>
+  </div>
+
+  <div class="dash-surface-grid">
+    <div class="dash-surface-card">
+      <div class="dash-surface-head">
+        <span>Popup Card · ${esc((SKINS.find(s=>s.id===st.skin)||{}).name||st.skin)}</span>
+        <button type="button" class="f-btn sm ghost" data-action="nav" data-page="studio">Studio →</button>
+      </div>
+      <div class="dash-surface-stage" style="padding:10px">
+        <div style="transform:scale(0.84);transform-origin:center center;pointer-events:none">${renderPopup(st.skin,{live:false})}</div>
+      </div>
+    </div>
+    <div class="dash-surface-card">
+      <div class="dash-surface-head">
+        <span>Taskbar Readout · ${esc(st.readout)}</span>
+        <button type="button" class="f-btn sm ghost" data-action="nav" data-page="studio">Edit →</button>
+      </div>
+      <div class="dash-surface-stage">
+        <div style="padding:9px 14px;border-radius:10px;background:var(--card-solid);border:1px solid var(--stroke-strong);box-shadow:0 8px 20px rgba(0,0,0,0.22);display:inline-flex;align-items:center">${renderReadout(st.readout, true)}</div>
+      </div>
+      <div style="display:flex;justify-content:space-between;font-size:11px;color:var(--text-3)">
+        <span>${st.trayOnly?'Tray only':'Pinned taskbar'}</span>
+        <span>${st.hoverOpen?'Hover to open':'Click to open'}</span>
+      </div>
+    </div>
+    <div class="dash-surface-card">
+      <div class="dash-surface-head">
+        <span>Hot Corner · ${esc(cornerLabel)}</span>
+        <button type="button" class="f-btn sm ghost" data-action="nav" data-page="settings">Configure →</button>
+      </div>
+      <div class="dash-surface-stage">
+        <div class="dash-mini-mon">
+          ${st.hot?`<div class="dash-mini-notch" data-pos="${st.corner}"></div>`:`<div style="position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:10.5px;color:var(--text-3)">Disabled</div>`}
+        </div>
+      </div>
+      <div style="display:flex;justify-content:space-between;font-size:11px;color:var(--text-3)">
+        <span>${st.hot?`Dwell ${st.delayMs} ms`:'Turn on in Settings'}</span>
+        <span>${st.secondDisplay?'Secondary':'Primary'} display</span>
+      </div>
+    </div>
+  </div>
+
+  <div class="dash-insights-grid">
+    <div class="f-card">
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap">
+        <strong>Provider Comparison</strong>
+        <div style="display:flex;gap:10px;font-size:11px;color:var(--text-3);align-items:center">
+          <span style="display:inline-flex;align-items:center;gap:4px"><span style="width:8px;height:8px;border-radius:99px;background:var(--text)"></span>5h</span>
+          <span style="display:inline-flex;align-items:center;gap:4px"><span style="width:8px;height:8px;border-radius:99px;background:var(--accent)"></span>Weekly</span>
+          <span style="display:inline-flex;align-items:center;gap:4px"><span style="width:2px;height:9px;background:var(--err)"></span>Alert (${st.alertThreshold}%)</span>
+        </div>
+      </div>
+      <div style="display:flex;flex-direction:column;gap:11px">
+        ${ids.map(id=>{
+          const q5=getQuota(id,0), qw=getQuota(id,1);
+          const v5=q5.remaining??0, vw=qw.remaining??0;
+          const c5=v5<=st.alertThreshold?'err':v5<=35?'warn':'h5';
+          const cw=vw<=st.alertThreshold?'err':vw<=35?'warn':'wk';
+          return `<div class="dash-cmp-row">
+            <div style="display:flex;align-items:center;gap:7px;min-width:0">${providerLogo(id,true)}<span style="font-weight:580;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(PROVIDERS[id].short)}</span></div>
+            <div class="dash-cmp-bars">
+              <div class="dash-cmp-bar-wrap"><div class="dash-cmp-track"><div class="dash-cmp-fill ${c5}" style="width:${v5}%"></div><span class="dash-cmp-thresh" style="left:${st.alertThreshold}%"></span></div></div>
+              <div class="dash-cmp-bar-wrap"><div class="dash-cmp-track"><div class="dash-cmp-fill ${cw}" style="width:${vw}%"></div><span class="dash-cmp-thresh" style="left:${st.alertThreshold}%"></span></div></div>
+            </div>
+            <div class="mono" style="text-align:right;font-size:10.5px;line-height:1.35;color:var(--text-2)"><div>${fmtPct(q5.remaining)}</div><div style="color:var(--text-3)">${fmtPct(qw.remaining)}</div></div>
+          </div>`;
+        }).join("")}
+      </div>
+    </div>
+
+    <div class="f-card">
+      <strong>Quota Health</strong>
+      <div style="display:flex;align-items:center;gap:18px;flex-wrap:wrap;flex:1">
+        <svg width="84" height="84" viewBox="0 0 84 84" style="transform:rotate(-90deg);flex:none">
+          <circle cx="42" cy="42" r="30" fill="none" stroke="color-mix(in srgb,var(--text) 8%,transparent)" stroke-width="10"/>
+          <circle cx="42" cy="42" r="30" fill="none" stroke="var(--ok)" stroke-width="10" stroke-dasharray="${okLen.toFixed(1)} ${dCirc.toFixed(1)}" stroke-dashoffset="0"/>
+          <circle cx="42" cy="42" r="30" fill="none" stroke="var(--warn)" stroke-width="10" stroke-dasharray="${warnLen.toFixed(1)} ${dCirc.toFixed(1)}" stroke-dashoffset="${(-okLen).toFixed(1)}"/>
+          <circle cx="42" cy="42" r="30" fill="none" stroke="var(--err)" stroke-width="10" stroke-dasharray="${errLen.toFixed(1)} ${dCirc.toFixed(1)}" stroke-dashoffset="${(-(okLen+warnLen)).toFixed(1)}"/>
+        </svg>
+        <div style="display:flex;flex-direction:column;gap:8px;font-size:12px;flex:1;min-width:110px">
+          <div style="display:flex;justify-content:space-between"><span style="color:var(--ok);font-weight:560">● Healthy</span><span class="mono">${healthyCnt}</span></div>
+          <div style="display:flex;justify-content:space-between"><span style="color:var(--warn);font-weight:560">● Low</span><span class="mono">${warnCnt}</span></div>
+          <div style="display:flex;justify-content:space-between"><span style="color:var(--err);font-weight:560">● Critical</span><span class="mono">${errCnt}</span></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="section-lbl" style="margin:2px 0 -8px">Active Windows</div>
+  <div class="ov-grid">${ids.map(id=>{const p=PROVIDERS[id];const c=getConn(id);const cm=CONN[c];const cr=getCredits(id);return `<div class="f-card">
     <div style="display:flex;justify-content:space-between;align-items:center;gap:8px">
       <div style="display:flex;align-items:center;gap:10px">${providerLogo(id, true)}<div><strong style="font-size:14.5px">${esc(p.name)}</strong><div style="display:flex;gap:6px;margin-top:3px"><span class="badge ${cm.cls}"><span class="dot"></span>${cm.label}</span>${cr!==null?`<span class="badge">${cr} cr</span>`:''}</div></div></div>
       <button type="button" class="f-btn sm" data-action="open-dash" data-p="${id}" title="Open usage dashboard">↗</button>
@@ -786,11 +982,13 @@ function pageOverview() {
       <div class="p-track"><div class="p-fill ${cls}" style="width:${val}%"></div>${!q.unused&&q.remaining!==null?`<span class="p-tick" style="left:${st.showUsed?q.elapsed:100-q.elapsed}%"></span>`:''}</div>
       ${pace?`<div class="pace-line"><span class="${pace.cls}">${pace.label}</span></div>`:''}
     </button>`;}).join("")}
-  </div>`;}).join("")}</div>`:`<div class="f-card" style="align-items:center;padding:38px;text-align:center"><strong>No providers enabled</strong><button type="button" class="f-btn accent" data-action="nav" data-page="providers">Browse providers</button></div>`}
-  ${ids.length?`<div class="f-card" id="inline-history">
+  </div>`;}).join("")}</div>
+
+  <div class="f-card" id="inline-history">
     <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap"><strong>History · ${esc(PROVIDERS[st.provider].short)}</strong><div style="display:flex;gap:6px;flex-wrap:wrap"><div class="f-seg">${ids.map(id=>`<button type="button" class="f-seg-btn ${st.provider===id?'active':''}" data-action="hp" data-p="${id}">${esc(PROVIDERS[id].short)}</button>`).join("")}</div><div class="f-seg"><button type="button" class="f-seg-btn ${st.windowIdx===0?'active':''}" data-action="hw" data-w="0">5h</button><button type="button" class="f-seg-btn ${st.windowIdx===1?'active':''}" data-action="hw" data-w="1">Wk</button></div><div class="f-seg">${RANGES.map(r=>`<button type="button" class="f-seg-btn ${st.range===r.id?'active':''}" data-action="hr" data-r="${r.id}">${r.label}</button>`).join("")}</div></div></div>
     ${histEmpty()?`<div style="padding:26px;text-align:center;color:var(--text-3)">No recorded readings yet.</div>`:`<div class="chart-well">${renderChartSvg(historySeries(st.range,qSel.remaining))}<div class="chart-tip hidden" id="chart-tip"></div><div style="display:flex;justify-content:space-between;font-size:10.5px;color:var(--text-3);margin-top:6px"><span>${rMeta.start}</span><span>Now · ${qSel.remaining}% left</span></div></div>`}
-  </div>`:""}`;
+  </div>`
+  : `<div class="f-card" style="align-items:center;padding:38px;text-align:center"><strong>No providers enabled</strong><button type="button" class="f-btn accent" data-action="nav" data-page="providers">Browse providers</button></div>`}`;
 }
 
 function renderProvidersGridHtml() {
