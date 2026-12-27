@@ -1257,11 +1257,19 @@ function initSegThumbs(animate) {
       thumb.style.transform = `translateX(${lastSegSlide.x}px)`;
       void thumb.offsetWidth;
       thumb.style.transition = "";
+      thumb.style.top = targetY + "px";
+      thumb.style.width = targetW + "px";
+      thumb.style.height = targetH + "px";
+      thumb.style.transform = `translateX(${targetX}px)`;
+    } else {
+      thumb.style.transition = "none";
+      thumb.style.top = targetY + "px";
+      thumb.style.width = targetW + "px";
+      thumb.style.height = targetH + "px";
+      thumb.style.transform = `translateX(${targetX}px)`;
+      void thumb.offsetWidth;
+      thumb.style.transition = "";
     }
-    thumb.style.top = targetY + "px";
-    thumb.style.width = targetW + "px";
-    thumb.style.height = targetH + "px";
-    thumb.style.transform = `translateX(${targetX}px)`;
   });
   lastSegSlide = null;
 }
