@@ -618,6 +618,8 @@ fn render_burndown_card(
                 .child("No recorded readings for this range yet.")
                 .into_any_element()
         } else {
+            let dot_ring_col = t.card_solid;
+            let alert_lbl = format!("Alert {}%", state.alert_threshold);
             div()
                 .p(px(14.))
                 .rounded(px(7.))
@@ -628,85 +630,234 @@ fn render_burndown_card(
                 .flex_col()
                 .gap(px(6.))
                 .child(
-                    canvas(
-                        |_, _, _| (),
-                        move |b, _, w, _| {
-                            let ox = f32::from(b.origin.x);
-                            let oy = f32::from(b.origin.y);
-                            let bw = f32::from(b.size.width);
-                            let bh = f32::from(b.size.height);
-                            // Grid
-                            for s in 0..=4 {
-                                let y = oy + bh * (s as f32 / 4.0);
-                                w.paint_quad(gpui::fill(
-                                    gpui::Bounds::new(
-                                        gpui::point(px(ox), px(y)),
-                                        gpui::size(px(bw), px(1.0)),
-                                    ),
-                                    gpui::rgba(grid_col),
-                                ));
-                            }
-                            // Alert zone
-                            let ay = oy + bh * alert_y;
-                            w.paint_quad(gpui::fill(
-                                gpui::Bounds::new(
-                                    gpui::point(px(ox), px(ay)),
-                                    gpui::size(px(bw), px((bh - bh * alert_y).max(0.0))),
+                    div()
+                        .flex()
+                        .gap(px(8.))
+                        .w_full()
+                        .child(
+                            div()
+                                .w(px(34.))
+                                .h(px(176.))
+                                .flex_none()
+                                .flex()
+                                .flex_col()
+                                .justify_between()
+                                .items_end()
+                                .text_size(px(9.5))
+                                .text_color(c(t.text_3))
+                                .child("100%")
+                                .child("75%")
+                                .child("50%")
+                                .child("25%")
+                                .child("0%"),
+                        )
+                        .child(
+                            div()
+                                .relative()
+                                .flex_1()
+                                .min_w_0()
+                                .h(px(176.))
+                                .child(
+                                    canvas(
+                                        |_, _, _| (),
+                                        move |b, _, w, _| {
+                                            let ox = f32::from(b.origin.x);
+                                            let oy = f32::from(b.origin.y);
+                                            let bw = f32::from(b.size.width);
+                                            let bh = f32::from(b.size.height);
+                                            // Grid
+                                            for s in 0..=4 {
+                                                let y = oy + bh * (s as f32 / 4.0);
+                                                w.paint_quad(gpui::fill(
+                                                    gpui::Bounds::new(
+                                                        gpui::point(px(ox), px(y)),
+                                                        gpui::size(px(bw), px(1.0)),
+                                                    ),
+                                                    gpui::rgba(grid_col),
+                                                ));
+                                            }
+                                            // Alert zone
+                                            let ay = oy + bh * alert_y;
+                                            w.paint_quad(gpui::fill(
+                                                gpui::Bounds::new(
+                                                    gpui::point(px(ox), px(ay)),
+                                                    gpui::size(
+                                                        px(bw),
+                                                        px((bh - bh * alert_y).max(0.0)),
+                                                    ),
+                                                ),
+                                                gpui::rgba(err_band),
+                                            ));
+                                            paint_dashed_line(
+                                                w, b, 0.0, alert_y, 1.0, alert_y, 1.2, err_col, 24,
+                                            );
+                                            // Ideal linear pace
+                                            paint_dashed_line(
+                                                w, b, 0.0, 0.0, 1.0, 1.0, 1.2, ideal_col, 22,
+                                            );
+                                            // NOW marker
+                                            w.paint_quad(gpui::fill(
+                                                gpui::Bounds::new(
+                                                    gpui::point(
+                                                        px(ox + bw * now_ratio - 0.6),
+                                                        px(oy),
+                                                    ),
+                                                    gpui::size(px(1.2), px(bh)),
+                                                ),
+                                                gpui::rgba(now_col),
+                                            ));
+                                            // Series + forecast + endpoint dots
+                                            for tr in &tracks_top {
+                                                let pts: Vec<(f32, f32)> = tr
+                                                    .points
+                                                    .iter()
+                                                    .enumerate()
+                                                    .filter_map(|(i, p)| {
+                                                        p.map(|v| {
+                                                            (
+                                                                (i as f32 / HIST_STEPS as f32)
+                                                                    * now_ratio,
+                                                                1.0 - f32::from(v) / 100.0,
+                                                            )
+                                                        })
+                                                    })
+                                                    .collect();
+                                                paint_filled_area(
+                                                    w,
+                                                    b,
+                                                    &pts,
+                                                    rgba_from_rgb(tr.color, 0.14),
+                                                );
+                                                paint_polyline(
+                                                    w,
+                                                    b,
+                                                    &pts,
+                                                    2.2,
+                                                    rgba_from_rgb(tr.color, 1.0),
+                                                );
+                                                if let Some(&last) = pts.last() {
+                                                    let (fx, fy) = if let Some(wf) = tr.wall_frac {
+                                                        (now_ratio + (1.0 - now_ratio) * wf, 1.0)
+                                                    } else {
+                                                        (
+                                                            1.0,
+                                                            1.0 - f32::from(tr.projected_rem)
+                                                                / 100.0,
+                                                        )
+                                                    };
+                                                    paint_dashed_line(
+                                                        w,
+                                                        b,
+                                                        last.0,
+                                                        last.1,
+                                                        fx,
+                                                        fy,
+                                                        1.8,
+                                                        rgba_from_rgb(tr.color, 0.85),
+                                                        10,
+                                                    );
+                                                    // Projected endpoint marker
+                                                    let fpx = ox + bw * fx;
+                                                    let fpy = oy + bh * fy;
+                                                    let er = 3.2;
+                                                    w.paint_quad(
+                                                        gpui::fill(
+                                                            gpui::Bounds::new(
+                                                                gpui::point(
+                                                                    px(fpx - er),
+                                                                    px(fpy - er),
+                                                                ),
+                                                                gpui::size(
+                                                                    px(er * 2.),
+                                                                    px(er * 2.),
+                                                                ),
+                                                            ),
+                                                            gpui::rgba(rgba_from_rgb(
+                                                                tr.color, 0.9,
+                                                            )),
+                                                        )
+                                                        .corner_radii(px(er)),
+                                                    );
+                                                    // Now marker with card-solid outer ring
+                                                    let npx = ox + bw * last.0;
+                                                    let npy = oy + bh * last.1;
+                                                    let ring_r = 5.5;
+                                                    w.paint_quad(
+                                                        gpui::fill(
+                                                            gpui::Bounds::new(
+                                                                gpui::point(
+                                                                    px(npx - ring_r),
+                                                                    px(npy - ring_r),
+                                                                ),
+                                                                gpui::size(
+                                                                    px(ring_r * 2.),
+                                                                    px(ring_r * 2.),
+                                                                ),
+                                                            ),
+                                                            c(dot_ring_col),
+                                                        )
+                                                        .corner_radii(px(ring_r)),
+                                                    );
+                                                    let nr = 4.0;
+                                                    w.paint_quad(
+                                                        gpui::fill(
+                                                            gpui::Bounds::new(
+                                                                gpui::point(
+                                                                    px(npx - nr),
+                                                                    px(npy - nr),
+                                                                ),
+                                                                gpui::size(
+                                                                    px(nr * 2.),
+                                                                    px(nr * 2.),
+                                                                ),
+                                                            ),
+                                                            rgb(tr.color),
+                                                        )
+                                                        .corner_radii(px(nr)),
+                                                    );
+                                                }
+                                            }
+                                        },
+                                    )
+                                    .size_full(),
+                                )
+                                .child(
+                                    div()
+                                        .absolute()
+                                        .left(relative(now_ratio))
+                                        .top(px(2.))
+                                        .ml(px(-16.))
+                                        .px(px(4.))
+                                        .py(px(1.))
+                                        .rounded(px(3.))
+                                        .bg(c(t.card))
+                                        .border_1()
+                                        .border_color(c(t.stroke))
+                                        .text_size(px(8.5))
+                                        .font_weight(FontWeight::SEMIBOLD)
+                                        .text_color(c(t.text_2))
+                                        .child("NOW"),
+                                )
+                                .child(
+                                    div()
+                                        .absolute()
+                                        .left(relative(0.46))
+                                        .top(relative(0.42))
+                                        .text_size(px(9.))
+                                        .text_color(rgb_a(t.text >> 8, 0.42))
+                                        .child("ideal pace"),
+                                )
+                                .child(
+                                    div()
+                                        .absolute()
+                                        .right(px(6.))
+                                        .top(relative((alert_y - 0.11).clamp(0.0, 0.85)))
+                                        .text_size(px(9.))
+                                        .font_weight(FontWeight::SEMIBOLD)
+                                        .text_color(c(t.err))
+                                        .child(alert_lbl),
                                 ),
-                                gpui::rgba(err_band),
-                            ));
-                            paint_dashed_line(w, b, 0.0, alert_y, 1.0, alert_y, 1.2, err_col, 24);
-                            // Ideal linear pace
-                            paint_dashed_line(w, b, 0.0, 0.0, 1.0, 1.0, 1.2, ideal_col, 22);
-                            // NOW marker
-                            w.paint_quad(gpui::fill(
-                                gpui::Bounds::new(
-                                    gpui::point(px(ox + bw * now_ratio - 0.6), px(oy)),
-                                    gpui::size(px(1.2), px(bh)),
-                                ),
-                                gpui::rgba(now_col),
-                            ));
-                            // Series + forecast
-                            for tr in &tracks_top {
-                                let pts: Vec<(f32, f32)> = tr
-                                    .points
-                                    .iter()
-                                    .enumerate()
-                                    .filter_map(|(i, p)| {
-                                        p.map(|v| {
-                                            (
-                                                (i as f32 / HIST_STEPS as f32) * now_ratio,
-                                                1.0 - f32::from(v) / 100.0,
-                                            )
-                                        })
-                                    })
-                                    .collect();
-                                paint_filled_area(w, b, &pts, rgba_from_rgb(tr.color, 0.14));
-                                paint_polyline(w, b, &pts, 2.2, rgba_from_rgb(tr.color, 1.0));
-                                if let Some(&last) = pts.last() {
-                                    let (fx, fy) = if let Some(wf) = tr.wall_frac {
-                                        (now_ratio + (1.0 - now_ratio) * wf, 1.0)
-                                    } else {
-                                        (1.0, 1.0 - f32::from(tr.projected_rem) / 100.0)
-                                    };
-                                    paint_dashed_line(
-                                        w,
-                                        b,
-                                        last.0,
-                                        last.1,
-                                        fx,
-                                        fy,
-                                        1.8,
-                                        rgba_from_rgb(tr.color, 0.85),
-                                        10,
-                                    );
-                                }
-                            }
-                        },
-                    )
-                    .w_full()
-                    .h(px(164.))
-                    .into_any_element(),
+                        ),
                 )
                 .child(
                     div()
@@ -748,17 +899,50 @@ fn render_burndown_card(
                         }
                         burst_row = burst_row.child(grp);
                     }
-                    burst_row
+                    div()
+                        .flex()
+                        .gap(px(8.))
+                        .w_full()
+                        .child(div().w(px(34.)).flex_none())
+                        .child(
+                            div()
+                                .relative()
+                                .flex_1()
+                                .min_w_0()
+                                .h(px(48.))
+                                .child(burst_row)
+                                .child(
+                                    canvas(
+                                        |_, _, _| (),
+                                        move |b, _, w, _| {
+                                            paint_dashed_line(
+                                                w, b, now_ratio, 0.0, now_ratio, 1.0, 1.0, now_col,
+                                                8,
+                                            );
+                                        },
+                                    )
+                                    .absolute()
+                                    .inset_0(),
+                                ),
+                        )
                 })
                 .child(
                     div()
                         .flex()
-                        .justify_between()
-                        .text_size(px(9.5))
-                        .text_color(c(t.text_3))
-                        .child("Window start")
-                        .child("Now (70%)")
-                        .child("Reset"),
+                        .gap(px(8.))
+                        .w_full()
+                        .child(div().w(px(34.)).flex_none())
+                        .child(
+                            div()
+                                .flex_1()
+                                .flex()
+                                .justify_between()
+                                .text_size(px(9.5))
+                                .text_color(c(t.text_3))
+                                .child("Window start")
+                                .child("Now (70%)")
+                                .child("Reset"),
+                        ),
                 )
                 .into_any_element()
         })
