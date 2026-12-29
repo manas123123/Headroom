@@ -16,7 +16,10 @@ use crate::{
         paint_filled_area, paint_polyline, rgba_from_rgb, seg_btn, seg_group, subtitle,
     },
 };
-use gpui::{AnyElement, FontWeight, canvas, div, prelude::*, px, relative, rgb};
+use gpui::{
+    Animation, AnimationExt, AnyElement, FontWeight, canvas, div, ease_out_quint, prelude::*, px,
+    relative, rgb,
+};
 
 pub fn render_insights(
     state: &AppState,
@@ -1311,7 +1314,17 @@ fn render_heatmap_card(
         active_info = picked.map_or("—".to_string(), |c| {
             cell_info(&c.label, c.total, &c.parts, c.is_future)
         });
-        card = card.child(cal);
+        card = card.child(
+            cal.with_animation(
+                "hm-morph-mo",
+                Animation::new(crate::design::dur_ms(
+                    crate::design::MS_HEATMAP_MORPH,
+                    state.reduced_motion,
+                ))
+                .with_easing(ease_out_quint()),
+                |el, d| el.opacity(d).mt(px(5. * (1.0 - d))),
+            ),
+        );
     } else {
         let mut grid = div().flex().flex_col().gap(px(4.));
         let mut hdr = div().flex().gap(px(4.)).child(div().w(px(28.)));
@@ -1389,7 +1402,17 @@ fn render_heatmap_card(
         active_info = picked.map_or("—".to_string(), |c| {
             cell_info(&c.label, c.total, &c.parts, false)
         });
-        card = card.child(grid);
+        card = card.child(
+            grid.with_animation(
+                "hm-morph-wk",
+                Animation::new(crate::design::dur_ms(
+                    crate::design::MS_HEATMAP_MORPH,
+                    state.reduced_motion,
+                ))
+                .with_easing(ease_out_quint()),
+                |el, d| el.opacity(d).mt(px(5. * (1.0 - d))),
+            ),
+        );
     }
 
     let mut legend = div()

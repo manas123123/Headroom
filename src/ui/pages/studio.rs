@@ -183,7 +183,13 @@ pub fn render_studio(
                                     .text_color(c(t.text_2))
                                     .child("Show credits")
                                     .child(
-                                        toggle_switch("st-cred", state.show_credits, t).on_click(
+                                        toggle_switch(
+                                            "st-cred",
+                                            state.show_credits,
+                                            state.reduced_motion,
+                                            t,
+                                        )
+                                        .on_click(
                                             move |_, w, cx| on_cred(Action::ToggleCredits, w, cx),
                                         ),
                                     ),
@@ -197,7 +203,13 @@ pub fn render_studio(
                                     .text_color(c(t.text_2))
                                     .child("Reduced motion")
                                     .child(
-                                        toggle_switch("st-rm", state.reduced_motion, t).on_click(
+                                        toggle_switch(
+                                            "st-rm",
+                                            state.reduced_motion,
+                                            state.reduced_motion,
+                                            t,
+                                        )
+                                        .on_click(
                                             move |_, w, cx| {
                                                 on_rm(Action::ToggleReducedMotion, w, cx)
                                             },
@@ -385,13 +397,15 @@ fn render_theme_tab(
 
     let mut card = f_card(t).child(grid);
     if state.theme_id == ThemeId::Custom {
+        use crate::state::CustomColorSlot;
         let ct = state.custom_theme;
+        let active_slot = state.custom_slot;
         let slots = [
-            ("Background", ct.bg),
-            ("Card", ct.card),
-            ("Accent", ct.accent),
-            ("Text", ct.text),
-            ("Low-quota", ct.alert),
+            (CustomColorSlot::Bg, "Background", ct.bg),
+            (CustomColorSlot::Card, "Card", ct.card),
+            (CustomColorSlot::Accent, "Accent", ct.accent),
+            (CustomColorSlot::Text, "Text", ct.text),
+            (CustomColorSlot::Alert, "Low-quota", ct.alert),
         ];
         let mut bar = div()
             .flex()
@@ -402,9 +416,12 @@ fn render_theme_tab(
             .bg(c(t.card_solid))
             .border_1()
             .border_color(c(t.stroke));
-        for (lbl, hex) in slots {
+        for (slot, lbl, hex) in slots {
+            let sel = active_slot == slot;
+            let cb = on_action.clone();
             bar = bar.child(
                 div()
+                    .id(gpui::ElementId::Name(format!("cslot-{lbl}").into()))
                     .flex_1()
                     .min_w(px(140.))
                     .flex()
@@ -415,7 +432,10 @@ fn render_theme_tab(
                     .rounded(px(7.))
                     .bg(c(t.card))
                     .border_1()
-                    .border_color(c(t.stroke))
+                    .border_color(c(if sel { t.accent } else { t.stroke }))
+                    .cursor_pointer()
+                    .hover(move |s| s.border_color(c(if sel { t.accent } else { t.stroke_strong })))
+                    .on_click(move |_, w, cx| cb(Action::SetCustomSlot(slot), w, cx))
                     .child(
                         div()
                             .flex()
@@ -444,7 +464,84 @@ fn render_theme_tab(
                     ),
             );
         }
-        card = card.child(bar);
+
+        let palette: &[u32] = match active_slot {
+            CustomColorSlot::Bg => &[
+                0x0b0e14, 0x10141c, 0x141413, 0x18181b, 0x0f172a, 0x111a18, 0x1d1a16, 0x1e2028,
+                0xffffff, 0xf8fafc, 0xf5f5f0, 0xf3f6f4,
+            ],
+            CustomColorSlot::Card => &[
+                0x141923, 0x18202c, 0x1f1e1b, 0x242428, 0x1e293b, 0x192824, 0x2a241e, 0x282c37,
+                0xf4f4f5, 0xeef2f6, 0xecebe4, 0xe5ece8,
+            ],
+            CustomColorSlot::Accent => &[
+                0x60cdff, 0x38bdf8, 0x4ade80, 0xa3e635, 0x2dd4bf, 0xf59e0b, 0xf97316, 0xc084fc,
+                0x818cf8, 0xf43f5e, 0x1a1a1a, 0xf1f5f9,
+            ],
+            CustomColorSlot::Text => &[
+                0xffffff, 0xf1f5f9, 0xe2e8f0, 0xd4d4d8, 0xebe8df, 0xdcfce7, 0x111827, 0x1a1a1a,
+                0x27272a, 0x334155, 0x14532d, 0x3b2f24,
+            ],
+            CustomColorSlot::Alert => &[
+                0xfb7185, 0xf87171, 0xef4444, 0xdc2626, 0xf97316, 0xfb923c, 0xf59e0b, 0xfacc15,
+                0xe879f9, 0xc084fc, 0xec4899, 0xbe123c,
+            ],
+        };
+        let active_hex = match active_slot {
+            CustomColorSlot::Bg => ct.bg,
+            CustomColorSlot::Card => ct.card,
+            CustomColorSlot::Accent => ct.accent,
+            CustomColorSlot::Text => ct.text,
+            CustomColorSlot::Alert => ct.alert,
+        };
+        let mut swatches = div().flex().flex_wrap().items_center().gap(px(8.));
+        for &hex in palette {
+            let cb = on_action.clone();
+            let chosen = active_hex == hex;
+            swatches = swatches.child(
+                div()
+                    .id(gpui::ElementId::Name(format!("csw-{hex:06x}").into()))
+                    .size(px(26.))
+                    .rounded(px(6.))
+                    .bg(rgb(hex))
+                    .border_2()
+                    .border_color(if chosen {
+                        c(t.accent)
+                    } else {
+                        rgb_a(0x808080, 0.28)
+                    })
+                    .cursor_pointer()
+                    .on_click(move |_, w, cx| {
+                        cb(
+                            Action::SetCustomColor {
+                                slot: active_slot,
+                                hex,
+                            },
+                            w,
+                            cx,
+                        )
+                    }),
+            );
+        }
+        card = card.child(bar).child(
+            div()
+                .flex()
+                .flex_col()
+                .gap(px(8.))
+                .px(px(12.))
+                .py(px(10.))
+                .rounded(px(8.))
+                .bg(c(t.card_solid))
+                .border_1()
+                .border_color(c(t.stroke))
+                .child(
+                    div()
+                        .text_size(px(11.5))
+                        .text_color(c(t.text_2))
+                        .child("Select a color slot above, then pick a swatch:"),
+                )
+                .child(swatches),
+        );
     }
     card.into_any_element()
 }

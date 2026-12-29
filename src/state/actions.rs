@@ -36,6 +36,7 @@ pub enum Action {
     // Providers
     SetProviderFilter(ProviderFilter),
     SetProviderQuery(String),
+    SetProviderSearchFocused(bool),
     ClearProviderSearch,
     ResetProviderFilters,
     ToggleProvider(ProviderId),
@@ -59,6 +60,7 @@ pub enum Action {
     ToggleCredits,
     ToggleReducedMotion,
     RestoreStudioDefaults,
+    SetCustomSlot(CustomColorSlot),
     SetCustomColor { slot: CustomColorSlot, hex: u32 },
 
     // Settings

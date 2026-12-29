@@ -28,6 +28,7 @@ pub struct AppState {
     pub studio_tab: StudioTab,
     pub skin_filter: SkinFilter,
     pub prov_query: String,
+    pub prov_search_focused: bool,
     pub prov_filter: ProviderFilter,
 
     pub show_used: bool,
@@ -37,6 +38,7 @@ pub struct AppState {
 
     pub theme_id: ThemeId,
     pub custom_theme: PopupTheme,
+    pub custom_slot: CustomColorSlot,
     pub skin: SkinId,
     pub readout: ReadoutId,
     pub popup_scale: u16,
@@ -104,6 +106,7 @@ impl AppState {
             studio_tab: StudioTab::Theme,
             skin_filter: SkinFilter::All,
             prov_query: String::new(),
+            prov_search_focused: false,
             prov_filter: ProviderFilter::All,
 
             show_used: false,
@@ -119,6 +122,7 @@ impl AppState {
                 text: 0xf1f5f9,
                 alert: 0xfb7185,
             },
+            custom_slot: CustomColorSlot::Accent,
             skin: SkinId::Inline,
             readout: ReadoutId::Rings,
             popup_scale: 100,

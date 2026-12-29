@@ -32,7 +32,7 @@ use windows_sys::w;
 
 use crate::{
     design::FONT_UI,
-    domain::{HotPosition, Page, SkinId},
+    domain::{HotPosition, Page, PopupMode, SkinId},
     state::{Action, AppState, SideEffect, reduce},
     surfaces::popup::{PopupOpts, render_popup},
     ui::HeadroomApp,
@@ -397,7 +397,12 @@ unsafe extern "system" fn window_proc(
     unsafe { DefWindowProcW(window, message, wparam, lparam) }
 }
 
-fn popup_placement(anchor: RECT, width: f32, height: f32) -> io::Result<(RECT, i32)> {
+fn popup_placement(
+    anchor: RECT,
+    corner_pos: Option<HotPosition>,
+    width: f32,
+    height: f32,
+) -> io::Result<(RECT, i32)> {
     let monitor = unsafe { MonitorFromRect(&anchor, MONITOR_DEFAULTTONEAREST) };
     let mut info = MONITORINFO {
         cbSize: size_of::<MONITORINFO>() as u32,
@@ -414,10 +419,40 @@ fn popup_placement(anchor: RECT, width: f32, height: f32) -> io::Result<(RECT, i
     } else {
         1.
     };
-    Ok((
-        place_in_work_area(anchor, info.rcWork, scale, width, height),
-        (28.0 * scale).round() as i32,
-    ))
+    let bounds = match corner_pos {
+        Some(pos) => hot_corner_placement(pos, info.rcMonitor, scale, width, height),
+        None => place_in_work_area(anchor, info.rcWork, scale, width, height),
+    };
+    Ok((bounds, (28.0 * scale).round() as i32))
+}
+
+fn hot_corner_placement(
+    pos: HotPosition,
+    screen: RECT,
+    scale: f32,
+    width: f32,
+    height: f32,
+) -> RECT {
+    let width = ((width * scale).round() as i32).min(screen.right - screen.left);
+    let height = ((height * scale).round() as i32).min(screen.bottom - screen.top);
+    let mid_x = screen.left + (screen.right - screen.left - width) / 2;
+    let mid_y = screen.top + (screen.bottom - screen.top - height) / 2;
+    let (left, top) = match pos {
+        HotPosition::TopLeft => (screen.left, screen.top),
+        HotPosition::TopCenter => (mid_x, screen.top),
+        HotPosition::TopRight => (screen.right - width, screen.top),
+        HotPosition::MiddleLeft => (screen.left, mid_y),
+        HotPosition::MiddleRight => (screen.right - width, mid_y),
+        HotPosition::BottomLeft => (screen.left, screen.bottom - height),
+        HotPosition::BottomCenter => (mid_x, screen.bottom - height),
+        HotPosition::BottomRight => (screen.right - width, screen.bottom - height),
+    };
+    RECT {
+        left,
+        top,
+        right: left + width,
+        bottom: top + height,
+    }
 }
 
 fn place_in_work_area(anchor: RECT, work: RECT, scale: f32, width: f32, height: f32) -> RECT {
@@ -564,8 +599,14 @@ fn create_popup(cx: &mut AsyncApp) -> Result<HWND, Box<dyn Error>> {
     Ok(hwnd)
 }
 
-fn show_popup(hwnd: HWND, anchor: RECT, width: f32, height: f32) -> io::Result<()> {
-    let (mut bounds, corner_diameter) = popup_placement(anchor, width, height)?;
+fn show_popup(
+    hwnd: HWND,
+    anchor: RECT,
+    corner_pos: Option<HotPosition>,
+    width: f32,
+    height: f32,
+) -> io::Result<()> {
+    let (mut bounds, corner_diameter) = popup_placement(anchor, corner_pos, width, height)?;
     let req_w = bounds.right - bounds.left;
     let req_h = bounds.bottom - bounds.top;
     unsafe {
@@ -757,9 +798,20 @@ pub fn run(cx: &mut App) {
                     }
                     if let Some(window) = popup {
                         if unsafe { IsWindowVisible(window) } == 0 {
-                            let Ok((width, height)) =
-                                cx.update(|cx| popup_dimensions(&cx.global::<TrayState>().0))
-                            else {
+                            let Ok((width, height, corner_pos)) = cx.update(|cx| {
+                                let mut s = cx.global::<TrayState>().0.clone();
+                                let cp = if from_corner {
+                                    s.popup_mode = PopupMode::Notch;
+                                    s.popup_anchor = s.hot_position;
+                                    Some(s.hot_position)
+                                } else {
+                                    s.popup_mode = PopupMode::Tray;
+                                    None
+                                };
+                                let dims = popup_dimensions(&s);
+                                cx.set_global(TrayState(s));
+                                (dims.0, dims.1, cp)
+                            }) else {
                                 break;
                             };
                             let _ = cx.update(|cx| {
@@ -769,7 +821,9 @@ pub fn run(cx: &mut App) {
                                     });
                                 }
                             });
-                            if let Err(error) = show_popup(window, anchor, width, height) {
+                            if let Err(error) =
+                                show_popup(window, anchor, corner_pos, width, height)
+                            {
                                 show_error(&error);
                                 continue;
                             }
@@ -944,48 +998,48 @@ fn corner_target(pos: HotPosition, secondary: bool) -> Option<RECT> {
         HotPosition::TopLeft => Some(RECT {
             left: s.left,
             top: s.top,
-            right: s.left + 6,
-            bottom: s.top + 6,
+            right: s.left + 14,
+            bottom: s.top + 14,
         }),
         HotPosition::TopCenter => Some(RECT {
-            left: mid_x - 36,
+            left: mid_x - 80,
             top: s.top,
-            right: mid_x + 36,
-            bottom: s.top + 5,
+            right: mid_x + 80,
+            bottom: s.top + 8,
         }),
         HotPosition::TopRight => Some(RECT {
-            left: s.right - 6,
+            left: s.right - 14,
             top: s.top,
             right: s.right,
-            bottom: s.top + 6,
+            bottom: s.top + 14,
         }),
         HotPosition::MiddleLeft => Some(RECT {
             left: s.left,
-            top: mid_y - 36,
-            right: s.left + 5,
-            bottom: mid_y + 36,
+            top: mid_y - 80,
+            right: s.left + 8,
+            bottom: mid_y + 80,
         }),
         HotPosition::MiddleRight => Some(RECT {
-            left: s.right - 5,
-            top: mid_y - 36,
+            left: s.right - 8,
+            top: mid_y - 80,
             right: s.right,
-            bottom: mid_y + 36,
+            bottom: mid_y + 80,
         }),
         HotPosition::BottomLeft => Some(RECT {
             left: s.left,
-            top: s.bottom - 6,
-            right: s.left + 6,
+            top: s.bottom - 14,
+            right: s.left + 14,
             bottom: s.bottom,
         }),
         HotPosition::BottomCenter => Some(RECT {
-            left: mid_x - 36,
-            top: s.bottom - 5,
-            right: mid_x + 36,
+            left: mid_x - 80,
+            top: s.bottom - 8,
+            right: mid_x + 80,
             bottom: s.bottom,
         }),
         HotPosition::BottomRight => Some(RECT {
-            left: s.right - 6,
-            top: s.bottom - 6,
+            left: s.right - 14,
+            top: s.bottom - 14,
             right: s.right,
             bottom: s.bottom,
         }),
@@ -1119,5 +1173,29 @@ mod tests {
         let (wd, hd) = popup_dimensions(&s);
         assert_eq!(wd, SkinId::Dots.width() * 1.25);
         assert_eq!(hd, (56. + 2. * 124. + 22.) * 1.25);
+    }
+
+    #[test]
+    fn hot_corner_placement_anchors_flush_to_edges() {
+        let screen = RECT {
+            left: 0,
+            top: 0,
+            right: 1920,
+            bottom: 1080,
+        };
+        let tc = hot_corner_placement(HotPosition::TopCenter, screen, 1.0, 288., 200.);
+        assert_eq!(tc.top, 0);
+        assert_eq!(tc.left, (1920 - 288) / 2);
+        assert_eq!(tc.right - tc.left, 288);
+
+        let ml = hot_corner_placement(HotPosition::MiddleLeft, screen, 1.0, 288., 200.);
+        assert_eq!(ml.left, 0);
+        assert_eq!(ml.top, (1080 - 200) / 2);
+
+        let br = hot_corner_placement(HotPosition::BottomRight, screen, 1.25, 288., 200.);
+        assert_eq!(br.right, 1920);
+        assert_eq!(br.bottom, 1080);
+        assert_eq!(br.right - br.left, 360);
+        assert_eq!(br.bottom - br.top, 250);
     }
 }

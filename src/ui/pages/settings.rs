@@ -1,5 +1,5 @@
 use crate::{
-    design::{ShellTokens, c, rgb_a},
+    design::{MS_ACCORDION, ShellTokens, c, dur_ms, rgb_a},
     domain::{AlertScope, HotPosition, REFRESH_INTERVALS},
     state::{Action, AppState},
     ui::components::{
@@ -7,7 +7,9 @@ use crate::{
         step_slider, toggle_switch,
     },
 };
-use gpui::{AnyElement, FontWeight, div, prelude::*, px, relative};
+use gpui::{
+    Animation, AnimationExt, AnyElement, FontWeight, div, ease_out_quint, prelude::*, px, relative,
+};
 
 pub fn render_settings(
     state: &AppState,
@@ -32,7 +34,7 @@ pub fn render_settings(
                     .child("Hot Corners & Edges"),
             )
             .child(
-                toggle_switch("set-hot-sw", state.hot_enabled, t)
+                toggle_switch("set-hot-sw", state.hot_enabled, state.reduced_motion, t)
                     .on_click(move |_, w, cx| on_hot(Action::ToggleHotCorner, w, cx)),
             ),
     );
@@ -149,6 +151,12 @@ pub fn render_settings(
                                     ),
                                 ),
                             ),
+                    )
+                    .with_animation(
+                        "set-hot-acc",
+                        Animation::new(dur_ms(MS_ACCORDION, state.reduced_motion))
+                            .with_easing(ease_out_quint()),
+                        |el, d| el.opacity(d).mt(px(-6. * (1.0 - d))),
                     ),
             );
     }
@@ -170,7 +178,7 @@ pub fn render_settings(
                     .child("Quota Alerts"),
             )
             .child(
-                toggle_switch("set-alert-sw", state.alert_enabled, t)
+                toggle_switch("set-alert-sw", state.alert_enabled, state.reduced_motion, t)
                     .on_click(move |_, w, cx| on_alert(Action::ToggleAlert, w, cx)),
             ),
     );
@@ -271,8 +279,19 @@ pub fn render_settings(
                                 .child("Notify when window resets to 100%"),
                         )
                         .child(
-                            toggle_switch("set-alert-reset", state.alert_reset, t)
-                                .on_click(move |_, w, cx| on_ar(Action::ToggleAlertReset, w, cx)),
+                            toggle_switch(
+                                "set-alert-reset",
+                                state.alert_reset,
+                                state.reduced_motion,
+                                t,
+                            )
+                            .on_click(move |_, w, cx| on_ar(Action::ToggleAlertReset, w, cx)),
+                        )
+                        .with_animation(
+                            "set-alert-acc",
+                            Animation::new(dur_ms(MS_ACCORDION, state.reduced_motion))
+                                .with_easing(ease_out_quint()),
+                            |el, d| el.opacity(d).mt(px(-6. * (1.0 - d))),
                         ),
                 ),
         );
@@ -318,7 +337,7 @@ pub fn render_settings(
                         .child("Open popup on hover"),
                 )
                 .child(
-                    toggle_switch("set-hover", state.hover_open, t)
+                    toggle_switch("set-hover", state.hover_open, state.reduced_motion, t)
                         .on_click(move |_, w, cx| on_hov(Action::ToggleHoverOpen, w, cx)),
                 ),
         )
@@ -331,8 +350,13 @@ pub fn render_settings(
                         .child("Launch at sign-in"),
                 )
                 .child(
-                    toggle_switch("set-launch", state.launch_at_signin, t)
-                        .on_click(move |_, w, cx| on_lnch(Action::ToggleLaunchAtSignin, w, cx)),
+                    toggle_switch(
+                        "set-launch",
+                        state.launch_at_signin,
+                        state.reduced_motion,
+                        t,
+                    )
+                    .on_click(move |_, w, cx| on_lnch(Action::ToggleLaunchAtSignin, w, cx)),
                 ),
         );
 
@@ -454,7 +478,7 @@ pub fn render_settings(
                         .child("Record history"),
                 )
                 .child(
-                    toggle_switch("set-rec", state.record_history, t)
+                    toggle_switch("set-rec", state.record_history, state.reduced_motion, t)
                         .on_click(move |_, w, cx| on_rec(Action::ToggleRecordHistory, w, cx)),
                 ),
         )

@@ -10,6 +10,7 @@ pub enum SideEffect {
     HideMainWindow,
     QuitApp,
     SyncTrayState,
+    CopyInsightsJson,
 }
 
 pub fn reduce(state: &mut AppState, action: Action) -> SideEffect {
@@ -19,6 +20,7 @@ pub fn reduce(state: &mut AppState, action: Action) -> SideEffect {
             state.notice = None;
             state.confirm_clear = false;
             state.open_src_menu = None;
+            state.prov_search_focused = false;
         }
         Action::ToggleSidebar => state.sidebar_collapsed = !state.sidebar_collapsed,
         Action::ToggleShell => {
@@ -103,7 +105,7 @@ pub fn reduce(state: &mut AppState, action: Action) -> SideEffect {
         Action::InsightsExportJson => {
             let count = state.insights_providers().len();
             state.notice = Some(format!(
-                "Exported Insights JSON for {count} provider{} ({} · {}).",
+                "Copied Insights JSON for {count} provider{} ({} · {}) to clipboard.",
                 if count == 1 { "" } else { "s" },
                 if state.ins_window == 0 {
                     "5h"
@@ -112,11 +114,13 @@ pub fn reduce(state: &mut AppState, action: Action) -> SideEffect {
                 },
                 state.ins_range.short_label()
             ));
+            return SideEffect::CopyInsightsJson;
         }
 
         // Providers
         Action::SetProviderFilter(f) => state.prov_filter = f,
         Action::SetProviderQuery(q) => state.prov_query = q,
+        Action::SetProviderSearchFocused(v) => state.prov_search_focused = v,
         Action::ClearProviderSearch => state.prov_query.clear(),
         Action::ResetProviderFilters => {
             state.prov_query.clear();
@@ -252,6 +256,7 @@ pub fn reduce(state: &mut AppState, action: Action) -> SideEffect {
             state.notice = Some("Restored defaults.".to_string());
             return SideEffect::SyncTrayState;
         }
+        Action::SetCustomSlot(slot) => state.custom_slot = slot,
         Action::SetCustomColor { slot, hex } => {
             match slot {
                 CustomColorSlot::Bg => state.custom_theme.bg = hex,

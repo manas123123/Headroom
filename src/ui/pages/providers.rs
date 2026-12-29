@@ -1,5 +1,5 @@
 use crate::{
-    design::{ShellTokens, c, rgb_a},
+    design::{MS_PAGE_ENTER, ShellTokens, c, dur_ms, rgb_a},
     domain::{ConnectionState, ProviderCategory, ProviderFilter, ProviderId},
     providers::registry,
     state::{Action, AppState},
@@ -9,7 +9,9 @@ use crate::{
         seg_group, subtitle, toggle_switch,
     },
 };
-use gpui::{AnyElement, FontWeight, div, prelude::*, px, relative};
+use gpui::{
+    Animation, AnimationExt, AnyElement, FontWeight, div, ease_out_quint, prelude::*, px, relative,
+};
 
 pub fn render_providers(
     state: &AppState,
@@ -30,8 +32,16 @@ pub fn render_providers(
         );
     }
 
+    let query_lower = state.prov_query.trim().to_lowercase();
     let matches = |id: ProviderId| -> bool {
         let meta = registry::get(id).meta;
+        if !query_lower.is_empty()
+            && !meta.name.to_lowercase().contains(&query_lower)
+            && !meta.short.to_lowercase().contains(&query_lower)
+            && !meta.category.label().to_lowercase().contains(&query_lower)
+        {
+            return false;
+        }
         let is_on = state.is_enabled(id);
         match state.prov_filter {
             ProviderFilter::All => true,
@@ -54,6 +64,53 @@ pub fn render_providers(
         .filter(|&id| !state.is_enabled(id) && matches(id))
         .collect();
 
+    let on_sf = on_action.clone();
+    let on_sclear = on_action.clone();
+    let search_focused = state.prov_search_focused;
+    let search_text = if state.prov_query.is_empty() {
+        if search_focused {
+            "Type to filter…".to_string()
+        } else {
+            "Search providers…".to_string()
+        }
+    } else if search_focused {
+        format!("{}|", state.prov_query)
+    } else {
+        state.prov_query.clone()
+    };
+    let search_box = div()
+        .id("prov-search")
+        .min_w(px(190.))
+        .h(px(30.))
+        .px(px(10.))
+        .rounded(px(6.))
+        .bg(c(t.card))
+        .border_1()
+        .border_color(c(if search_focused { t.accent } else { t.stroke }))
+        .flex()
+        .items_center()
+        .justify_between()
+        .gap(px(6.))
+        .text_size(px(12.))
+        .text_color(c(if state.prov_query.is_empty() {
+            t.text_3
+        } else {
+            t.text
+        }))
+        .cursor_pointer()
+        .on_click(move |_, w, cx| on_sf(Action::SetProviderSearchFocused(!search_focused), w, cx))
+        .child(search_text)
+        .when(!state.prov_query.is_empty(), |d| {
+            d.child(
+                div()
+                    .id("prov-search-clear")
+                    .text_color(c(t.text_3))
+                    .cursor_pointer()
+                    .on_click(move |_, w, cx| on_sclear(Action::ClearProviderSearch, w, cx))
+                    .child("✕"),
+            )
+        });
+
     let mut page = div()
         .flex()
         .flex_col()
@@ -70,7 +127,15 @@ pub fn render_providers(
                     "Enable providers, pick auth sources, and reorder priority.",
                     t,
                 ))
-                .child(filter_bar),
+                .child(
+                    div()
+                        .flex()
+                        .flex_wrap()
+                        .items_center()
+                        .gap(px(8.))
+                        .child(search_box)
+                        .child(filter_bar),
+                ),
         );
 
     if enabled.is_empty() && available.is_empty() {
@@ -106,13 +171,24 @@ pub fn render_providers(
         for pair in enabled.chunks(2) {
             let mut row = div().flex().gap(px(12.)).w_full();
             for &id in pair {
-                row = row.child(div().flex_1().min_w_0().child(render_enabled_card(
-                    state,
-                    id,
-                    enabled.len() > 1,
-                    t,
-                    on_action,
-                )));
+                row = row.child(
+                    div()
+                        .flex_1()
+                        .min_w_0()
+                        .child(render_enabled_card(
+                            state,
+                            id,
+                            enabled.len() > 1,
+                            t,
+                            on_action,
+                        ))
+                        .with_animation(
+                            gpui::ElementId::Name(format!("pen-anim-{}", id.0).into()),
+                            Animation::new(dur_ms(MS_PAGE_ENTER, state.reduced_motion))
+                                .with_easing(ease_out_quint()),
+                            |el, d| el.opacity(0.2 + 0.8 * d).mt(px(5. * (1.0 - d))),
+                        ),
+                );
             }
             if pair.len() == 1 {
                 row = row.child(div().flex_1());
@@ -175,6 +251,7 @@ pub fn render_providers(
                             toggle_switch(
                                 gpui::ElementId::Name(format!("ptog-off-{}", id.0).into()),
                                 false,
+                                state.reduced_motion,
                                 t,
                             )
                             .on_click(move |_, w, cx| cb(Action::ToggleProvider(id), w, cx)),
@@ -383,6 +460,7 @@ fn render_enabled_card(
                             toggle_switch(
                                 gpui::ElementId::Name(format!("ptog-on-{}", id.0).into()),
                                 true,
+                                state.reduced_motion,
                                 t,
                             )
                             .on_click(move |_, w, cx| on_tog(Action::ToggleProvider(id), w, cx)),

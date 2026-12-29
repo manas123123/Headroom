@@ -1,6 +1,7 @@
 use crate::{
-    design::{FONT_UI, ShellTokens, c, rgb_a},
+    design::{FONT_UI, MS_PAGE_ENTER, MS_POPUP_OPEN, ShellTokens, c, dur_ms, rgb_a},
     domain::{HotPosition, Page, PopupMode, ShellPolarity},
+    providers::registry,
     state::{Action, AppState, SideEffect, reduce},
     surfaces::popup::{PopupOpts, render_popup},
     ui::{
@@ -11,7 +12,10 @@ use crate::{
         },
     },
 };
-use gpui::{Context, FontWeight, Render, Window, div, prelude::*, px, rgb};
+use gpui::{
+    Animation, AnimationExt, ClipboardItem, Context, FontWeight, Render, Window, div,
+    ease_out_quint, prelude::*, px, rgb,
+};
 
 pub struct HeadroomApp {
     pub state: AppState,
@@ -51,6 +55,30 @@ impl HeadroomApp {
                 } else {
                     cx.quit();
                 }
+            }
+            SideEffect::CopyInsightsJson => {
+                let win = self.state.ins_window;
+                let range = self.state.ins_range.short_label();
+                let entries: Vec<String> = self
+                    .state
+                    .insights_providers()
+                    .into_iter()
+                    .map(|id| {
+                        let meta = registry::get(id).meta;
+                        let q = self.state.quota(id, win, false);
+                        let rem = q.remaining.map_or("null".to_string(), |v| v.to_string());
+                        format!(
+                            "    {{\"id\": {}, \"name\": \"{}\", \"remaining_pct\": {rem}}}",
+                            id.0, meta.name
+                        )
+                    })
+                    .collect();
+                let json = format!(
+                    "{{\n  \"window\": \"{}\",\n  \"range\": \"{range}\",\n  \"providers\": [\n{}\n  ]\n}}",
+                    if win == 0 { "5h" } else { "Weekly" },
+                    entries.join(",\n")
+                );
+                cx.write_to_clipboard(ClipboardItem::new_string(json));
             }
             SideEffect::None => {}
         }
@@ -335,7 +363,14 @@ impl Render for HeadroomApp {
                     ),
             );
         }
-        inner = inner.child(page_el);
+        inner = inner.child(
+            div().child(page_el).with_animation(
+                gpui::ElementId::Name(format!("page-enter-{}", self.state.page.label()).into()),
+                Animation::new(dur_ms(MS_PAGE_ENTER, self.state.reduced_motion))
+                    .with_easing(ease_out_quint()),
+                |el, d| el.opacity(0.25 + 0.75 * d).mt(px(8. * (1.0 - d))),
+            ),
+        );
 
         let content_pane = div()
             .flex_1()
@@ -364,18 +399,52 @@ impl Render for HeadroomApp {
         let popup_open = self.state.popup_open;
         let src_menu_open = self.state.open_src_menu.is_some();
         let ins_cust_open = self.state.ins_customize_open;
+        let prov_search = self.state.page == Page::Providers && self.state.prov_search_focused;
+        let cur_query = self.state.prov_query.clone();
         let mut root = div()
             .relative()
             .size_full()
             .track_focus(&self.focus_handle)
             .on_key_down(move |ev, w, cx| {
-                if ev.keystroke.key == "escape" {
+                let key = ev.keystroke.key.as_str();
+                if key == "escape" {
                     if popup_open {
                         on_key(Action::ClosePopup, w, cx);
                     } else if src_menu_open {
                         on_key(Action::CloseSourceMenu, w, cx);
                     } else if ins_cust_open {
                         on_key(Action::InsightsToggleCustomize, w, cx);
+                    } else if prov_search {
+                        on_key(Action::SetProviderSearchFocused(false), w, cx);
+                    }
+                    return;
+                }
+                if prov_search {
+                    if key == "backspace" {
+                        let mut q = cur_query.clone();
+                        q.pop();
+                        on_key(Action::SetProviderQuery(q), w, cx);
+                    } else if key == "space" {
+                        let mut q = cur_query.clone();
+                        q.push(' ');
+                        on_key(Action::SetProviderQuery(q), w, cx);
+                    } else if key == "enter" {
+                        on_key(Action::SetProviderSearchFocused(false), w, cx);
+                    } else if let Some(ch) = &ev.keystroke.key_char
+                        && !ev.keystroke.modifiers.control
+                        && !ev.keystroke.modifiers.alt
+                        && !ch.chars().any(|c| c.is_control())
+                    {
+                        let mut q = cur_query.clone();
+                        q.push_str(ch);
+                        on_key(Action::SetProviderQuery(q), w, cx);
+                    } else if key.len() == 1
+                        && !ev.keystroke.modifiers.control
+                        && !ev.keystroke.modifiers.alt
+                    {
+                        let mut q = cur_query.clone();
+                        q.push_str(key);
+                        on_key(Action::SetProviderQuery(q), w, cx);
                     }
                 }
             })
@@ -438,7 +507,27 @@ impl Render for HeadroomApp {
                 }
                 (PopupMode::Notch, HotPosition::BottomRight) => host.bottom_0().right_0(),
             };
-            root = root.child(host.child(pop_el));
+            let is_top = matches!(
+                self.state.popup_anchor,
+                HotPosition::TopLeft | HotPosition::TopCenter | HotPosition::TopRight
+            );
+            let slide_sign = if is_top { -14.0 } else { 14.0 };
+            root = root.child(
+                host.child(
+                    div().child(pop_el).with_animation(
+                        gpui::ElementId::Name(
+                            format!(
+                                "live-pop-in-{:?}-{:?}",
+                                self.state.popup_mode, self.state.popup_anchor
+                            )
+                            .into(),
+                        ),
+                        Animation::new(dur_ms(MS_POPUP_OPEN, self.state.reduced_motion))
+                            .with_easing(ease_out_quint()),
+                        move |el, d| el.opacity(d).mt(px(slide_sign * (1.0 - d))),
+                    ),
+                ),
+            );
         }
 
         // Floating Toast notification
