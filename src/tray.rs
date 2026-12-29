@@ -565,6 +565,8 @@ struct PacerEntry {
     last_paint_ms: u64,
     active_until_ms: u64,
     last_mouse_lparam: LPARAM,
+    last_size_lparam: LPARAM,
+    in_size_move: bool,
     is_readout: bool,
 }
 
@@ -621,6 +623,8 @@ fn install_hwnd_frame_pacer(hwnd: HWND, is_readout: bool) {
                 last_paint_ms: 0,
                 active_until_ms: pacer_now_ms().saturating_add(220),
                 last_mouse_lparam: -1,
+                last_size_lparam: -1,
+                in_size_move: false,
                 is_readout,
             },
         );
@@ -678,29 +682,53 @@ unsafe extern "system" fn frame_pacer_proc(
                 // Instant state changes only need 2-3 frames unless dispatch() marks an animation.
                 entry.active_until_ms = entry.active_until_ms.max(now.saturating_add(90));
             }
-            WM_MOUSEWHEEL
-            | WM_MOUSEHWHEEL
-            | WM_SIZE
-            | WM_MOVE
-            | WM_ACTIVATE
-            | WM_SETFOCUS
-            | WM_KILLFOCUS
-            | WM_SHOWWINDOW
-            | WM_DPICHANGED
-            | WM_ENTERSIZEMOVE
-            | WM_EXITSIZEMOVE
-            | WM_GPUI_FORCE_UPDATE_WINDOW => {
+            WM_ENTERSIZEMOVE => {
+                // Pure window drags need zero GPUI re-renders — DWM moves the existing swapchain.
+                entry.in_size_move = true;
+            }
+            WM_EXITSIZEMOVE => {
+                entry.in_size_move = false;
+                entry.active_until_ms = entry.active_until_ms.max(now.saturating_add(60));
+            }
+            WM_MOVE => {
+                // Moving a window never changes client pixels.
+            }
+            WM_SIZE => {
+                if lparam != entry.last_size_lparam {
+                    entry.last_size_lparam = lparam;
+                    entry.active_until_ms = entry.active_until_ms.max(now.saturating_add(60));
+                }
+            }
+            WM_GPUI_FORCE_UPDATE_WINDOW => {
+                if !entry.in_size_move {
+                    entry.active_until_ms = entry.active_until_ms.max(now.saturating_add(120));
+                }
+            }
+            WM_MOUSEWHEEL | WM_MOUSEHWHEEL | WM_ACTIVATE | WM_SETFOCUS | WM_KILLFOCUS
+            | WM_SHOWWINDOW | WM_DPICHANGED => {
                 entry.active_until_ms = entry.active_until_ms.max(now.saturating_add(220));
             }
             WM_PAINT => {
                 let global_active = UI_ACTIVE_UNTIL_MS.load(Ordering::Relaxed);
-                let is_active = now <= entry.active_until_ms.max(global_active);
-                let min_gap_ms = if is_active { 16 } else { 1000 };
+                let local_active = now <= entry.active_until_ms;
+                let is_active = local_active || now <= global_active;
                 let _ = entry.is_readout;
-                if now.saturating_sub(entry.last_paint_ms) < min_gap_ms {
+                if entry.in_size_move && !local_active {
+                    // Suppress redundant GPUI paints while dragging the window across the desktop.
                     drop_paint = true;
                 } else {
-                    entry.last_paint_ms = now;
+                    let min_gap_ms = if entry.in_size_move {
+                        33
+                    } else if is_active {
+                        16
+                    } else {
+                        1000
+                    };
+                    if now.saturating_sub(entry.last_paint_ms) < min_gap_ms {
+                        drop_paint = true;
+                    } else {
+                        entry.last_paint_ms = now;
+                    }
                 }
             }
             _ => {}
