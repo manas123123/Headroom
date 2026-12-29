@@ -15,8 +15,9 @@ use crate::{
     state::{Action, AppState},
     ui::{
         components::{
-            BadgeTone, BtnSize, BtnVariant, badge_sm, f_btn, f_card, page_title, paint_dashed_line,
-            paint_filled_area, paint_polyline, rgba_from_rgb, seg_btn, seg_group, subtitle,
+            BadgeTone, BtnSize, BtnVariant, BurnDownSeriesSvg, badge_sm, burndown_chart_svg_el,
+            f_btn, f_card, page_title, paint_dashed_line, rgba_from_rgb, seg_btn, seg_group,
+            subtitle,
         },
         shell::ClosingFlags,
     },
@@ -674,175 +675,67 @@ fn render_burndown_card(
                                 .flex_1()
                                 .min_w_0()
                                 .h(px(176.))
-                                .child(
-                                    canvas(
-                                        |_, _, _| (),
-                                        move |b, _, w, _| {
-                                            let ox = f32::from(b.origin.x);
-                                            let oy = f32::from(b.origin.y);
-                                            let bw = f32::from(b.size.width);
-                                            let bh = f32::from(b.size.height);
-                                            // Grid
-                                            for s in 0..=4 {
-                                                let y = oy + bh * (s as f32 / 4.0);
-                                                w.paint_quad(gpui::fill(
-                                                    gpui::Bounds::new(
-                                                        gpui::point(px(ox), px(y)),
-                                                        gpui::size(px(bw), px(1.0)),
-                                                    ),
-                                                    gpui::rgba(grid_col),
-                                                ));
-                                            }
-                                            // Alert zone
-                                            let ay = oy + bh * alert_y;
-                                            w.paint_quad(gpui::fill(
-                                                gpui::Bounds::new(
-                                                    gpui::point(px(ox), px(ay)),
-                                                    gpui::size(
-                                                        px(bw),
-                                                        px((bh - bh * alert_y).max(0.0)),
-                                                    ),
-                                                ),
-                                                gpui::rgba(err_band),
-                                            ));
-                                            paint_dashed_line(
-                                                w, b, 0.0, alert_y, 1.0, alert_y, 1.2, err_col, 24,
-                                            );
-                                            // Ideal linear pace
-                                            paint_dashed_line(
-                                                w, b, 0.0, 0.0, 1.0, 1.0, 1.2, ideal_col, 22,
-                                            );
-                                            // NOW marker
-                                            w.paint_quad(gpui::fill(
-                                                gpui::Bounds::new(
-                                                    gpui::point(
-                                                        px(ox + bw * now_ratio - 0.6),
-                                                        px(oy),
-                                                    ),
-                                                    gpui::size(px(1.2), px(bh)),
-                                                ),
-                                                gpui::rgba(now_col),
-                                            ));
-                                            // Series + forecast + endpoint dots
-                                            for tr in &tracks_top {
-                                                let pts: Vec<(f32, f32)> = tr
-                                                    .points
-                                                    .iter()
-                                                    .enumerate()
-                                                    .filter_map(|(i, p)| {
-                                                        p.map(|v| {
-                                                            (
-                                                                (i as f32 / HIST_STEPS as f32)
-                                                                    * now_ratio,
-                                                                1.0 - f32::from(v) / 100.0,
-                                                            )
-                                                        })
-                                                    })
-                                                    .collect();
-                                                paint_filled_area(
-                                                    w,
-                                                    b,
-                                                    &pts,
-                                                    rgba_from_rgb(tr.color, 0.14),
-                                                );
-                                                paint_polyline(
-                                                    w,
-                                                    b,
-                                                    &pts,
-                                                    2.2,
-                                                    rgba_from_rgb(tr.color, 1.0),
-                                                );
-                                                if let Some(&last) = pts.last() {
-                                                    let (fx, fy) = if let Some(wf) = tr.wall_frac {
-                                                        (now_ratio + (1.0 - now_ratio) * wf, 1.0)
-                                                    } else {
+                                .child({
+                                    let svg_tracks: Vec<BurnDownSeriesSvg> = tracks_top
+                                        .iter()
+                                        .map(|tr| {
+                                            let pts: Vec<(f32, f32)> = tr
+                                                .points
+                                                .iter()
+                                                .enumerate()
+                                                .filter_map(|(i, p)| {
+                                                    p.map(|v| {
                                                         (
-                                                            1.0,
-                                                            1.0 - f32::from(tr.projected_rem)
-                                                                / 100.0,
+                                                            (i as f32 / HIST_STEPS as f32)
+                                                                * now_ratio,
+                                                            1.0 - f32::from(v) / 100.0,
                                                         )
-                                                    };
-                                                    paint_dashed_line(
-                                                        w,
-                                                        b,
-                                                        last.0,
-                                                        last.1,
-                                                        fx,
-                                                        fy,
-                                                        1.8,
-                                                        rgba_from_rgb(tr.color, 0.85),
-                                                        10,
-                                                    );
-                                                    // Projected endpoint marker
-                                                    let fpx = ox + bw * fx;
-                                                    let fpy = oy + bh * fy;
-                                                    let er = 3.2;
-                                                    w.paint_quad(
-                                                        gpui::fill(
-                                                            gpui::Bounds::new(
-                                                                gpui::point(
-                                                                    px(fpx - er),
-                                                                    px(fpy - er),
-                                                                ),
-                                                                gpui::size(
-                                                                    px(er * 2.),
-                                                                    px(er * 2.),
-                                                                ),
-                                                            ),
-                                                            gpui::rgba(rgba_from_rgb(
-                                                                tr.color, 0.9,
-                                                            )),
-                                                        )
-                                                        .corner_radii(px(er)),
-                                                    );
-                                                    // Now marker with card-solid outer ring
-                                                    let npx = ox + bw * last.0;
-                                                    let npy = oy + bh * last.1;
-                                                    let ring_r = 5.5;
-                                                    w.paint_quad(
-                                                        gpui::fill(
-                                                            gpui::Bounds::new(
-                                                                gpui::point(
-                                                                    px(npx - ring_r),
-                                                                    px(npy - ring_r),
-                                                                ),
-                                                                gpui::size(
-                                                                    px(ring_r * 2.),
-                                                                    px(ring_r * 2.),
-                                                                ),
-                                                            ),
-                                                            c(dot_ring_col),
-                                                        )
-                                                        .corner_radii(px(ring_r)),
-                                                    );
-                                                    let nr = 4.0;
-                                                    w.paint_quad(
-                                                        gpui::fill(
-                                                            gpui::Bounds::new(
-                                                                gpui::point(
-                                                                    px(npx - nr),
-                                                                    px(npy - nr),
-                                                                ),
-                                                                gpui::size(
-                                                                    px(nr * 2.),
-                                                                    px(nr * 2.),
-                                                                ),
-                                                            ),
-                                                            rgb(tr.color),
-                                                        )
-                                                        .corner_radii(px(nr)),
-                                                    );
+                                                    })
+                                                })
+                                                .collect();
+                                            let forecast_end = pts.last().map(|_| {
+                                                if let Some(wf) = tr.wall_frac {
+                                                    (now_ratio + (1.0 - now_ratio) * wf, 1.0)
+                                                } else {
+                                                    (1.0, 1.0 - f32::from(tr.projected_rem) / 100.0)
                                                 }
+                                            });
+                                            BurnDownSeriesSvg {
+                                                color_rgba: rgba_from_rgb(tr.color, 1.0),
+                                                points: pts,
+                                                forecast_end,
                                             }
-                                            // Hover crosshair + ring highlight on hovered step
-                                            if let Some(step) = hovered_step {
+                                        })
+                                        .collect();
+                                    burndown_chart_svg_el(
+                                        &svg_tracks,
+                                        alert_y,
+                                        now_ratio,
+                                        grid_col,
+                                        err_band,
+                                        err_col,
+                                        ideal_col,
+                                        now_col,
+                                        dot_ring_col,
+                                    )
+                                })
+                                .when_some(hovered_step, |d, step| {
+                                    let tracks_hover = tracks_top.clone();
+                                    d.child(
+                                        canvas(
+                                            |_, _, _| (),
+                                            move |b, _, w, _| {
+                                                let ox = f32::from(b.origin.x);
+                                                let oy = f32::from(b.origin.y);
+                                                let bw = f32::from(b.size.width);
+                                                let bh = f32::from(b.size.height);
                                                 let hx =
                                                     (step as f32 / HIST_STEPS as f32) * now_ratio;
                                                 paint_dashed_line(
                                                     w, b, hx, 0.0, hx, 1.0, 1.0, now_col, 16,
                                                 );
                                                 let hpx = ox + bw * hx;
-                                                for tr in &tracks_top {
+                                                for tr in &tracks_hover {
                                                     if let Some(Some(v)) = tr.points.get(step) {
                                                         let hpy =
                                                             oy + bh * (1.0 - f32::from(*v) / 100.0);
@@ -882,11 +775,12 @@ fn render_burndown_card(
                                                         );
                                                     }
                                                 }
-                                            }
-                                        },
+                                            },
+                                        )
+                                        .absolute()
+                                        .inset_0(),
                                     )
-                                    .size_full(),
-                                )
+                                })
                                 .child({
                                     let mut hit_row = div()
                                         .absolute()

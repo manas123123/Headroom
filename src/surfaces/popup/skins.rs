@@ -3,7 +3,7 @@ use crate::{
     design::rgb_a,
     domain::{PopupTheme, QuotaWindow, SkinId},
     providers::{COL_OFFSETS, LINE_OFFSETS},
-    ui::components::{paint_polyline, rgba_from_rgb},
+    ui::components::{rgba_from_rgb, sparkline_svg_el},
 };
 use gpui::{
     AnyElement, Bounds, ContentMask, FontWeight, canvas, div, fill, pattern_slash, point,
@@ -217,26 +217,22 @@ pub fn render_skin_vis(
         }
         SkinId::Lines => {
             let stroke_col = rgba_from_rgb(bar_rgb, 1.0);
-            canvas(
-                |_, _, _| (),
-                move |b, _, w, _| {
-                    let pts: Vec<(f32, f32)> = LINE_OFFSETS
-                        .iter()
-                        .enumerate()
-                        .map(|(i, &o)| {
-                            let y_pct = (rem.saturating_add(o)).min(100) as f32 / 100.0;
-                            (
-                                i as f32 / (LINE_OFFSETS.len() - 1) as f32,
-                                0.92 - y_pct * 0.82,
-                            )
-                        })
-                        .collect();
-                    paint_polyline(w, b, &pts, 1.8 * scale, stroke_col);
-                },
-            )
-            .w_full()
-            .h(s(26.))
-            .into_any_element()
+            let pts: Vec<(f32, f32)> = LINE_OFFSETS
+                .iter()
+                .enumerate()
+                .map(|(i, &o)| {
+                    let y_pct = (rem.saturating_add(o)).min(100) as f32 / 100.0;
+                    (
+                        i as f32 / (LINE_OFFSETS.len() - 1) as f32,
+                        0.92 - y_pct * 0.82,
+                    )
+                })
+                .collect();
+            div()
+                .w_full()
+                .h(s(26.))
+                .child(sparkline_svg_el(&pts, stroke_col, 1.8 * scale))
+                .into_any_element()
         }
         SkinId::Columns => {
             let dim_col = rgb_a(bar_rgb, 0.40);

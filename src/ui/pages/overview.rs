@@ -9,12 +9,12 @@ use crate::{
         readout::{provider_mark_for_bg, render_readout},
     },
     ui::components::{
-        BadgeTone, BtnSize, BtnVariant, badge_sm, external_arrow_icon, f_btn, f_card, page_title,
-        paint_polyline, rgba_from_rgb, ring_gauge_el, section_lbl, seg_btn, seg_group, subtitle,
-        zebra_well,
+        BadgeTone, BtnSize, BtnVariant, badge_sm, external_arrow_icon, f_btn, f_card,
+        history_chart_svg_el, page_title, rgba_from_rgb, ring_gauge_el, section_lbl, seg_btn,
+        seg_group, subtitle, zebra_well,
     },
 };
-use gpui::{AnyElement, FontWeight, canvas, div, prelude::*, px, relative, rgb};
+use gpui::{AnyElement, FontWeight, div, prelude::*, px, relative, rgb};
 
 pub fn render_overview(
     state: &AppState,
@@ -799,21 +799,11 @@ pub fn render_overview(
                         .child("No recorded readings yet.")
                         .into_any_element()
                 } else {
-                    canvas(
-                        |_, _, _| (),
-                        move |b, _, w, _| {
-                            for step in 0..=4 {
-                                let y = step as f32 / 4.0;
-                                paint_polyline(w, b, &[(0.0, y), (1.0, y)], 1.0, grid_col);
-                            }
-                            for (col, pts) in &series_data {
-                                paint_polyline(w, b, pts, 2.0, *col);
-                            }
-                        },
-                    )
-                    .w_full()
-                    .h(px(138.))
-                    .into_any_element()
+                    div()
+                        .w_full()
+                        .h(px(138.))
+                        .child(history_chart_svg_el(&series_data, grid_col))
+                        .into_any_element()
                 })
                 .child(
                     div()
