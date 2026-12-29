@@ -1525,19 +1525,19 @@ fn enable_hwnd_backdrop(hwnd: HWND) {
             (&dark as *const u32).cast(),
             size_of::<u32>() as u32,
         );
-        let acrylic: u32 = DWMSBT_TRANSIENTWINDOW;
+        let mica: u32 = DWMSBT_MAINWINDOW;
         let hr = DwmSetWindowAttribute(
             hwnd,
             DWMWA_SYSTEMBACKDROP_TYPE,
-            (&acrylic as *const u32).cast(),
+            (&mica as *const u32).cast(),
             size_of::<u32>() as u32,
         );
         if hr < 0 {
-            let mica: u32 = DWMSBT_MAINWINDOW;
+            let acrylic: u32 = DWMSBT_TRANSIENTWINDOW;
             let _ = DwmSetWindowAttribute(
                 hwnd,
                 DWMWA_SYSTEMBACKDROP_TYPE,
-                (&mica as *const u32).cast(),
+                (&acrylic as *const u32).cast(),
                 size_of::<u32>() as u32,
             );
         }

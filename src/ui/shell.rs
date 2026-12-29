@@ -751,38 +751,6 @@ impl Render for HeadroomApp {
         let ins_cust_open = self.state.ins_customize_open;
         let prov_search = self.state.page == Page::Providers && self.state.prov_search_focused;
         let cur_query = self.state.prov_query.clone();
-        let mica_bg = {
-            use std::sync::{Arc, OnceLock};
-            let light = t.is_light();
-            static DARK_BG: OnceLock<Arc<gpui::Image>> = OnceLock::new();
-            static LIGHT_BG: OnceLock<Arc<gpui::Image>> = OnceLock::new();
-            let image = if light {
-                LIGHT_BG
-                    .get_or_init(|| {
-                        let svg = r##"<svg width="1280" height="720" viewBox="0 0 1280 720" preserveAspectRatio="none" xmlns="http://www.w3.org/2000/svg"><defs><radialGradient id="g1" cx="8%" cy="0%" r="68%"><stop offset="0%" stop-color="#0067c0" stop-opacity="0.07"/><stop offset="100%" stop-color="#0067c0" stop-opacity="0"/></radialGradient><radialGradient id="g2" cx="92%" cy="92%" r="62%"><stop offset="0%" stop-color="#0067c0" stop-opacity="0.045"/><stop offset="100%" stop-color="#0067c0" stop-opacity="0"/></radialGradient></defs><rect width="1280" height="720" fill="url(#g1)"/><rect width="1280" height="720" fill="url(#g2)"/></svg>"##;
-                        Arc::new(gpui::Image::from_bytes(
-                            gpui::ImageFormat::Svg,
-                            svg.as_bytes().to_vec(),
-                        ))
-                    })
-                    .clone()
-            } else {
-                DARK_BG
-                    .get_or_init(|| {
-                        let svg = r##"<svg width="1280" height="720" viewBox="0 0 1280 720" preserveAspectRatio="none" xmlns="http://www.w3.org/2000/svg"><defs><radialGradient id="g1" cx="8%" cy="0%" r="68%"><stop offset="0%" stop-color="#60cdff" stop-opacity="0.14"/><stop offset="100%" stop-color="#60cdff" stop-opacity="0"/></radialGradient><radialGradient id="g2" cx="92%" cy="92%" r="62%"><stop offset="0%" stop-color="#60cdff" stop-opacity="0.08"/><stop offset="100%" stop-color="#60cdff" stop-opacity="0"/></radialGradient></defs><rect width="1280" height="720" fill="url(#g1)"/><rect width="1280" height="720" fill="url(#g2)"/></svg>"##;
-                        Arc::new(gpui::Image::from_bytes(
-                            gpui::ImageFormat::Svg,
-                            svg.as_bytes().to_vec(),
-                        ))
-                    })
-                    .clone()
-            };
-            gpui::img(image)
-                .absolute()
-                .inset_0()
-                .size_full()
-                .object_fit(gpui::ObjectFit::Fill)
-        };
         let mut root = div()
             .relative()
             .size_full()
@@ -835,7 +803,6 @@ impl Render for HeadroomApp {
             .font_family(FONT_UI)
             .text_size(px(13.5))
             .flex()
-            .child(mica_bg)
             .child(sidebar)
             .child(content_pane);
 
