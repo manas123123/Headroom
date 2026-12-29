@@ -633,6 +633,12 @@ fn interactive_monitor(
                 d.bg(c(t.accent))
                     .text_color(c(t.accent_text))
                     .border_color(c(t.accent))
+                    .shadow(vec![gpui::BoxShadow {
+                        color: rgb_a(t.accent >> 8, 0.48).into(),
+                        offset: gpui::point(px(0.), px(0.)),
+                        blur_radius: px(10.),
+                        spread_radius: px(1.),
+                    }])
             })
             .when(!active, |d| {
                 d.bg(c(t.layer))
@@ -670,19 +676,19 @@ fn interactive_monitor(
                 .h(px(56.))
                 .rounded_l(px(10.)),
             HotPosition::BottomLeft => z
-                .bottom(px(13.))
+                .bottom_0()
                 .left_0()
                 .w(px(46.))
                 .h(px(28.))
                 .rounded_tr(px(10.)),
             HotPosition::BottomCenter => z
-                .bottom(px(13.))
+                .bottom_0()
                 .left(px(120.))
                 .w(px(68.))
                 .h(px(22.))
                 .rounded_t(px(10.)),
             HotPosition::BottomRight => z
-                .bottom(px(13.))
+                .bottom_0()
                 .right_0()
                 .w(px(46.))
                 .h(px(28.))
