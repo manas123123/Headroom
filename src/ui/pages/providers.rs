@@ -523,7 +523,7 @@ fn render_enabled_card(
             .min_w(px(148.))
             .p(px(4.))
             .rounded(px(7.))
-            .bg(c(t.card))
+            .bg(c(t.card_solid))
             .border_1()
             .border_color(c(t.stroke_strong))
             .shadow_lg()
@@ -559,29 +559,32 @@ fn render_enabled_card(
             );
         }
         src_area = src_area.child(
-            menu.with_animation(
-                gpui::ElementId::Name(
-                    format!(
-                        "{}-{}",
-                        if menu_closing {
-                            "psrc-unbloom"
-                        } else {
-                            "psrc-bloom"
-                        },
-                        id.0
-                    )
-                    .into(),
+            gpui::deferred(
+                menu.with_animation(
+                    gpui::ElementId::Name(
+                        format!(
+                            "{}-{}",
+                            if menu_closing {
+                                "psrc-unbloom"
+                            } else {
+                                "psrc-bloom"
+                            },
+                            id.0
+                        )
+                        .into(),
+                    ),
+                    Animation::new(dur_ms(
+                        if menu_closing { 140 } else { 150 },
+                        state.reduced_motion,
+                    ))
+                    .with_easing(ease_out_quint()),
+                    move |el, d| {
+                        let p = if menu_closing { d } else { 1.0 - d };
+                        el.opacity(1.0 - p).mt(px(-4. * p))
+                    },
                 ),
-                Animation::new(dur_ms(
-                    if menu_closing { 140 } else { 150 },
-                    state.reduced_motion,
-                ))
-                .with_easing(ease_out_quint()),
-                move |el, d| {
-                    let p = if menu_closing { d } else { 1.0 - d };
-                    el.opacity(1.0 - p).mt(px(-4. * p))
-                },
-            ),
+            )
+            .with_priority(10),
         );
     }
 
