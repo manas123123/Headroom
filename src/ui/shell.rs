@@ -199,7 +199,7 @@ impl Render for HeadroomApp {
         // Sidebar
         let collapsed = self.state.sidebar_collapsed;
         let on_sb = on_action.clone();
-        let mut nav = div().flex().flex_col().gap(px(2.)).flex_1();
+        let mut nav = div().flex().flex_col().gap(px(2.)).flex_1().px(px(10.));
         for p in Page::ALL {
             let active = self.state.page == p;
             let cb = on_action.clone();
@@ -260,6 +260,86 @@ impl Render for HeadroomApp {
             nav = nav.child(item);
         }
 
+        let sidebar_header = if !collapsed {
+            div()
+                .h(px(40.))
+                .flex_none()
+                .flex()
+                .items_center()
+                .pt(px(6.))
+                .child(
+                    div()
+                        .flex_1()
+                        .h_full()
+                        .pl(px(16.))
+                        .pr(px(8.))
+                        .window_control_area(gpui::WindowControlArea::Drag)
+                        .flex()
+                        .items_center()
+                        .gap(px(10.))
+                        .text_size(px(14.5))
+                        .font_weight(FontWeight::SEMIBOLD)
+                        .text_color(c(t.text))
+                        .child(Self::brand_logo())
+                        .child("Headroom"),
+                )
+                .child(
+                    div()
+                        .id("sb-toggle")
+                        .size(px(26.))
+                        .rounded(px(6.))
+                        .flex()
+                        .items_center()
+                        .justify_center()
+                        .text_size(px(12.))
+                        .text_color(c(t.text_3))
+                        .cursor_pointer()
+                        .hover(move |s| s.bg(c(t.layer)).text_color(c(t.text)))
+                        .on_click(move |_, w, cx| on_sb(Action::ToggleSidebar, w, cx))
+                        .child("«"),
+                )
+                .child(
+                    div()
+                        .w(px(10.))
+                        .h_full()
+                        .window_control_area(gpui::WindowControlArea::Drag),
+                )
+        } else {
+            div()
+                .h(px(40.))
+                .flex_none()
+                .flex()
+                .items_center()
+                .pt(px(6.))
+                .child(
+                    div()
+                        .flex_1()
+                        .h_full()
+                        .window_control_area(gpui::WindowControlArea::Drag),
+                )
+                .child(
+                    div()
+                        .id("sb-toggle")
+                        .size(px(26.))
+                        .rounded(px(6.))
+                        .flex()
+                        .items_center()
+                        .justify_center()
+                        .text_size(px(12.))
+                        .text_color(c(t.text_3))
+                        .cursor_pointer()
+                        .hover(move |s| s.bg(c(t.layer)).text_color(c(t.text)))
+                        .on_click(move |_, w, cx| on_sb(Action::ToggleSidebar, w, cx))
+                        .child("»"),
+                )
+                .child(
+                    div()
+                        .flex_1()
+                        .h_full()
+                        .window_control_area(gpui::WindowControlArea::Drag),
+                )
+        };
+
         let sidebar = div()
             .w(px(if collapsed { 58. } else { 232. }))
             .flex_none()
@@ -267,48 +347,8 @@ impl Render for HeadroomApp {
             .flex()
             .flex_col()
             .gap(px(10.))
-            .px(px(10.))
-            .pt(px(14.))
             .pb(px(12.))
-            .child(
-                div()
-                    .flex()
-                    .items_center()
-                    .when(collapsed, |d| d.justify_center())
-                    .when(!collapsed, |d| d.justify_between().px(px(6.)))
-                    .pb(px(8.))
-                    .when(!collapsed, |d| {
-                        d.child(
-                            div()
-                                .flex_1()
-                                .h_full()
-                                .window_control_area(gpui::WindowControlArea::Drag)
-                                .flex()
-                                .items_center()
-                                .gap(px(10.))
-                                .text_size(px(14.5))
-                                .font_weight(FontWeight::SEMIBOLD)
-                                .text_color(c(t.text))
-                                .child(Self::brand_logo())
-                                .child("Headroom"),
-                        )
-                    })
-                    .child(
-                        div()
-                            .id("sb-toggle")
-                            .size(px(26.))
-                            .rounded(px(6.))
-                            .flex()
-                            .items_center()
-                            .justify_center()
-                            .text_size(px(12.))
-                            .text_color(c(t.text_3))
-                            .cursor_pointer()
-                            .hover(move |s| s.bg(c(t.layer)).text_color(c(t.text)))
-                            .on_click(move |_, w, cx| on_sb(Action::ToggleSidebar, w, cx))
-                            .child(if collapsed { "»" } else { "«" }),
-                    ),
-            )
+            .child(sidebar_header)
             .child(nav);
 
         // Top bar (clean Win11 caption controls)
