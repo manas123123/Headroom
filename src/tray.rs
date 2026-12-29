@@ -32,7 +32,7 @@ use windows_sys::Win32::{
 use windows_sys::w;
 
 use crate::{
-    design::{FONT_UI, MS_POPUP_OPEN, dur_ms},
+    design::{FONT_UI, dur_ms},
     domain::{HotPosition, Page, PopupMode, SkinId},
     state::{Action, AppState, SideEffect, reduce},
     surfaces::{
@@ -44,8 +44,12 @@ use crate::{
 
 pub struct TrayState(pub AppState);
 impl Global for TrayState {}
-struct PopupOpenSeq(u64);
-impl Global for PopupOpenSeq {}
+#[derive(Clone, Copy, Default)]
+struct PopupAnim {
+    seq: u64,
+    closing: bool,
+}
+impl Global for PopupAnim {}
 struct FullWindow(WindowHandle<HeadroomApp>);
 impl Global for FullWindow {}
 struct PopupWindow(WindowHandle<TrayPopup>);
@@ -130,8 +134,10 @@ impl Render for TrayPopup {
                     return;
                 }
                 Action::ClosePopup => {
-                    if !next.popup_pinned {
-                        hide_popup(w);
+                    if !next.popup_pinned
+                        && let Some(h) = hwnd
+                    {
+                        hide_popup_animated(h, cx);
                     }
                     next.popup_menu = false;
                     cx.set_global(TrayState(next));
@@ -172,19 +178,19 @@ impl Render for TrayPopup {
         let is_notch = state.popup_mode == PopupMode::Notch;
         let fillets = is_notch.then_some(state.popup_anchor);
         let (fl, ft, fr, fb) = fillets.map_or((0., 0., 0., 0.), fillet_insets);
-        let open_seq = cx.try_global::<PopupOpenSeq>().map_or(0, |s| s.0);
+        let anim = cx.try_global::<PopupAnim>().copied().unwrap_or_default();
         let (dx, dy) = match (state.popup_mode, state.popup_anchor) {
             (
                 PopupMode::Notch,
                 HotPosition::TopLeft | HotPosition::TopCenter | HotPosition::TopRight,
-            ) => (0.0, -14.0),
-            (PopupMode::Notch, HotPosition::MiddleLeft) => (-14.0, 0.0),
-            (PopupMode::Notch, HotPosition::MiddleRight) => (14.0, 0.0),
+            ) => (0.0, -18.0),
+            (PopupMode::Notch, HotPosition::MiddleLeft) => (-18.0, 0.0),
+            (PopupMode::Notch, HotPosition::MiddleRight) => (18.0, 0.0),
             (
                 PopupMode::Notch,
                 HotPosition::BottomLeft | HotPosition::BottomCenter | HotPosition::BottomRight,
-            ) => (0.0, 14.0),
-            (PopupMode::Tray, _) => (0.0, 10.0),
+            ) => (0.0, 18.0),
+            (PopupMode::Tray, _) => (0.0, 12.0),
         };
         let pop_el = render_popup(
             &state,
@@ -199,11 +205,22 @@ impl Render for TrayPopup {
             },
             on_action,
         );
+        let closing = anim.closing;
+        let anim_ms = if closing { 180 } else { 260 };
         let animated = gpui::div().w_full().child(pop_el).with_animation(
-            gpui::ElementId::Name(format!("tray-pop-open-{open_seq}").into()),
-            Animation::new(dur_ms(MS_POPUP_OPEN, state.reduced_motion))
-                .with_easing(ease_out_quint()),
-            move |el, d| el.opacity(d).mt(px(dy * (1.0 - d))).ml(px(dx * (1.0 - d))),
+            gpui::ElementId::Name(
+                format!(
+                    "tray-pop-{}-{}",
+                    if closing { "out" } else { "in" },
+                    anim.seq
+                )
+                .into(),
+            ),
+            Animation::new(dur_ms(anim_ms, state.reduced_motion)).with_easing(ease_out_quint()),
+            move |el, d| {
+                let p = if closing { d } else { 1.0 - d };
+                el.opacity(1.0 - p).mt(px(dy * p)).ml(px(dx * p))
+            },
         );
         gpui::div()
             .size_full()
@@ -238,7 +255,9 @@ impl Render for TrayPopup {
                     let mut next = cx.global::<TrayState>().0.clone();
                     next.popup_menu = false;
                     cx.set_global(TrayState(next));
-                    hide_popup(w);
+                    if let Ok(h) = native_handle(w) {
+                        hide_popup_animated(h, cx);
+                    }
                     cx.stop_propagation();
                 }
             })
@@ -682,6 +701,38 @@ pub fn hide_popup(window: &Window) {
     }
 }
 
+fn hide_popup_animated(hwnd: HWND, cx: &mut App) {
+    let reduced = cx.global::<TrayState>().0.reduced_motion;
+    if reduced {
+        unsafe { ShowWindowAsync(hwnd, SW_HIDE) };
+        return;
+    }
+    let prev = cx.try_global::<PopupAnim>().copied().unwrap_or_default();
+    if prev.closing {
+        return;
+    }
+    let seq = prev.seq.wrapping_add(1);
+    cx.set_global(PopupAnim { seq, closing: true });
+    if let Some(pop) = cx.try_global::<PopupWindow>().map(|p| p.0) {
+        let _ = pop.update(cx, |_, _, cx| cx.notify());
+    }
+    cx.spawn(async move |cx| {
+        cx.background_executor()
+            .timer(std::time::Duration::from_millis(180))
+            .await;
+        let still_closing = cx
+            .update(|cx| {
+                cx.try_global::<PopupAnim>()
+                    .is_some_and(|a| a.closing && a.seq == seq)
+            })
+            .unwrap_or(false);
+        if still_closing {
+            unsafe { ShowWindowAsync(hwnd, SW_HIDE) };
+        }
+    })
+    .detach();
+}
+
 pub fn open_full_window(page: Page, cx: &mut App) -> gpui::Result<()> {
     if let Some(handle) = cx.try_global::<FullWindow>().map(|window| window.0)
         && let Ok(result) = handle.update(cx, |view, window, cx| {
@@ -977,7 +1028,7 @@ pub fn run(cx: &mut App) {
         return;
     }
     cx.set_global(TrayState(AppState::new()));
-    cx.set_global(PopupOpenSeq(0));
+    cx.set_global(PopupAnim::default());
     let (mut tray, events) = match Tray::new() {
         Ok(tray) => tray,
         Err(error) => {
@@ -1082,9 +1133,12 @@ pub fn run(cx: &mut App) {
                                 let dims = popup_dimensions(&s);
                                 let (fl, ft, fr, fb) = cp.map_or((0., 0., 0., 0.), fillet_insets);
                                 let next_seq = cx
-                                    .try_global::<PopupOpenSeq>()
-                                    .map_or(1, |sq| sq.0.wrapping_add(1));
-                                cx.set_global(PopupOpenSeq(next_seq));
+                                    .try_global::<PopupAnim>()
+                                    .map_or(1, |a| a.seq.wrapping_add(1));
+                                cx.set_global(PopupAnim {
+                                    seq: next_seq,
+                                    closing: false,
+                                });
                                 cx.set_global(TrayState(s));
                                 (dims.0 + fl + fr, dims.1 + ft + fb, cp)
                             }) else {
@@ -1092,8 +1146,9 @@ pub fn run(cx: &mut App) {
                             };
                             let _ = cx.update(|cx| {
                                 if let Some(pop) = cx.try_global::<PopupWindow>().map(|p| p.0) {
-                                    let _ = pop.update(cx, |_, win, _| {
+                                    let _ = pop.update(cx, |_, win, cx| {
                                         win.resize(size(px(width), px(height)));
+                                        cx.notify();
                                     });
                                 }
                             });
@@ -1135,11 +1190,29 @@ pub fn run(cx: &mut App) {
                                             || unsafe { WindowFromPoint(cursor) } == icon_surface);
                                     if over_icon || contains(bounds) {
                                         outside_ticks = 0;
+                                        let _ = cx.update(|cx| {
+                                            let cur = cx
+                                                .try_global::<PopupAnim>()
+                                                .copied()
+                                                .unwrap_or_default();
+                                            if cur.closing {
+                                                cx.set_global(PopupAnim {
+                                                    seq: cur.seq.wrapping_add(1),
+                                                    closing: false,
+                                                });
+                                                if let Some(pop) =
+                                                    cx.try_global::<PopupWindow>().map(|p| p.0)
+                                                {
+                                                    let _ = pop.update(cx, |_, _, cx| cx.notify());
+                                                }
+                                            }
+                                        });
                                     } else {
                                         outside_ticks += 1;
                                         if outside_ticks >= 5 {
-                                            unsafe { ShowWindowAsync(window, SW_HIDE) };
-                                            break;
+                                            let _ = cx.update(|cx| {
+                                                hide_popup_animated(window, cx);
+                                            });
                                         }
                                     }
                                 }
