@@ -4,9 +4,12 @@ use crate::{
     providers::registry,
     state::{Action, AppState},
     surfaces::readout::provider_mark_for_bg,
-    ui::components::{
-        BadgeTone, BtnSize, BtnVariant, badge_sm, external_arrow_icon, f_btn, f_card, page_title,
-        section_lbl, seg_btn, seg_group, subtitle, toggle_switch,
+    ui::{
+        components::{
+            BadgeTone, BtnSize, BtnVariant, badge_sm, external_arrow_icon, f_btn, f_card,
+            page_title, section_lbl, seg_btn, seg_group, subtitle, toggle_switch,
+        },
+        shell::ClosingFlags,
     },
 };
 use gpui::{
@@ -65,6 +68,7 @@ fn drag_grip(t: ShellTokens) -> gpui::Div {
 pub fn render_providers(
     state: &AppState,
     t: ShellTokens,
+    closing: &ClosingFlags,
     on_action: &(impl Fn(Action, &mut gpui::Window, &mut gpui::App) + 'static + Clone),
 ) -> AnyElement {
     let mut filter_bar = seg_group(t);
@@ -221,7 +225,7 @@ pub fn render_providers(
             grid = grid.child(
                 div()
                     .min_w_0()
-                    .child(render_enabled_card(state, id, t, on_action))
+                    .child(render_enabled_card(state, id, t, closing, on_action))
                     .with_animation(
                         gpui::ElementId::Name(format!("pen-anim-{}", id.0).into()),
                         Animation::new(dur_ms(MS_PAGE_ENTER, state.reduced_motion))
@@ -300,6 +304,7 @@ fn render_enabled_card(
     state: &AppState,
     id: ProviderId,
     t: ShellTokens,
+    closing: &ClosingFlags,
     on_action: &(impl Fn(Action, &mut gpui::Window, &mut gpui::App) + 'static + Clone),
 ) -> AnyElement {
     let meta = registry::get(id).meta;
@@ -325,6 +330,7 @@ fn render_enabled_card(
     let on_move_cb = on_action.clone();
     let on_drop_cb = on_action.clone();
     let menu_open = state.open_src_menu == Some(id);
+    let menu_closing = !menu_open && closing.src_menu == Some(id);
 
     let mut foot_right = div().flex().items_center().gap(px(4.)).child(
         f_btn(
@@ -376,7 +382,7 @@ fn render_enabled_card(
         )
         .on_click(move |_, w, cx| on_src(Action::ToggleSourceMenu(id), w, cx)),
     );
-    if menu_open {
+    if menu_open || menu_closing {
         let mut menu = div()
             .absolute()
             .top(px(30.))
@@ -419,11 +425,31 @@ fn render_enabled_card(
                     }),
             );
         }
-        src_area = src_area.child(menu.with_animation(
-            gpui::ElementId::Name(format!("psrc-bloom-{}", id.0).into()),
-            Animation::new(dur_ms(150, state.reduced_motion)).with_easing(ease_out_quint()),
-            |el, d| el.opacity(d).mt(px(-4. * (1.0 - d))),
-        ));
+        src_area = src_area.child(
+            menu.with_animation(
+                gpui::ElementId::Name(
+                    format!(
+                        "{}-{}",
+                        if menu_closing {
+                            "psrc-unbloom"
+                        } else {
+                            "psrc-bloom"
+                        },
+                        id.0
+                    )
+                    .into(),
+                ),
+                Animation::new(dur_ms(
+                    if menu_closing { 140 } else { 150 },
+                    state.reduced_motion,
+                ))
+                .with_easing(ease_out_quint()),
+                move |el, d| {
+                    let p = if menu_closing { d } else { 1.0 - d };
+                    el.opacity(1.0 - p).mt(px(-4. * p))
+                },
+            ),
+        );
     }
 
     f_card(t)

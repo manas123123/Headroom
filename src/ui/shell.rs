@@ -17,11 +17,21 @@ use gpui::{
     ease_out_quint, prelude::*, px, rgb,
 };
 
+#[derive(Clone, Default)]
+pub struct ClosingFlags {
+    pub src_menu: Option<crate::domain::ProviderId>,
+    pub ins_customize: bool,
+    pub hot_panel: bool,
+    pub alert_panel: bool,
+    pub notice: Option<String>,
+}
+
 pub struct HeadroomApp {
     pub state: AppState,
     pub focus_handle: gpui::FocusHandle,
     pub popup_closing: bool,
     pub toast_closing: Option<ToastMessage>,
+    pub closing: ClosingFlags,
     pub on_sync_tray: Option<Box<dyn Fn(&AppState, &mut gpui::App) + 'static>>,
     pub on_hide_or_quit: Option<Box<dyn Fn(bool, &mut gpui::App) + 'static>>,
     pub on_desktop_popup: Option<Box<dyn Fn(PopupMode, &mut gpui::App) + 'static>>,
@@ -34,6 +44,7 @@ impl HeadroomApp {
             focus_handle: cx.focus_handle(),
             popup_closing: false,
             toast_closing: None,
+            closing: ClosingFlags::default(),
             on_sync_tray: None,
             on_hide_or_quit: None,
             on_desktop_popup: None,
@@ -94,6 +105,111 @@ impl HeadroomApp {
                 }
                 Action::SendTestToast => {
                     self.toast_closing = None;
+                }
+                Action::DismissNotice if self.state.notice.is_some() => {
+                    if self.closing.notice.is_none() {
+                        self.closing.notice = self.state.notice.take();
+                        cx.spawn(async move |this, cx| {
+                            cx.background_executor()
+                                .timer(std::time::Duration::from_millis(150))
+                                .await;
+                            let _ = this.update(cx, |app, cx| {
+                                app.closing.notice = None;
+                                cx.notify();
+                            });
+                        })
+                        .detach();
+                        #[cfg(windows)]
+                        crate::tray::mark_ui_active_ms(180);
+                        cx.notify();
+                    }
+                    return;
+                }
+                Action::ToggleHotCorner if self.state.hot_enabled => {
+                    self.closing.hot_panel = true;
+                    cx.spawn(async move |this, cx| {
+                        cx.background_executor()
+                            .timer(std::time::Duration::from_millis(150))
+                            .await;
+                        let _ = this.update(cx, |app, cx| {
+                            app.closing.hot_panel = false;
+                            cx.notify();
+                        });
+                    })
+                    .detach();
+                }
+                Action::ToggleHotCorner => {
+                    self.closing.hot_panel = false;
+                }
+                Action::ToggleAlert if self.state.alert_enabled => {
+                    self.closing.alert_panel = true;
+                    cx.spawn(async move |this, cx| {
+                        cx.background_executor()
+                            .timer(std::time::Duration::from_millis(150))
+                            .await;
+                        let _ = this.update(cx, |app, cx| {
+                            app.closing.alert_panel = false;
+                            cx.notify();
+                        });
+                    })
+                    .detach();
+                }
+                Action::ToggleAlert => {
+                    self.closing.alert_panel = false;
+                }
+                Action::InsightsToggleCustomize if self.state.ins_customize_open => {
+                    self.closing.ins_customize = true;
+                    cx.spawn(async move |this, cx| {
+                        cx.background_executor()
+                            .timer(std::time::Duration::from_millis(140))
+                            .await;
+                        let _ = this.update(cx, |app, cx| {
+                            app.closing.ins_customize = false;
+                            cx.notify();
+                        });
+                    })
+                    .detach();
+                }
+                Action::InsightsToggleCustomize => {
+                    self.closing.ins_customize = false;
+                }
+                Action::ToggleSourceMenu(id) if self.state.open_src_menu == Some(*id) => {
+                    let prev = *id;
+                    self.closing.src_menu = Some(prev);
+                    cx.spawn(async move |this, cx| {
+                        cx.background_executor()
+                            .timer(std::time::Duration::from_millis(140))
+                            .await;
+                        let _ = this.update(cx, |app, cx| {
+                            if app.closing.src_menu == Some(prev) {
+                                app.closing.src_menu = None;
+                                cx.notify();
+                            }
+                        });
+                    })
+                    .detach();
+                }
+                Action::ToggleSourceMenu(_) => {
+                    self.closing.src_menu = None;
+                }
+                Action::CloseSourceMenu | Action::PickSource { .. }
+                    if self.state.open_src_menu.is_some() =>
+                {
+                    if let Some(prev) = self.state.open_src_menu {
+                        self.closing.src_menu = Some(prev);
+                        cx.spawn(async move |this, cx| {
+                            cx.background_executor()
+                                .timer(std::time::Duration::from_millis(140))
+                                .await;
+                            let _ = this.update(cx, |app, cx| {
+                                if app.closing.src_menu == Some(prev) {
+                                    app.closing.src_menu = None;
+                                    cx.notify();
+                                }
+                            });
+                        })
+                        .detach();
+                    }
                 }
                 _ => {}
             }
@@ -477,10 +593,10 @@ impl Render for HeadroomApp {
         // Active page body
         let page_el = match self.state.page {
             Page::Overview => render_overview(&self.state, t, &on_action),
-            Page::Insights => render_insights(&self.state, t, &on_action),
-            Page::Providers => render_providers(&self.state, t, &on_action),
+            Page::Insights => render_insights(&self.state, t, &self.closing, &on_action),
+            Page::Providers => render_providers(&self.state, t, &self.closing, &on_action),
             Page::Studio => render_studio(&self.state, t, &on_action),
-            Page::Settings => render_settings(&self.state, t, &on_action),
+            Page::Settings => render_settings(&self.state, t, &self.closing, &on_action),
         };
 
         let mut inner = div()
@@ -489,7 +605,8 @@ impl Render for HeadroomApp {
             .flex()
             .flex_col()
             .gap(px(16.));
-        if let Some(msg) = &self.state.notice {
+        let notice_is_closing = self.state.notice.is_none() && self.closing.notice.is_some();
+        if let Some(msg) = self.state.notice.as_ref().or(self.closing.notice.as_ref()) {
             let on_dis = on_action.clone();
             inner = inner.child(
                 div()
@@ -511,10 +628,23 @@ impl Render for HeadroomApp {
                             .on_click(move |_, w, cx| on_dis(Action::DismissNotice, w, cx)),
                     )
                     .with_animation(
-                        "notice-in",
-                        Animation::new(dur_ms(180, self.state.reduced_motion))
-                            .with_easing(ease_out_quint()),
-                        |el, d| el.opacity(d).mt(px(-6. * (1.0 - d))),
+                        gpui::ElementId::Name(
+                            if notice_is_closing {
+                                "notice-out"
+                            } else {
+                                "notice-in"
+                            }
+                            .into(),
+                        ),
+                        Animation::new(dur_ms(
+                            if notice_is_closing { 150 } else { 180 },
+                            self.state.reduced_motion,
+                        ))
+                        .with_easing(ease_out_quint()),
+                        move |el, d| {
+                            let p = if notice_is_closing { d } else { 1.0 - d };
+                            el.opacity(1.0 - p).mt(px(-6. * p))
+                        },
                     ),
             );
         }

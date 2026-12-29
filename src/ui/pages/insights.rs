@@ -11,9 +11,12 @@ use crate::{
     domain::{HeatmapMode, InsightsCardId, InsightsRange, Page, ProviderId, Scenario},
     providers::{provider_color, registry},
     state::{Action, AppState},
-    ui::components::{
-        BadgeTone, BtnSize, BtnVariant, badge_sm, f_btn, f_card, page_title, paint_dashed_line,
-        paint_filled_area, paint_polyline, rgba_from_rgb, seg_btn, seg_group, subtitle,
+    ui::{
+        components::{
+            BadgeTone, BtnSize, BtnVariant, badge_sm, f_btn, f_card, page_title, paint_dashed_line,
+            paint_filled_area, paint_polyline, rgba_from_rgb, seg_btn, seg_group, subtitle,
+        },
+        shell::ClosingFlags,
     },
 };
 use gpui::{
@@ -24,6 +27,7 @@ use gpui::{
 pub fn render_insights(
     state: &AppState,
     t: ShellTokens,
+    closing: &ClosingFlags,
     on_action: &(impl Fn(Action, &mut gpui::Window, &mut gpui::App) + 'static + Clone),
 ) -> AnyElement {
     let active = state.active_providers();
@@ -233,7 +237,8 @@ pub fn render_insights(
         .child(toolbar);
 
     // Collapsible card picker
-    if state.ins_customize_open {
+    let picker_closing = !state.ins_customize_open && closing.ins_customize;
+    if state.ins_customize_open || picker_closing {
         let on_show_all = on_action.clone();
         let mut picker_chips = div().flex().flex_wrap().gap(px(6.));
         for cid in InsightsCardId::ALL {
@@ -279,10 +284,20 @@ pub fn render_insights(
                 )
                 .child(picker_chips)
                 .with_animation(
-                    "ins-picker-bloom",
-                    Animation::new(crate::design::dur_ms(150, state.reduced_motion))
-                        .with_easing(ease_out_quint()),
-                    |el, d| el.opacity(d).mt(px(-4. * (1.0 - d))),
+                    if picker_closing {
+                        "ins-picker-out"
+                    } else {
+                        "ins-picker-bloom"
+                    },
+                    Animation::new(crate::design::dur_ms(
+                        if picker_closing { 140 } else { 150 },
+                        state.reduced_motion,
+                    ))
+                    .with_easing(ease_out_quint()),
+                    move |el, d| {
+                        let p = if picker_closing { d } else { 1.0 - d };
+                        el.opacity(1.0 - p).mt(px(-4. * p))
+                    },
                 ),
         );
     }

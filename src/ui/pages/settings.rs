@@ -2,9 +2,12 @@ use crate::{
     design::{MS_ACCORDION, ShellTokens, c, dur_ms, rgb_a},
     domain::{AlertScope, HotPosition, REFRESH_INTERVALS},
     state::{Action, AppState},
-    ui::components::{
-        BtnSize, BtnVariant, f_btn, f_card, f_row, page_title, section_lbl, seg_btn, seg_group,
-        step_slider, toggle_switch,
+    ui::{
+        components::{
+            BtnSize, BtnVariant, f_btn, f_card, f_row, page_title, section_lbl, seg_btn, seg_group,
+            step_slider, toggle_switch,
+        },
+        shell::ClosingFlags,
     },
 };
 use gpui::{
@@ -14,6 +17,7 @@ use gpui::{
 pub fn render_settings(
     state: &AppState,
     t: ShellTokens,
+    closing: &ClosingFlags,
     on_action: &(impl Fn(Action, &mut gpui::Window, &mut gpui::App) + 'static + Clone),
 ) -> AnyElement {
     let on_hot = on_action.clone();
@@ -38,7 +42,8 @@ pub fn render_settings(
                     .on_click(move |_, w, cx| on_hot(Action::ToggleHotCorner, w, cx)),
             ),
     );
-    if state.hot_enabled {
+    let hot_closing = !state.hot_enabled && closing.hot_panel;
+    if state.hot_enabled || hot_closing {
         let mut delay_seg = seg_group(t);
         for ms in [200u32, 350, 600] {
             let cb = on_action.clone();
@@ -153,10 +158,20 @@ pub fn render_settings(
                             ),
                     )
                     .with_animation(
-                        "set-hot-acc",
-                        Animation::new(dur_ms(MS_ACCORDION, state.reduced_motion))
-                            .with_easing(ease_out_quint()),
-                        |el, d| el.opacity(d).mt(px(-6. * (1.0 - d))),
+                        if hot_closing {
+                            "set-hot-acc-out"
+                        } else {
+                            "set-hot-acc"
+                        },
+                        Animation::new(dur_ms(
+                            if hot_closing { 150 } else { MS_ACCORDION },
+                            state.reduced_motion,
+                        ))
+                        .with_easing(ease_out_quint()),
+                        move |el, d| {
+                            let p = if hot_closing { d } else { 1.0 - d };
+                            el.opacity(1.0 - p).mt(px(-6. * p))
+                        },
                     ),
             );
     }
@@ -182,7 +197,8 @@ pub fn render_settings(
                     .on_click(move |_, w, cx| on_alert(Action::ToggleAlert, w, cx)),
             ),
     );
-    if state.alert_enabled {
+    let alert_closing = !state.alert_enabled && closing.alert_panel;
+    if state.alert_enabled || alert_closing {
         let mut scope_seg = seg_group(t);
         for sc in AlertScope::ALL {
             let cb = on_action.clone();
@@ -286,13 +302,23 @@ pub fn render_settings(
                                 t,
                             )
                             .on_click(move |_, w, cx| on_ar(Action::ToggleAlertReset, w, cx)),
-                        )
-                        .with_animation(
-                            "set-alert-acc",
-                            Animation::new(dur_ms(MS_ACCORDION, state.reduced_motion))
-                                .with_easing(ease_out_quint()),
-                            |el, d| el.opacity(d).mt(px(-6. * (1.0 - d))),
                         ),
+                )
+                .with_animation(
+                    if alert_closing {
+                        "set-alert-acc-out"
+                    } else {
+                        "set-alert-acc"
+                    },
+                    Animation::new(dur_ms(
+                        if alert_closing { 150 } else { MS_ACCORDION },
+                        state.reduced_motion,
+                    ))
+                    .with_easing(ease_out_quint()),
+                    move |el, d| {
+                        let p = if alert_closing { d } else { 1.0 - d };
+                        el.opacity(1.0 - p).mt(px(-6. * p))
+                    },
                 ),
         );
     }
