@@ -266,6 +266,7 @@ pub fn rgba_from_rgb(rgb24: u32, alpha: f32) -> u32 {
 }
 
 /// Draws a crisp concave inverted fillet triangle with circular cutout for notch blending.
+#[allow(dead_code)]
 pub fn paint_concave_fillet(w: &mut Window, b: Bounds<Pixels>, corner: FilletCorner, rgb24: u32) {
     let steps = 12usize;
     let mut pb = PathBuilder::fill();
@@ -309,6 +310,7 @@ pub fn paint_concave_fillet(w: &mut Window, b: Bounds<Pixels>, corner: FilletCor
     }
 }
 
+#[allow(dead_code)]
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum FilletCorner {
     TopLeft,
