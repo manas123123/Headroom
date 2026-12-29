@@ -603,8 +603,41 @@ fn create_popup(cx: &mut AsyncApp) -> Result<HWND, Box<dyn Error>> {
         )
     })??;
     let hwnd = handle.update(cx, |_, window, _| native_handle(window))??;
+    disable_dwm_popup_border(hwnd);
     let _ = cx.update(|cx| cx.set_global(PopupWindow(handle)));
     Ok(hwnd)
+}
+
+fn disable_dwm_popup_border(hwnd: HWND) {
+    #[link(name = "dwmapi")]
+    unsafe extern "system" {
+        fn DwmSetWindowAttribute(
+            hwnd: HWND,
+            dwattribute: u32,
+            pvattribute: *const std::ffi::c_void,
+            cbattribute: u32,
+        ) -> i32;
+    }
+    const DWMWA_WINDOW_CORNER_PREFERENCE: u32 = 33;
+    const DWMWA_BORDER_COLOR: u32 = 34;
+    const DWMWCP_DONOTROUND: u32 = 1;
+    const DWMWA_COLOR_NONE: u32 = 0xFFFF_FFFE;
+    unsafe {
+        let corner = DWMWCP_DONOTROUND;
+        let _ = DwmSetWindowAttribute(
+            hwnd,
+            DWMWA_WINDOW_CORNER_PREFERENCE,
+            (&corner as *const u32).cast(),
+            size_of::<u32>() as u32,
+        );
+        let color = DWMWA_COLOR_NONE;
+        let _ = DwmSetWindowAttribute(
+            hwnd,
+            DWMWA_BORDER_COLOR,
+            (&color as *const u32).cast(),
+            size_of::<u32>() as u32,
+        );
+    }
 }
 
 fn show_popup(
