@@ -125,6 +125,13 @@ pub fn render_skin_vis(
                 theme.accent
             };
             let label = format!("{val}%");
+            let fill_frac = if val == 0 {
+                0.0
+            } else if val >= 100 {
+                1.0
+            } else {
+                0.12 + (val as f32 / 100.0) * 0.76
+            };
             div()
                 .relative()
                 .w_full()
@@ -147,7 +154,7 @@ pub fn render_skin_vis(
                         .bottom_0()
                         .left_0()
                         .right_0()
-                        .h(relative((val as f32 / 100.0).clamp(0.0, 1.0)))
+                        .h(relative(fill_frac))
                         .overflow_hidden()
                         .child(
                             div()
@@ -240,11 +247,13 @@ pub fn render_skin_vis(
                     let bw = f32::from(b.size.width);
                     let bh = f32::from(b.size.height);
                     let n = COL_OFFSETS.len();
-                    let gap = 3.5 * scale;
-                    let raw_w = (bw - gap * (n - 1) as f32) / n as f32;
-                    let bar_w = raw_w.min(18.0 * scale).max(2.0);
+                    let min_gap = 3.5 * scale;
+                    let raw_w = (bw - min_gap * (n - 1) as f32) / n as f32;
+                    let bar_w = raw_w.min(26.0 * scale).max(2.0);
+                    let gap = ((bw - bar_w * n as f32) / (n - 1).max(1) as f32)
+                        .clamp(min_gap, 10.0 * scale);
                     let total_w = bar_w * n as f32 + gap * (n - 1) as f32;
-                    let ox = f32::from(b.origin.x) + (bw - total_w) * 0.5;
+                    let ox = f32::from(b.origin.x) + ((bw - total_w) * 0.5).max(0.0);
                     let by = f32::from(b.origin.y) + bh;
                     for (i, &o) in COL_OFFSETS.iter().enumerate() {
                         let pct = ((rem.saturating_add(o)).min(100) as f32 / 100.0).max(0.10);

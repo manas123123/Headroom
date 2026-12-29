@@ -65,20 +65,23 @@ pub fn render_popup(
         .map_or(opts.skin.width(), |mw| opts.skin.width().min(mw));
     let two_col = !opts.skin.stacked() && ids.len() >= 2 && opts.skin != SkinId::CompactRows;
 
-    let mut cards_wrap = div().w_full().flex().flex_col().gap(s(7.));
+    let mut cards_wrap = div()
+        .w_full()
+        .when(opts.fill_window, |d| d.flex_1())
+        .flex()
+        .flex_col()
+        .gap(s(7.));
     if two_col {
-        let mut grid = div().w_full().flex().flex_col().gap(s(7.));
-        for pair in ids.chunks(2) {
-            let mut row_el = div().w_full().flex().gap(s(7.));
-            for &id in pair {
-                row_el = row_el.child(
-                    div()
-                        .flex_1()
-                        .min_w_0()
-                        .child(render_provider_card(state, id, &opts, scale, &on_action)),
-                );
-            }
-            grid = grid.child(row_el);
+        let mut grid = div()
+            .w_full()
+            .when(opts.fill_window, |d| d.flex_1())
+            .grid()
+            .grid_cols(2)
+            .gap(s(7.));
+        for &id in ids {
+            grid = grid.child(div().w_full().min_w_0().child(render_provider_card(
+                state, id, &opts, scale, true, &on_action,
+            )));
         }
         cards_wrap = grid;
     } else if ids.is_empty() {
@@ -96,8 +99,9 @@ pub fn render_popup(
         );
     } else {
         for &id in ids {
-            cards_wrap =
-                cards_wrap.child(render_provider_card(state, id, &opts, scale, &on_action));
+            cards_wrap = cards_wrap.child(render_provider_card(
+                state, id, &opts, scale, false, &on_action,
+            ));
         }
     }
 
@@ -342,6 +346,7 @@ fn render_provider_card(
     id: ProviderId,
     opts: &PopupOpts<'_>,
     scale: f32,
+    two_col: bool,
     on_action: &(impl Fn(Action, &mut gpui::Window, &mut gpui::App) + 'static + Clone),
 ) -> AnyElement {
     let s = |v: f32| px(v * scale);
@@ -372,9 +377,12 @@ fn render_provider_card(
         .flex()
         .items_center()
         .justify_between()
+        .gap(s(4.))
         .text_size(s(11.))
         .child(
             div()
+                .min_w_0()
+                .truncate()
                 .font_weight(FontWeight::SEMIBOLD)
                 .text_color(rgb(theme.text))
                 .child(meta.short),
@@ -388,7 +396,9 @@ fn render_provider_card(
     if let Some(txt) = badge_text {
         hdr = hdr.child(
             div()
-                .text_size(s(10.))
+                .flex_none()
+                .whitespace_nowrap()
+                .text_size(s(if two_col { 9.5 } else { 10. }))
                 .text_color(rgb_a(theme.text, 0.56))
                 .child(txt),
         );
@@ -557,7 +567,12 @@ fn render_provider_card(
         let reset_str = if q.unused {
             String::new()
         } else {
-            q.fmt_reset(state.show_clock)
+            let full = q.fmt_reset(state.show_clock);
+            if two_col {
+                full.strip_prefix("in ").unwrap_or(&full).to_string()
+            } else {
+                full
+            }
         };
         let mut btn = div()
             .id(gpui::ElementId::Name(
@@ -585,17 +600,22 @@ fn render_provider_card(
                     .flex()
                     .items_center()
                     .justify_between()
-                    .text_size(s(10.5))
-                    .child(div().text_color(rgb_a(theme.text, 0.56)).child(if wi == 0 {
-                        "5h"
-                    } else {
-                        "Weekly"
-                    }))
+                    .gap(s(4.))
+                    .text_size(s(if two_col { 9.5 } else { 10.5 }))
+                    .child(
+                        div()
+                            .flex_none()
+                            .whitespace_nowrap()
+                            .text_color(rgb_a(theme.text, 0.56))
+                            .child(if wi == 0 { "5h" } else { "Weekly" }),
+                    )
                     .child(
                         div()
                             .flex()
+                            .flex_none()
                             .items_center()
-                            .gap(s(5.))
+                            .gap(s(if two_col { 4. } else { 5. }))
+                            .whitespace_nowrap()
                             .when(!reset_str.is_empty(), |d| {
                                 d.child(div().text_color(rgb_a(theme.text, 0.56)).child(reset_str))
                             })
