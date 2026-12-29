@@ -53,6 +53,17 @@ pub fn f_btn(
         })
         .whitespace_nowrap()
         .cursor_pointer()
-        .hover(move |s| s.bg(c(hover_bg)).text_color(c(fg)))
+        .hover(move |s| match variant {
+            BtnVariant::Default => s
+                .bg(c(hover_bg))
+                .border_color(c(t.stroke_strong))
+                .text_color(c(fg)),
+            BtnVariant::Accent | BtnVariant::Danger => s.opacity(0.92),
+            BtnVariant::Ghost => s.bg(c(hover_bg)).text_color(c(t.text)),
+        })
+        .active(move |s| match variant {
+            BtnVariant::Accent | BtnVariant::Danger => s.opacity(0.84),
+            _ => s.bg(c(t.card_solid)),
+        })
         .child(label.into())
 }

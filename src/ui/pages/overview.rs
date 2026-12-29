@@ -158,6 +158,7 @@ pub fn render_overview(
         .gap(px(12.))
         .w_full()
         .child(kpi_card(
+            "ov-kpi-providers",
             "PROVIDERS",
             Some(badge_sm("Live", BadgeTone::Ok, true, t)),
             div()
@@ -180,6 +181,7 @@ pub fn render_overview(
             t,
         ))
         .child(kpi_card(
+            "ov-kpi-avg5",
             "AVG 5H HEADROOM",
             None,
             div()
@@ -201,6 +203,7 @@ pub fn render_overview(
             t,
         ))
         .child(kpi_card(
+            "ov-kpi-tight",
             "TIGHTEST QUOTA",
             lowest
                 .filter(|x| x.3 <= state.alert_threshold)
@@ -224,6 +227,7 @@ pub fn render_overview(
             t,
         ))
         .child(kpi_card(
+            "ov-kpi-reset",
             "NEXT RESET",
             None,
             div()
@@ -252,10 +256,12 @@ pub fn render_overview(
         .w_full()
         .child(
             f_card(t)
+                .id("ov-bento-popup")
                 .flex_1()
                 .min_w_0()
                 .gap(px(10.))
                 .p(px(14.))
+                .hover(move |s| s.border_color(c(t.stroke_strong)).bg(c(t.card_hover)))
                 .child(
                     div()
                         .flex()
@@ -313,9 +319,11 @@ pub fn render_overview(
                 .gap(px(12.))
                 .child(
                     f_card(t)
+                        .id("ov-bento-readout")
                         .flex_1()
                         .gap(px(10.))
                         .p(px(14.))
+                        .hover(move |s| s.border_color(c(t.stroke_strong)).bg(c(t.card_hover)))
                         .child(
                             div()
                                 .flex()
@@ -378,9 +386,11 @@ pub fn render_overview(
                 )
                 .child(
                     f_card(t)
+                        .id("ov-bento-hotcorner")
                         .flex_1()
                         .gap(px(10.))
                         .p(px(14.))
+                        .hover(move |s| s.border_color(c(t.stroke_strong)).bg(c(t.card_hover)))
                         .child(
                             div()
                                 .flex()
@@ -492,48 +502,54 @@ pub fn render_overview(
                 .child(external_arrow_icon(t.text_2, 12.))
                 .on_click(move |_, w, cx| on_dash(Action::OpenDashboard(id), w, cx)),
             );
-            let mut card = f_card(t).flex_1().min_w_0().gap(px(12.)).child(
-                div()
-                    .flex()
-                    .items_center()
-                    .justify_between()
-                    .gap(px(8.))
-                    .child(
-                        div()
-                            .flex()
-                            .items_center()
-                            .gap(px(10.))
-                            .child(provider_mark_for_bg(id, 30., t.is_light()))
-                            .child(
-                                div()
-                                    .flex()
-                                    .flex_col()
-                                    .gap(px(3.))
-                                    .child(
-                                        div()
-                                            .text_size(px(14.))
-                                            .font_weight(FontWeight::SEMIBOLD)
-                                            .text_color(c(t.text))
-                                            .child(meta.name),
-                                    )
-                                    .child(
-                                        div()
-                                            .flex()
-                                            .gap(px(6.))
-                                            .child(badge_sm(conn.label(), tone, true, t))
-                                            .when_some(cr, |d, v| {
-                                                d.child(badge_sm(
-                                                    format!("{v} cr"),
-                                                    BadgeTone::Neutral,
-                                                    false,
-                                                    t,
-                                                ))
-                                            }),
-                                    ),
-                            ),
-                    )
-                    .child(card_actions),
-            );
+            let mut card = f_card(t)
+                .id(gpui::ElementId::Name(format!("ov-win-{}", id.0).into()))
+                .flex_1()
+                .min_w_0()
+                .gap(px(12.))
+                .hover(move |s| s.border_color(c(t.stroke_strong)))
+                .child(
+                    div()
+                        .flex()
+                        .items_center()
+                        .justify_between()
+                        .gap(px(8.))
+                        .child(
+                            div()
+                                .flex()
+                                .items_center()
+                                .gap(px(10.))
+                                .child(provider_mark_for_bg(id, 30., t.is_light()))
+                                .child(
+                                    div()
+                                        .flex()
+                                        .flex_col()
+                                        .gap(px(3.))
+                                        .child(
+                                            div()
+                                                .text_size(px(14.))
+                                                .font_weight(FontWeight::SEMIBOLD)
+                                                .text_color(c(t.text))
+                                                .child(meta.name),
+                                        )
+                                        .child(
+                                            div()
+                                                .flex()
+                                                .gap(px(6.))
+                                                .child(badge_sm(conn.label(), tone, true, t))
+                                                .when_some(cr, |d, v| {
+                                                    d.child(badge_sm(
+                                                        format!("{v} cr"),
+                                                        BadgeTone::Neutral,
+                                                        false,
+                                                        t,
+                                                    ))
+                                                }),
+                                        ),
+                                ),
+                        )
+                        .child(card_actions),
+                );
 
             if conn == crate::domain::ConnectionState::Checking {
                 card = card.child(
@@ -707,6 +723,8 @@ pub fn render_overview(
 
     let grid_col = rgba_from_rgb(t.text >> 8, 0.08);
     let hist_card = f_card(t)
+        .id("ov-history-card")
+        .hover(move |s| s.border_color(c(t.stroke_strong)))
         .child(
             div()
                 .flex()
@@ -812,12 +830,13 @@ pub fn render_overview(
 }
 
 fn kpi_card(
+    id: &'static str,
     label: &'static str,
     pill: Option<gpui::Div>,
     value: gpui::Div,
     sub: String,
     t: ShellTokens,
-) -> gpui::Div {
+) -> gpui::Stateful<gpui::Div> {
     let mut head = div()
         .flex()
         .items_center()
@@ -831,6 +850,7 @@ fn kpi_card(
         head = head.child(p);
     }
     div()
+        .id(id)
         .flex_1()
         .min_w_0()
         .flex()
@@ -843,6 +863,7 @@ fn kpi_card(
         .border_1()
         .border_color(c(t.stroke))
         .shadow(crate::design::card_shadows(t))
+        .hover(move |s| s.border_color(c(t.stroke_strong)).bg(c(t.card_hover)))
         .child(head)
         .child(value.text_color(c(t.text)))
         .child(
