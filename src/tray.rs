@@ -880,21 +880,21 @@ pub fn run(cx: &mut App) {
 fn popup_dimensions(state: &AppState) -> (f32, f32) {
     let ids = state.active_providers();
     let count = ids.len().min(4);
+    let rows = count.div_ceil(2);
     let scale = state.popup_scale as f32 / 100.0;
     let base_h = match state.skin {
         _ if count == 0 => 136.,
-        SkinId::Inline if count == 1 => 168.,
-        SkinId::Inline => POPUP_HEIGHT,
-        SkinId::Dots => 282.,
-        SkinId::Numerals | SkinId::NumeralsCompact => 256.,
-        SkinId::Lines => 264.,
-        SkinId::Columns => 244.,
-        SkinId::CompactRows => 264.,
-        SkinId::QuotaColumns => 294.,
-        SkinId::ProviderColumns => 228.,
-        _ => 246.,
+        SkinId::Inline => 56. + count as f32 * 112.,
+        SkinId::CompactRows => 56. + count as f32 * 84.,
+        SkinId::QuotaColumns => 56. + count as f32 * 112.,
+        SkinId::Dots => 56. + rows as f32 * 124.,
+        SkinId::Numerals | SkinId::NumeralsCompact => 56. + rows as f32 * 112.,
+        SkinId::Lines => 56. + rows as f32 * 116.,
+        SkinId::Columns => 56. + rows as f32 * 108.,
+        SkinId::ProviderColumns => 56. + rows as f32 * 102.,
+        _ => 56. + rows as f32 * 112.,
     };
-    let pager = if ids.len() > 4 { 20. } else { 0. };
+    let pager = if ids.len() > 4 { 22. } else { 0. };
     (state.skin.width() * scale, (base_h + pager) * scale)
 }
 
@@ -1104,16 +1104,20 @@ mod tests {
 
         s.enabled_order = vec![ProviderId(0), ProviderId(1)];
         let (_, h2) = popup_dimensions(&s);
-        assert_eq!(h2, POPUP_HEIGHT);
+        assert_eq!(h2, 280.);
+
+        s.enabled_order = (0..4).map(ProviderId).collect();
+        let (_, h4) = popup_dimensions(&s);
+        assert_eq!(h4, 504.);
 
         s.enabled_order = (0..5).map(ProviderId).collect();
         let (_, h5) = popup_dimensions(&s);
-        assert_eq!(h5, POPUP_HEIGHT + 20.);
+        assert_eq!(h5, 504. + 22.);
 
         s.skin = SkinId::Dots;
         s.popup_scale = 125;
         let (wd, hd) = popup_dimensions(&s);
         assert_eq!(wd, SkinId::Dots.width() * 1.25);
-        assert_eq!(hd, (282. + 20.) * 1.25);
+        assert_eq!(hd, (56. + 2. * 124. + 22.) * 1.25);
     }
 }

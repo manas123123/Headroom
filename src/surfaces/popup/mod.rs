@@ -101,6 +101,17 @@ pub fn render_popup(
         .gap(s(8.))
         .when(opts.fill_window, |d| d.w_full().h_full().overflow_hidden())
         .when(!opts.fill_window, |d| d.w(s(base_w)))
+        .when(opts.live && total_pages > 1, |d| {
+            let cb = on_action.clone();
+            d.on_scroll_wheel(move |ev, w, cx| {
+                let dy = ev.delta.pixel_delta(px(20.)).y;
+                if dy < px(-1.) {
+                    cb(Action::StepPopupPage(1), w, cx);
+                } else if dy > px(1.) {
+                    cb(Action::StepPopupPage(-1), w, cx);
+                }
+            })
+        })
         .p(s(11.))
         .rounded(if opts.fillets.is_some() {
             s(18.)
