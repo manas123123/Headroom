@@ -14,8 +14,8 @@ use raw_window_handle::{HasWindowHandle, RawWindowHandle};
 use windows_sys::Win32::{
     Foundation::{HWND, LPARAM, LRESULT, POINT, RECT, WPARAM},
     Graphics::Gdi::{
-        CreateRoundRectRgn, DeleteObject, GetMonitorInfoW, MONITOR_DEFAULTTONEAREST, MONITORINFO,
-        MonitorFromRect, SetWindowRgn,
+        ClientToScreen, CreateRoundRectRgn, DeleteObject, GetMonitorInfoW,
+        MONITOR_DEFAULTTONEAREST, MONITORINFO, MonitorFromRect, SetWindowRgn,
     },
     System::LibraryLoader::GetModuleHandleW,
     UI::{
@@ -31,6 +31,7 @@ use windows_sys::Win32::{
 use windows_sys::w;
 
 use crate::{
+    design::FONT_UI,
     domain::{HotPosition, Page, SkinId},
     state::{Action, AppState, SideEffect, reduce},
     surfaces::popup::{PopupOpts, render_popup},
@@ -77,7 +78,30 @@ struct Tray {
     _callbacks: Box<Callbacks>,
 }
 
-struct TrayPopup;
+struct TrayPopup {
+    focus_handle: gpui::FocusHandle,
+}
+
+impl TrayPopup {
+    fn new(window: &mut Window, cx: &mut Context<Self>) -> Self {
+        let focus_handle = cx.focus_handle();
+        cx.observe_global::<TrayState>(|_, cx| cx.notify()).detach();
+        cx.observe_window_activation(window, |_, window, cx| {
+            if !window.is_window_active() {
+                let pinned = cx.global::<TrayState>().0.popup_pinned;
+                if !pinned {
+                    hide_popup(window);
+                    let mut next = cx.global::<TrayState>().0.clone();
+                    next.popup_menu = false;
+                    cx.set_global(TrayState(next));
+                    cx.notify();
+                }
+            }
+        })
+        .detach();
+        Self { focus_handle }
+    }
+}
 
 impl Render for TrayPopup {
     fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
@@ -144,18 +168,32 @@ impl Render for TrayPopup {
             }
         };
 
-        render_popup(
-            &state,
-            PopupOpts {
-                skin: state.skin,
-                live: true,
-                fillets: None,
-                scaled: true,
-                id_prefix: "tray-pop",
-                max_width: None,
-            },
-            on_action,
-        )
+        gpui::div()
+            .size_full()
+            .font_family(FONT_UI)
+            .track_focus(&self.focus_handle)
+            .on_key_down(|ev, w, cx| {
+                if ev.keystroke.key == "escape" {
+                    let mut next = cx.global::<TrayState>().0.clone();
+                    next.popup_menu = false;
+                    cx.set_global(TrayState(next));
+                    hide_popup(w);
+                    cx.stop_propagation();
+                }
+            })
+            .child(render_popup(
+                &state,
+                PopupOpts {
+                    skin: state.skin,
+                    live: true,
+                    fillets: None,
+                    scaled: true,
+                    id_prefix: "tray-pop",
+                    max_width: None,
+                    fill_window: true,
+                },
+                on_action,
+            ))
     }
 }
 
@@ -523,7 +561,7 @@ fn create_popup(cx: &mut AsyncApp) -> Result<HWND, Box<dyn Error>> {
                     hide_popup(window);
                     false
                 });
-                cx.new(|_| TrayPopup)
+                cx.new(|cx| TrayPopup::new(window, cx))
             },
         )
     })??;
@@ -533,9 +571,9 @@ fn create_popup(cx: &mut AsyncApp) -> Result<HWND, Box<dyn Error>> {
 }
 
 fn show_popup(hwnd: HWND, anchor: RECT, width: f32, height: f32) -> io::Result<()> {
-    let (bounds, corner_diameter) = popup_placement(anchor, width, height)?;
-    let width = bounds.right - bounds.left;
-    let height = bounds.bottom - bounds.top;
+    let (mut bounds, corner_diameter) = popup_placement(anchor, width, height)?;
+    let req_w = bounds.right - bounds.left;
+    let req_h = bounds.bottom - bounds.top;
     unsafe {
         // Move the hidden window first so GPUI can process a monitor DPI change.
         if SetWindowPos(
@@ -543,32 +581,71 @@ fn show_popup(hwnd: HWND, anchor: RECT, width: f32, height: f32) -> io::Result<(
             HWND_TOPMOST,
             bounds.left,
             bounds.top,
-            width,
-            height,
+            req_w,
+            req_h,
             SWP_NOACTIVATE,
         ) == 0
         {
             return Err(io::Error::last_os_error());
         }
-        let region = CreateRoundRectRgn(
-            0,
-            0,
-            width + 1,
-            height + 1,
-            corner_diameter,
-            corner_diameter,
-        );
-        if !region.is_null() && SetWindowRgn(hwnd, region, 0) == 0 {
-            DeleteObject(region);
+        // Account for any non-client frame delta so the GPUI client area gets the full size.
+        let mut win_rect = RECT::default();
+        let mut client_rect = RECT::default();
+        if GetWindowRect(hwnd, &mut win_rect) != 0 && GetClientRect(hwnd, &mut client_rect) != 0 {
+            let nc_w = (win_rect.right - win_rect.left) - (client_rect.right - client_rect.left);
+            let nc_h = (win_rect.bottom - win_rect.top) - (client_rect.bottom - client_rect.top);
+            if nc_w > 0 || nc_h > 0 {
+                bounds.left -= nc_w;
+                bounds.top -= nc_h;
+                let _ = SetWindowPos(
+                    hwnd,
+                    HWND_TOPMOST,
+                    bounds.left,
+                    bounds.top,
+                    req_w + nc_w,
+                    req_h + nc_h,
+                    SWP_NOACTIVATE,
+                );
+                let _ = GetWindowRect(hwnd, &mut win_rect);
+                let _ = GetClientRect(hwnd, &mut client_rect);
+            }
+            let mut origin = POINT { x: 0, y: 0 };
+            let (cx0, cy0, cw, ch) = if ClientToScreen(hwnd, &mut origin) != 0 {
+                (
+                    origin.x - win_rect.left,
+                    origin.y - win_rect.top,
+                    client_rect.right - client_rect.left,
+                    client_rect.bottom - client_rect.top,
+                )
+            } else {
+                (0, 0, req_w, req_h)
+            };
+            let region = CreateRoundRectRgn(
+                cx0,
+                cy0,
+                cx0 + cw + 1,
+                cy0 + ch + 1,
+                corner_diameter,
+                corner_diameter,
+            );
+            if !region.is_null() && SetWindowRgn(hwnd, region, 0) == 0 {
+                DeleteObject(region);
+            }
+        } else {
+            let region =
+                CreateRoundRectRgn(0, 0, req_w + 1, req_h + 1, corner_diameter, corner_diameter);
+            if !region.is_null() && SetWindowRgn(hwnd, region, 0) == 0 {
+                DeleteObject(region);
+            }
         }
         if SetWindowPos(
             hwnd,
             HWND_TOPMOST,
             bounds.left,
             bounds.top,
-            width,
-            height,
-            SWP_SHOWWINDOW,
+            0,
+            0,
+            SWP_NOSIZE | SWP_SHOWWINDOW,
         ) == 0
         {
             return Err(io::Error::last_os_error());
@@ -752,7 +829,7 @@ fn popup_dimensions(state: &AppState) -> (f32, f32) {
     let scale = state.popup_scale as f32 / 100.0;
     let base_h = match state.skin {
         _ if count == 0 => 136.,
-        SkinId::Inline if count == 1 => 176.,
+        SkinId::Inline if count == 1 => 168.,
         SkinId::Inline => POPUP_HEIGHT,
         SkinId::Dots => 282.,
         SkinId::Numerals | SkinId::NumeralsCompact => 256.,
@@ -969,7 +1046,7 @@ mod tests {
 
         s.enabled_order = vec![ProviderId(0)];
         let (_, h1) = popup_dimensions(&s);
-        assert_eq!(h1, 176.);
+        assert_eq!(h1, 168.);
 
         s.enabled_order = vec![ProviderId(0), ProviderId(1)];
         let (_, h2) = popup_dimensions(&s);

@@ -413,6 +413,7 @@ impl Render for HeadroomApp {
                     scaled: true,
                     id_prefix: "live-pop",
                     max_width: None,
+                    fill_window: false,
                 },
                 on_action.clone(),
             );

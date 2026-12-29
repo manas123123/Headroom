@@ -17,6 +17,7 @@ pub struct PopupOpts<'a> {
     pub scaled: bool,
     pub id_prefix: &'a str,
     pub max_width: Option<f32>,
+    pub fill_window: bool,
 }
 
 pub fn render_popup(
@@ -98,7 +99,8 @@ pub fn render_popup(
         .flex()
         .flex_col()
         .gap(s(8.))
-        .w(s(base_w))
+        .when(opts.fill_window, |d| d.w_full().min_h_full())
+        .when(!opts.fill_window, |d| d.w(s(base_w)))
         .p(s(11.))
         .rounded(if opts.fillets.is_some() {
             s(18.)

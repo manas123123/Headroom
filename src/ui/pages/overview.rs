@@ -301,6 +301,7 @@ pub fn render_overview(
                                 scaled: false,
                                 id_prefix: "ov-prev",
                                 max_width: Some(292.),
+                                fill_window: false,
                             },
                             on_action.clone(),
                         )),
