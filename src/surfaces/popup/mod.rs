@@ -8,7 +8,7 @@ use crate::{
     state::{Action, AppState},
     surfaces::popup::{fillets::notch_fillets, skins::render_skin_vis},
 };
-use gpui::{AnyElement, FontWeight, div, prelude::*, px, rgb};
+use gpui::{AnyElement, FontWeight, PathBuilder, canvas, div, point, prelude::*, px, rgb};
 
 pub struct PopupOpts<'a> {
     pub skin: SkinId,
@@ -99,7 +99,7 @@ pub fn render_popup(
         .flex()
         .flex_col()
         .gap(s(8.))
-        .when(opts.fill_window, |d| d.w_full().min_h_full())
+        .when(opts.fill_window, |d| d.w_full().h_full().overflow_hidden())
         .when(!opts.fill_window, |d| d.w(s(base_w)))
         .p(s(11.))
         .rounded(if opts.fillets.is_some() {
@@ -159,7 +159,15 @@ pub fn render_popup(
                                 .when(!pinned, |d| d.text_color(rgb_a(theme.text, 0.65)))
                                 .hover(move |st| st.bg(rgb_a(theme.text, 0.12)))
                                 .on_click(move |_, w, cx| on_pin(Action::TogglePopupPin, w, cx))
-                                .child("•"),
+                                .child(render_pin_icon(
+                                    if pinned {
+                                        rgb(theme.accent)
+                                    } else {
+                                        rgb_a(theme.text, 0.72)
+                                    },
+                                    pinned,
+                                    scale,
+                                )),
                         )
                         .child(
                             div()
@@ -193,48 +201,6 @@ pub fn render_popup(
                         ),
                 ),
         );
-
-        if state.popup_menu {
-            let menu_items: [(&str, Action, bool); 4] = [
-                ("Open Headroom", Action::Navigate(Page::Overview), false),
-                ("Providers", Action::Navigate(Page::Providers), false),
-                ("Settings", Action::Navigate(Page::Settings), false),
-                ("Quit", Action::Quit, true),
-            ];
-            let mut menu = div()
-                .absolute()
-                .top(s(36.))
-                .right(s(10.))
-                .w(s(158.))
-                .p(s(4.))
-                .rounded(s(8.))
-                .bg(rgb(theme.card))
-                .border_1()
-                .border_color(rgb_a(theme.text, 0.18))
-                .flex()
-                .flex_col()
-                .gap(s(1.));
-            for (i, (label, act, danger)) in menu_items.into_iter().enumerate() {
-                let cb = on_action.clone();
-                menu = menu.child(
-                    div()
-                        .id(gpui::ElementId::Name(format!("{prefix}-menu-{i}").into()))
-                        .px(s(8.))
-                        .py(s(6.))
-                        .rounded(s(5.))
-                        .text_size(s(11.5))
-                        .text_color(rgb(if danger { theme.alert } else { theme.text }))
-                        .cursor_pointer()
-                        .hover(move |st| st.bg(rgb_a(theme.text, 0.10)))
-                        .on_click(move |_, w, cx| {
-                            cb(Action::ClosePopup, w, cx);
-                            cb(act.clone(), w, cx);
-                        })
-                        .child(label),
-                );
-            }
-            root = root.child(menu);
-        }
     }
 
     root = root.child(cards_wrap);
@@ -271,6 +237,51 @@ pub fn render_popup(
             );
         }
         root = root.child(pager);
+    }
+
+    if opts.live && state.popup_menu {
+        let prefix = opts.id_prefix;
+        let menu_items: [(&str, Action, bool); 4] = [
+            ("Open Headroom", Action::Navigate(Page::Overview), false),
+            ("Providers", Action::Navigate(Page::Providers), false),
+            ("Settings", Action::Navigate(Page::Settings), false),
+            ("Quit", Action::Quit, true),
+        ];
+        let mut menu = div()
+            .absolute()
+            .top(s(32.))
+            .right(s(10.))
+            .w(s(146.))
+            .p(s(3.))
+            .rounded(s(8.))
+            .bg(rgb(theme.card))
+            .border_1()
+            .border_color(rgb_a(theme.text, 0.20))
+            .shadow_lg()
+            .occlude()
+            .flex()
+            .flex_col()
+            .gap(s(1.));
+        for (i, (label, act, danger)) in menu_items.into_iter().enumerate() {
+            let cb = on_action.clone();
+            menu = menu.child(
+                div()
+                    .id(gpui::ElementId::Name(format!("{prefix}-menu-{i}").into()))
+                    .px(s(8.))
+                    .py(s(4.))
+                    .rounded(s(5.))
+                    .text_size(s(11.5))
+                    .text_color(rgb(if danger { theme.alert } else { theme.text }))
+                    .cursor_pointer()
+                    .hover(move |st| st.bg(rgb_a(theme.text, 0.12)))
+                    .on_click(move |_, w, cx| {
+                        cb(Action::ClosePopup, w, cx);
+                        cb(act.clone(), w, cx);
+                    })
+                    .child(label),
+            );
+        }
+        root = root.child(menu);
     }
 
     root.into_any_element()
@@ -519,4 +530,48 @@ fn render_provider_card(
     }
 
     card.into_any_element()
+}
+
+fn render_pin_icon(color: gpui::Rgba, filled: bool, scale: f32) -> impl IntoElement {
+    let icon_sz = px(12. * scale);
+    canvas(
+        |_, _, _| (),
+        move |b, _, w, _| {
+            let pt = |x: f32, y: f32| {
+                point(
+                    b.origin.x + b.size.width * x,
+                    b.origin.y + b.size.height * y,
+                )
+            };
+            // Pushpin head / body silhouette
+            let mut body = if filled {
+                PathBuilder::fill()
+            } else {
+                PathBuilder::stroke(px(1.2 * scale))
+            };
+            body.move_to(pt(0.32, 0.14));
+            body.line_to(pt(0.68, 0.14));
+            body.line_to(pt(0.68, 0.24));
+            body.line_to(pt(0.60, 0.29));
+            body.line_to(pt(0.62, 0.50));
+            body.line_to(pt(0.76, 0.60));
+            body.line_to(pt(0.24, 0.60));
+            body.line_to(pt(0.38, 0.50));
+            body.line_to(pt(0.40, 0.29));
+            body.line_to(pt(0.32, 0.24));
+            body.close();
+            if let Ok(path) = body.build() {
+                w.paint_path(path, color);
+            }
+            // Pin needle
+            let mut needle = PathBuilder::stroke(px(1.25 * scale));
+            needle.move_to(pt(0.50, 0.60));
+            needle.line_to(pt(0.50, 0.90));
+            if let Ok(path) = needle.build() {
+                w.paint_path(path, color);
+            }
+        },
+    )
+    .size(icon_sz)
+    .flex_none()
 }

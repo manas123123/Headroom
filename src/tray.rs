@@ -58,12 +58,15 @@ const POPUP_HEIGHT: f32 = 272.;
 
 enum Event {
     Activate(POINT),
+    ShowTray(RECT, HWND),
     HotCorner(RECT),
     Open(Page),
     Menu(POINT),
     ExplorerStarted,
     Quit,
 }
+
+const HOVER_DELAY_MS: u64 = 220;
 
 struct Callbacks {
     events: Sender<Event>,
@@ -691,12 +694,65 @@ pub fn run(cx: &mut App) {
         // Keep the lazily created popup hidden between activations.
         let mut popup: Option<HWND> = None;
         let mut pointer_tracking = None;
+        let mut hover_pending = None;
+        let event_tx = tray._callbacks.events.clone();
         while let Ok(event) = events.recv().await {
             match event {
-                Event::Activate(_) | Event::HotCorner(_) => {
-                    let (anchor, from_corner) = match event {
-                        Event::Activate(point) => (tray.icon_rect(point), false),
-                        Event::HotCorner(bounds) => (bounds, true),
+                Event::Activate(point) => {
+                    let hover_open = cx
+                        .update(|cx| cx.global::<TrayState>().0.hover_open)
+                        .unwrap_or(true);
+                    if !hover_open {
+                        continue;
+                    }
+                    if let Some(window) = popup
+                        && unsafe { IsWindowVisible(window) } != 0
+                    {
+                        continue;
+                    }
+                    let anchor = tray.icon_rect(point);
+                    let icon_surface = unsafe {
+                        WindowFromPoint(POINT {
+                            x: anchor.left + (anchor.right - anchor.left) / 2,
+                            y: anchor.top + (anchor.bottom - anchor.top) / 2,
+                        })
+                    };
+                    let tx = event_tx.clone();
+                    hover_pending = Some(cx.spawn(async move |cx| {
+                        let start = std::time::Instant::now();
+                        let delay = std::time::Duration::from_millis(HOVER_DELAY_MS);
+                        loop {
+                            cx.background_executor()
+                                .timer(std::time::Duration::from_millis(40))
+                                .await;
+                            let mut cursor = POINT::default();
+                            if unsafe { GetCursorPos(&mut cursor) } == 0 {
+                                return;
+                            }
+                            let inside = cursor.x >= anchor.left
+                                && cursor.x < anchor.right
+                                && cursor.y >= anchor.top
+                                && cursor.y < anchor.bottom;
+                            if !inside || unsafe { WindowFromPoint(cursor) } != icon_surface {
+                                return;
+                            }
+                            if start.elapsed() >= delay {
+                                let _ = tx.try_send(Event::ShowTray(anchor, icon_surface));
+                                return;
+                            }
+                        }
+                    }));
+                }
+                Event::ShowTray(_, _) | Event::HotCorner(_) => {
+                    hover_pending = None;
+                    let (anchor, from_corner, icon_surface) = match event {
+                        Event::ShowTray(bounds, surface) => (bounds, false, surface),
+                        Event::HotCorner(bounds) => (bounds, true, unsafe {
+                            WindowFromPoint(POINT {
+                                x: bounds.left + (bounds.right - bounds.left) / 2,
+                                y: bounds.top + (bounds.bottom - bounds.top) / 2,
+                            })
+                        }),
                         _ => unreachable!(),
                     };
                     if popup.is_none() {
@@ -710,17 +766,18 @@ pub fn run(cx: &mut App) {
                     }
                     if let Some(window) = popup {
                         if unsafe { IsWindowVisible(window) } == 0 {
-                            let icon_surface = unsafe {
-                                WindowFromPoint(POINT {
-                                    x: anchor.left + (anchor.right - anchor.left) / 2,
-                                    y: anchor.top + (anchor.bottom - anchor.top) / 2,
-                                })
-                            };
                             let Ok((width, height)) =
                                 cx.update(|cx| popup_dimensions(&cx.global::<TrayState>().0))
                             else {
                                 break;
                             };
+                            let _ = cx.update(|cx| {
+                                if let Some(pop) = cx.try_global::<PopupWindow>().map(|p| p.0) {
+                                    let _ = pop.update(cx, |_, win, _| {
+                                        win.resize(size(px(width), px(height)));
+                                    });
+                                }
+                            });
                             if let Err(error) = show_popup(window, anchor, width, height) {
                                 show_error(&error);
                                 continue;
@@ -770,6 +827,7 @@ pub fn run(cx: &mut App) {
                     }
                 }
                 Event::Menu(point) => {
+                    hover_pending = None;
                     if let Some(window) = popup {
                         unsafe { ShowWindowAsync(window, SW_HIDE) };
                     }
@@ -787,6 +845,7 @@ pub fn run(cx: &mut App) {
                     }
                 }
                 Event::Open(page) => {
+                    hover_pending = None;
                     if let Some(window) = popup {
                         unsafe { ShowWindowAsync(window, SW_HIDE) };
                     } else {
@@ -809,9 +868,13 @@ pub fn run(cx: &mut App) {
                         break;
                     }
                 }
-                Event::Quit => break,
+                Event::Quit => {
+                    hover_pending = None;
+                    break;
+                }
             }
         }
+        drop(hover_pending);
         drop(pointer_tracking);
         drop(hot_corner);
         if let Some(window) = popup {
