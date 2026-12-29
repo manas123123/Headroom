@@ -52,6 +52,19 @@ impl HeadroomApp {
     }
 
     pub fn dispatch(&mut self, action: Action, window: &mut Window, cx: &mut Context<Self>) {
+        // Deduplicate chart hover enter/leave to guarantee zero redundant paints.
+        match action {
+            Action::InsightsHoverBurndownEnter(i)
+                if self.state.ins_bd_hover
+                    == Some(i.min(crate::analytics::burndown::HIST_STEPS)) =>
+            {
+                return;
+            }
+            Action::InsightsHoverBurndownLeave(i) if self.state.ins_bd_hover != Some(i) => {
+                return;
+            }
+            _ => {}
+        }
         // Intercept unpinned ClosePopup and DismissToast for smooth reverse exit animations.
         if !self.state.reduced_motion {
             match &action {

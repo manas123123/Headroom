@@ -24,6 +24,7 @@ pub fn reduce(state: &mut AppState, action: Action) -> SideEffect {
             state.confirm_clear = false;
             state.open_src_menu = None;
             state.prov_search_focused = false;
+            state.ins_bd_hover = None;
         }
         Action::ToggleSidebar => state.sidebar_collapsed = !state.sidebar_collapsed,
         Action::ToggleShell => {
@@ -71,8 +72,14 @@ pub fn reduce(state: &mut AppState, action: Action) -> SideEffect {
             }
             state.normalize();
         }
-        Action::InsightsSetWindow(w) => state.ins_window = w.min(1),
-        Action::InsightsSetRange(r) => state.ins_range = r,
+        Action::InsightsSetWindow(w) => {
+            state.ins_window = w.min(1);
+            state.ins_bd_hover = None;
+        }
+        Action::InsightsSetRange(r) => {
+            state.ins_range = r;
+            state.ins_bd_hover = None;
+        }
         Action::InsightsToggleComparePrev => state.ins_compare_prev = !state.ins_compare_prev,
         Action::InsightsPickDay(d) => {
             state.ins_selected_day = if state.ins_selected_day == Some(d) {
@@ -94,6 +101,14 @@ pub fn reduce(state: &mut AppState, action: Action) -> SideEffect {
             } else {
                 Some(key)
             };
+        }
+        Action::InsightsHoverBurndownEnter(i) => {
+            state.ins_bd_hover = Some(i.min(crate::analytics::burndown::HIST_STEPS));
+        }
+        Action::InsightsHoverBurndownLeave(i) => {
+            if state.ins_bd_hover == Some(i) {
+                state.ins_bd_hover = None;
+            }
         }
         Action::InsightsSetHmMode(mode) => {
             state.ins_hm_mode = mode;

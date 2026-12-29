@@ -472,7 +472,7 @@ pub fn render_insights(
     // Hero Card: Burn-Down Forecast & Synchronized Bursts
     if state.card_enabled(InsightsCardId::Burndown) {
         page = page.child(render_burndown_card(
-            state, active, &sel, &vel_stats, no_history, win, t,
+            state, active, &sel, &vel_stats, no_history, win, t, on_action,
         ));
     }
 
@@ -537,6 +537,7 @@ fn render_burndown_card(
     no_history: bool,
     win: usize,
     t: ShellTokens,
+    on_action: &(impl Fn(Action, &mut gpui::Window, &mut gpui::App) + 'static + Clone),
 ) -> AnyElement {
     let tracks: Vec<_> = vel_stats.iter().map(|v| compute_track(v, win)).collect();
     let max_burst = tracks
@@ -545,6 +546,7 @@ fn render_burndown_card(
         .max()
         .unwrap_or(12)
         .max(12);
+    let hovered_step = state.ins_bd_hover.filter(|&s| s <= HIST_STEPS);
 
     let mut legend = div().flex().flex_wrap().gap(px(10.)).items_center();
     for &id in sel {
@@ -574,6 +576,7 @@ fn render_burndown_card(
     let err_col = t.err;
     let err_band = rgba_from_rgb(t.err >> 8, 0.06);
     let tracks_top = tracks.clone();
+    let tracks_tip = tracks.clone();
     let tracks_bot = tracks;
     let now_ratio = 0.70f32;
 
@@ -817,10 +820,173 @@ fn render_burndown_card(
                                                     );
                                                 }
                                             }
+                                            // Hover crosshair + ring highlight on hovered step
+                                            if let Some(step) = hovered_step {
+                                                let hx =
+                                                    (step as f32 / HIST_STEPS as f32) * now_ratio;
+                                                paint_dashed_line(
+                                                    w, b, hx, 0.0, hx, 1.0, 1.0, now_col, 16,
+                                                );
+                                                let hpx = ox + bw * hx;
+                                                for tr in &tracks_top {
+                                                    if let Some(Some(v)) = tr.points.get(step) {
+                                                        let hpy =
+                                                            oy + bh * (1.0 - f32::from(*v) / 100.0);
+                                                        let rr = 5.5;
+                                                        w.paint_quad(
+                                                            gpui::fill(
+                                                                gpui::Bounds::new(
+                                                                    gpui::point(
+                                                                        px(hpx - rr),
+                                                                        px(hpy - rr),
+                                                                    ),
+                                                                    gpui::size(
+                                                                        px(rr * 2.),
+                                                                        px(rr * 2.),
+                                                                    ),
+                                                                ),
+                                                                c(dot_ring_col),
+                                                            )
+                                                            .corner_radii(px(rr)),
+                                                        );
+                                                        let dr = 3.8;
+                                                        w.paint_quad(
+                                                            gpui::fill(
+                                                                gpui::Bounds::new(
+                                                                    gpui::point(
+                                                                        px(hpx - dr),
+                                                                        px(hpy - dr),
+                                                                    ),
+                                                                    gpui::size(
+                                                                        px(dr * 2.),
+                                                                        px(dr * 2.),
+                                                                    ),
+                                                                ),
+                                                                rgb(tr.color),
+                                                            )
+                                                            .corner_radii(px(dr)),
+                                                        );
+                                                    }
+                                                }
+                                            }
                                         },
                                     )
                                     .size_full(),
                                 )
+                                .child({
+                                    let mut hit_row = div()
+                                        .absolute()
+                                        .top_0()
+                                        .bottom_0()
+                                        .left_0()
+                                        .w(relative(now_ratio))
+                                        .flex();
+                                    for i in 0..=HIST_STEPS {
+                                        let on_cb = on_action.clone();
+                                        hit_row = hit_row.child(
+                                            div()
+                                                .id(gpui::ElementId::Name(
+                                                    format!("bd-hit-{i}").into(),
+                                                ))
+                                                .flex_1()
+                                                .h_full()
+                                                .on_hover(move |hovered, w, cx| {
+                                                    on_cb(
+                                                        if *hovered {
+                                                            Action::InsightsHoverBurndownEnter(i)
+                                                        } else {
+                                                            Action::InsightsHoverBurndownLeave(i)
+                                                        },
+                                                        w,
+                                                        cx,
+                                                    );
+                                                }),
+                                        );
+                                    }
+                                    hit_row
+                                })
+                                .when_some(hovered_step, |d, step| {
+                                    let hx = (step as f32 / HIST_STEPS as f32) * now_ratio;
+                                    let elapsed_pct =
+                                        (step as f32 / HIST_STEPS as f32 * 70.0).round() as u32;
+                                    let mut tip = div()
+                                        .absolute()
+                                        .top(px(14.))
+                                        .min_w(px(154.))
+                                        .px(px(10.))
+                                        .py(px(8.))
+                                        .rounded(px(7.))
+                                        .bg(c(t.card))
+                                        .border_1()
+                                        .border_color(c(t.stroke_strong))
+                                        .shadow_lg()
+                                        .flex()
+                                        .flex_col()
+                                        .gap(px(4.))
+                                        .child(
+                                            div()
+                                                .text_size(px(10.))
+                                                .font_weight(FontWeight::SEMIBOLD)
+                                                .text_color(c(t.text_2))
+                                                .child(format!("{elapsed_pct}% elapsed")),
+                                        );
+                                    if step >= 7 {
+                                        tip = tip.right(relative(1.0 - hx)).mr(px(10.));
+                                    } else {
+                                        tip = tip.left(relative(hx)).ml(px(10.));
+                                    }
+                                    for tr in &tracks_tip {
+                                        let rem = tr.points.get(step).and_then(|v| *v).unwrap_or(0);
+                                        let delta = if step > 0 {
+                                            tr.bursts.get(step - 1).copied().unwrap_or(0)
+                                        } else {
+                                            0
+                                        };
+                                        tip = tip.child(
+                                            div()
+                                                .flex()
+                                                .items_center()
+                                                .justify_between()
+                                                .gap(px(12.))
+                                                .text_size(px(10.5))
+                                                .child(
+                                                    div()
+                                                        .flex()
+                                                        .items_center()
+                                                        .gap(px(5.))
+                                                        .text_color(c(t.text))
+                                                        .child(
+                                                            div()
+                                                                .size(px(7.))
+                                                                .rounded_full()
+                                                                .bg(rgb(tr.color)),
+                                                        )
+                                                        .child(registry::get(tr.id).meta.short),
+                                                )
+                                                .child(
+                                                    div()
+                                                        .flex()
+                                                        .items_center()
+                                                        .gap(px(6.))
+                                                        .child(
+                                                            div()
+                                                                .font_weight(FontWeight::SEMIBOLD)
+                                                                .text_color(c(t.text))
+                                                                .child(format!("{rem}%")),
+                                                        )
+                                                        .when(step > 0 && delta > 0, |r| {
+                                                            r.child(
+                                                                div()
+                                                                    .text_size(px(9.5))
+                                                                    .text_color(c(t.text_3))
+                                                                    .child(format!("-{delta}%")),
+                                                            )
+                                                        }),
+                                                ),
+                                        );
+                                    }
+                                    d.child(tip)
+                                })
                                 .child(
                                     div()
                                         .absolute()

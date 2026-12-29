@@ -27,6 +27,8 @@ pub enum Action {
     InsightsPickDay(usize),
     InsightsPickOutcome(usize),
     InsightsPickHmCell(String),
+    InsightsHoverBurndownEnter(usize),
+    InsightsHoverBurndownLeave(usize),
     InsightsSetHmMode(HeatmapMode),
     InsightsToggleCustomize,
     InsightsToggleCard(InsightsCardId),
