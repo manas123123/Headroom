@@ -21,8 +21,8 @@ use raw_window_handle::{HasWindowHandle, RawWindowHandle};
 use windows_sys::Win32::{
     Foundation::{HWND, LPARAM, LRESULT, POINT, RECT, WPARAM},
     Graphics::Gdi::{
-        ClientToScreen, CreateRoundRectRgn, DeleteObject, GetMonitorInfoW,
-        MONITOR_DEFAULTTONEAREST, MONITORINFO, MonitorFromRect, SetWindowRgn, ValidateRect,
+        ClientToScreen, GetMonitorInfoW, MONITOR_DEFAULTTONEAREST, MONITORINFO, MonitorFromRect,
+        SetWindowRgn, ValidateRect,
     },
     System::LibraryLoader::GetModuleHandleW,
     UI::{
@@ -292,8 +292,7 @@ impl Render for TrayPopup {
         };
         let closing = anim.closing;
         let theme = state.active_theme();
-        let scale = state.popup_scale as f32 / 100.0;
-        let corner_r = px(18.0 * scale);
+        let corner_r = px(18.0);
 
         let animated = if let Some(pos) = fillets {
             let pop_el = render_popup(
@@ -320,7 +319,6 @@ impl Render for TrayPopup {
                 | HotPosition::BottomRight => (0.68_f32, 0.68_f32),
             };
             let mut clip_box = gpui::div()
-                .size_full()
                 .overflow_hidden()
                 .bg(rgb(theme.bg))
                 .flex()
@@ -383,7 +381,7 @@ impl Render for TrayPopup {
                         let cur_w = target_w * (sx0 + (1.0 - sx0) * t);
                         let cur_h = target_h * (sy0 + (1.0 - sy0) * t);
                         let alpha = (t / 0.45).clamp(0.0, 1.0);
-                        el.w(px(cur_w)).h(px(cur_h)).opacity(alpha)
+                        el.max_w(px(cur_w)).max_h(px(cur_h)).opacity(alpha)
                     },
                 )
                 .into_any_element()
@@ -399,13 +397,12 @@ impl Render for TrayPopup {
                     scaled: true,
                     id_prefix: "tray-pop",
                     max_width: None,
-                    fill_window: true,
+                    fill_window: false,
                 },
                 on_action,
             );
             let anim_ms = if closing { 170 } else { 240 };
             gpui::div()
-                .size_full()
                 .child(pop_el)
                 .with_animation(
                     gpui::ElementId::Name(
@@ -431,14 +428,15 @@ impl Render for TrayPopup {
             .flex()
             .flex_col()
             .when(
-                matches!(
-                    fillets,
-                    Some(
-                        HotPosition::BottomLeft
-                            | HotPosition::BottomCenter
-                            | HotPosition::BottomRight
-                    )
-                ),
+                fillets.is_none()
+                    || matches!(
+                        fillets,
+                        Some(
+                            HotPosition::BottomLeft
+                                | HotPosition::BottomCenter
+                                | HotPosition::BottomRight
+                        )
+                    ),
                 |d| d.justify_end(),
             )
             .when(
@@ -458,10 +456,11 @@ impl Render for TrayPopup {
                 |d| d.items_end(),
             )
             .when(
-                matches!(
-                    fillets,
-                    Some(HotPosition::TopCenter | HotPosition::BottomCenter)
-                ),
+                fillets.is_none()
+                    || matches!(
+                        fillets,
+                        Some(HotPosition::TopCenter | HotPosition::BottomCenter)
+                    ),
                 |d| d.items_center(),
             )
             .pl(px(fl))
@@ -1484,7 +1483,7 @@ fn show_popup(
     width: f32,
     height: f32,
 ) -> io::Result<()> {
-    let (mut bounds, corner_diameter) = popup_placement(anchor, corner_pos, width, height)?;
+    let (mut bounds, _corner_diameter) = popup_placement(anchor, corner_pos, width, height)?;
     let req_w = bounds.right - bounds.left;
     let req_h = bounds.bottom - bounds.top;
     unsafe {
@@ -1544,40 +1543,12 @@ fn show_popup(
                         req_h + nc_h,
                         SWP_NOACTIVATE,
                     );
-                    let _ = GetWindowRect(hwnd, &mut win_rect);
-                    let _ = GetClientRect(hwnd, &mut client_rect);
                 }
-                let mut origin2 = POINT { x: 0, y: 0 };
-                let (rx0, ry0, cw, ch) = if ClientToScreen(hwnd, &mut origin2) != 0 {
-                    (
-                        origin2.x - win_rect.left,
-                        origin2.y - win_rect.top,
-                        client_rect.right - client_rect.left,
-                        client_rect.bottom - client_rect.top,
-                    )
-                } else {
-                    (0, 0, req_w, req_h)
-                };
-                let region = CreateRoundRectRgn(
-                    rx0,
-                    ry0,
-                    rx0 + cw + 1,
-                    ry0 + ch + 1,
-                    corner_diameter,
-                    corner_diameter,
-                );
-                if !region.is_null() && SetWindowRgn(hwnd, region, 0) == 0 {
-                    DeleteObject(region);
-                }
+                // Clear any window region so the shrink-wrapped rounded card renders cleanly on transparent background.
+                SetWindowRgn(hwnd, null_mut(), 1);
             }
-        } else if corner_pos.is_some() {
-            SetWindowRgn(hwnd, null_mut(), 1);
         } else {
-            let region =
-                CreateRoundRectRgn(0, 0, req_w + 1, req_h + 1, corner_diameter, corner_diameter);
-            if !region.is_null() && SetWindowRgn(hwnd, region, 0) == 0 {
-                DeleteObject(region);
-            }
+            SetWindowRgn(hwnd, null_mut(), 1);
         }
         if SetWindowPos(
             hwnd,
@@ -1969,7 +1940,7 @@ fn popup_dimensions(state: &AppState) -> (f32, f32) {
     let rows = count.div_ceil(2);
     let scale = state.popup_scale as f32 / 100.0;
     let base_h = if count == 0 {
-        100.
+        120.
     } else {
         let (rows_n, card_h) = match state.skin {
             SkinId::Inline => (count, 96.),
@@ -1982,7 +1953,8 @@ fn popup_dimensions(state: &AppState) -> (f32, f32) {
             SkinId::NumeralsCompact => (rows, 144.),
             SkinId::Hatched | SkinId::Balance | SkinId::ProviderColumns => (rows, 100.),
         };
-        54. + rows_n as f32 * card_h + rows_n.saturating_sub(1) as f32 * 7. + 5.
+        // Generous invisible envelope prevents OS clipping at any DPI; visible card shrink-wraps cleanly.
+        54. + rows_n as f32 * card_h + rows_n.saturating_sub(1) as f32 * 7. + 28.
     };
     let pager = if ids.len() > 4 { 22. } else { 0. };
     (state.skin.width() * scale, (base_h + pager) * scale)
@@ -2210,23 +2182,23 @@ mod tests {
         s.enabled_order.clear();
         let (w0, h0) = popup_dimensions(&s);
         assert_eq!(w0, SkinId::Inline.width());
-        assert_eq!(h0, 100.);
+        assert_eq!(h0, 120.);
 
         s.enabled_order = vec![ProviderId(0)];
         let (_, h1) = popup_dimensions(&s);
-        assert_eq!(h1, 54. + 96. + 5.);
+        assert_eq!(h1, 54. + 96. + 28.);
 
         s.enabled_order = vec![ProviderId(0), ProviderId(1)];
         let (_, h2) = popup_dimensions(&s);
-        assert_eq!(h2, 54. + 2. * 96. + 7. + 5.);
+        assert_eq!(h2, 54. + 2. * 96. + 7. + 28.);
 
         s.enabled_order = (0..3).map(ProviderId).collect();
         let (_, h3) = popup_dimensions(&s);
-        assert_eq!(h3, 54. + 3. * 96. + 14. + 5.);
+        assert_eq!(h3, 54. + 3. * 96. + 14. + 28.);
 
         s.enabled_order = (0..4).map(ProviderId).collect();
         let (_, h4) = popup_dimensions(&s);
-        assert_eq!(h4, 54. + 4. * 96. + 21. + 5.);
+        assert_eq!(h4, 54. + 4. * 96. + 21. + 28.);
 
         s.enabled_order = (0..5).map(ProviderId).collect();
         let (_, h5) = popup_dimensions(&s);
@@ -2236,7 +2208,7 @@ mod tests {
         s.popup_scale = 125;
         let (wd, hd) = popup_dimensions(&s);
         assert_eq!(wd, SkinId::Dots.width() * 1.25);
-        assert_eq!(hd, (54. + 2. * 136. + 7. + 5. + 22.) * 1.25);
+        assert_eq!(hd, (54. + 2. * 136. + 7. + 28. + 22.) * 1.25);
     }
 
     #[test]
@@ -2303,13 +2275,13 @@ mod tests {
                         "skin={skin:?} count={count} scale={scale}: h={h} < natural={natural_h}"
                     );
                     assert!(
-                        h - natural_h <= 20.0 * sf,
+                        h - natural_h <= 45.0 * sf,
                         "skin={skin:?} count={count} scale={scale}: excess={}",
                         h - natural_h
                     );
 
                     if count == 0 {
-                        assert_eq!(h, 100.0 * sf);
+                        assert_eq!(h, 120.0 * sf);
                     } else if count <= 4 {
                         assert!(
                             h >= prev_h,
