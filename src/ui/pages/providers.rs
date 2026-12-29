@@ -23,30 +23,140 @@ struct DragProvider(ProviderId);
 struct DragProviderGhost {
     id: ProviderId,
     name: &'static str,
+    conn_label: &'static str,
+    conn_tone: BadgeTone,
+    bar_pct: f32,
+    bar_col: u32,
+    pct_label: String,
+    source_label: &'static str,
+    card_w: f32,
     t: ShellTokens,
 }
 
 impl Render for DragProviderGhost {
     fn render(&mut self, _window: &mut Window, _cx: &mut Context<Self>) -> impl IntoElement {
+        let t = self.t;
         div()
+            .w(px(self.card_w.clamp(300., 460.)))
             .flex()
-            .items_center()
-            .gap(px(10.))
-            .px(px(12.))
-            .py(px(9.))
+            .flex_col()
+            .gap(px(11.))
+            .p(px(15.))
             .rounded(px(8.))
-            .bg(c(self.t.card))
+            .bg(c(t.card))
             .border_1()
-            .border_color(c(self.t.accent))
+            .border_color(c(t.accent))
             .shadow_lg()
-            .opacity(0.92)
-            .child(provider_mark_for_bg(self.id, 24., self.t.is_light()))
+            .opacity(0.95)
             .child(
                 div()
-                    .text_size(px(12.5))
-                    .font_weight(FontWeight::SEMIBOLD)
-                    .text_color(c(self.t.text))
-                    .child(self.name),
+                    .flex()
+                    .items_center()
+                    .justify_between()
+                    .gap(px(8.))
+                    .child(
+                        div()
+                            .flex()
+                            .items_center()
+                            .gap(px(8.))
+                            .min_w_0()
+                            .child(drag_grip(t))
+                            .child(provider_mark_for_bg(self.id, 30., t.is_light()))
+                            .child(
+                                div()
+                                    .flex()
+                                    .flex_col()
+                                    .gap(px(2.))
+                                    .min_w_0()
+                                    .child(
+                                        div()
+                                            .text_size(px(13.5))
+                                            .font_weight(FontWeight::SEMIBOLD)
+                                            .text_color(c(t.text))
+                                            .truncate()
+                                            .child(self.name),
+                                    )
+                                    .child(badge_sm(self.conn_label, self.conn_tone, true, t)),
+                            ),
+                    )
+                    .child(
+                        // Static visual replica of the enabled toggle pill
+                        div()
+                            .w(px(38.))
+                            .h(px(20.))
+                            .rounded_full()
+                            .bg(c(t.accent))
+                            .p(px(3.))
+                            .flex()
+                            .items_center()
+                            .justify_end()
+                            .child(div().size(px(14.)).rounded_full().bg(c(t.accent_text))),
+                    ),
+            )
+            .child(
+                div()
+                    .flex()
+                    .items_center()
+                    .gap(px(8.))
+                    .child(
+                        div()
+                            .flex_1()
+                            .h(px(6.))
+                            .rounded_full()
+                            .bg(rgb_a(t.text >> 8, 0.14))
+                            .overflow_hidden()
+                            .child(
+                                div()
+                                    .h_full()
+                                    .w(relative(self.bar_pct))
+                                    .rounded_full()
+                                    .bg(c(self.bar_col)),
+                            ),
+                    )
+                    .child(
+                        div()
+                            .w(px(34.))
+                            .flex()
+                            .justify_end()
+                            .text_size(px(11.5))
+                            .font_weight(FontWeight::SEMIBOLD)
+                            .text_color(c(t.text_2))
+                            .child(self.pct_label.clone()),
+                    ),
+            )
+            .child(
+                div()
+                    .flex()
+                    .items_center()
+                    .justify_between()
+                    .gap(px(8.))
+                    .pt(px(8.))
+                    .border_t_1()
+                    .border_color(c(t.stroke))
+                    .child(
+                        div()
+                            .px(px(10.))
+                            .py(px(4.))
+                            .rounded(px(6.))
+                            .bg(c(t.card))
+                            .border_1()
+                            .border_color(c(t.stroke_strong))
+                            .text_size(px(11.5))
+                            .font_weight(FontWeight::MEDIUM)
+                            .text_color(c(t.text))
+                            .child(format!("{} ▾", self.source_label)),
+                    )
+                    .child(
+                        div()
+                            .flex()
+                            .items_center()
+                            .gap(px(8.))
+                            .text_size(px(11.5))
+                            .font_weight(FontWeight::MEDIUM)
+                            .text_color(c(t.text_2))
+                            .child("Guide")
+                            .child(external_arrow_icon(t.text_2, 11.)),
+                    ),
             )
     }
 }
@@ -243,15 +353,14 @@ pub fn render_providers(
     }
 
     if !enabled.is_empty() {
+        let card_w =
+            ((content_width - 12. * (enabled_cols - 1) as f32) / enabled_cols as f32).max(300.);
         page = page.child(section_lbl("Enabled", t));
         let mut grid = div().grid().grid_cols(enabled_cols).gap(px(12.)).w_full();
         for &id in &enabled {
-            grid = grid.child(
-                div()
-                    .w_full()
-                    .min_w_0()
-                    .child(render_enabled_card(state, id, t, closing, on_action)),
-            );
+            grid = grid.child(div().w_full().min_w_0().child(render_enabled_card(
+                state, id, card_w, t, closing, on_action,
+            )));
         }
         page = page.child(grid);
     }
@@ -326,6 +435,7 @@ pub fn render_providers(
 fn render_enabled_card(
     state: &AppState,
     id: ProviderId,
+    card_w: f32,
     t: ShellTokens,
     closing: &ClosingFlags,
     on_action: &(impl Fn(Action, &mut gpui::Window, &mut gpui::App) + 'static + Clone),
@@ -475,21 +585,35 @@ fn render_enabled_card(
         );
     }
 
+    let bar_pct = f32::from(q5.remaining.unwrap_or(0)) / 100.0;
+    let pct_label = q5.fmt_pct(state.show_used);
+    let src_label = state.source_label(id);
     f_card(t)
         .w_full()
         .id(gpui::ElementId::Name(format!("pcard-drag-{}", id.0).into()))
         .gap(px(11.))
         .p(px(15.))
         .hover(move |s| s.border_color(c(t.stroke_strong)).bg(c(t.card_hover)))
-        .on_drag(DragProvider(id), move |_, _, _, cx| {
-            cx.new(|_| DragProviderGhost {
-                id,
-                name: meta.name,
-                t,
-            })
+        .on_drag(DragProvider(id), {
+            let pct_label = pct_label.clone();
+            move |_, _, _, cx| {
+                let pct_label = pct_label.clone();
+                cx.new(|_| DragProviderGhost {
+                    id,
+                    name: meta.name,
+                    conn_label: conn.label(),
+                    conn_tone: tone,
+                    bar_pct,
+                    bar_col,
+                    pct_label,
+                    source_label: src_label,
+                    card_w,
+                    t,
+                })
+            }
         })
         .drag_over::<DragProvider>(move |style, _, _, _| {
-            style.border_color(c(t.accent)).bg(c(t.card_hover))
+            style.border_color(c(t.accent)).bg(c(t.accent_soft))
         })
         .on_drag_move::<DragProvider>(move |ev, w, cx| {
             let from = ev.drag(cx).0;
