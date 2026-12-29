@@ -382,10 +382,12 @@ pub fn render_insights(
 
     // 4-across KPI strip
     let kpis = div()
-        .flex()
+        .grid()
+        .grid_cols(4)
         .gap(px(12.))
         .w_full()
         .child(ins_kpi(
+            "ins-kpi-burn",
             if win == 0 {
                 "AVG DAILY BURN"
             } else {
@@ -409,6 +411,7 @@ pub fn render_insights(
             t,
         ))
         .child(ins_kpi(
+            "ins-kpi-peak",
             "PEAK BURN VELOCITY",
             peak_rate.map_or("—".to_string(), |v| format!("{:.1}%/hr", v.burn_per_hr)),
             peak_rate.map_or("No active readings".to_string(), |v| {
@@ -418,6 +421,7 @@ pub fn render_insights(
             t,
         ))
         .child(ins_kpi(
+            "ins-kpi-wall",
             "WALL HITS",
             format!("{wall_hits} / 8"),
             if wall_hits > 0 {
@@ -429,6 +433,7 @@ pub fn render_insights(
             t,
         ))
         .child(ins_kpi(
+            "ins-kpi-runway",
             "PROJECTED RUNWAY",
             runway_val,
             runway_sub,
@@ -1833,14 +1838,16 @@ fn filter_chip(
 }
 
 fn ins_kpi(
+    id: &'static str,
     label: &'static str,
     val: String,
     sub: String,
     val_col: u32,
     t: ShellTokens,
-) -> gpui::Div {
+) -> gpui::Stateful<gpui::Div> {
     div()
-        .flex_1()
+        .id(id)
+        .w_full()
         .min_w_0()
         .flex()
         .flex_col()
@@ -1852,6 +1859,7 @@ fn ins_kpi(
         .border_1()
         .border_color(c(t.stroke))
         .shadow(crate::design::card_shadows(t))
+        .hover(move |s| s.border_color(c(t.stroke_strong)).bg(c(t.card_hover)))
         .child(
             div()
                 .text_size(px(10.5))

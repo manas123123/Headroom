@@ -599,12 +599,7 @@ impl Render for HeadroomApp {
             Page::Settings => render_settings(&self.state, t, &self.closing, &on_action),
         };
 
-        let mut inner = div()
-            .max_w(px(1040.))
-            .w_full()
-            .flex()
-            .flex_col()
-            .gap(px(16.));
+        let mut inner = div().w_full().flex().flex_col().gap(px(16.));
         let notice_is_closing = self.state.notice.is_none() && self.closing.notice.is_some();
         if let Some(msg) = self.state.notice.as_ref().or(self.closing.notice.as_ref()) {
             let on_dis = on_action.clone();
