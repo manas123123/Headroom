@@ -8,9 +8,11 @@ use crate::{
     state::{Action, AppState},
     surfaces::popup::{fillets::notch_fillets, skins::render_skin_vis},
 };
+use std::{cell::RefCell, collections::HashMap, sync::Arc};
+
 use gpui::{
-    Animation, AnimationExt, AnyElement, FontWeight, PathBuilder, canvas, div, ease_out_quint,
-    point, prelude::*, px, rgb,
+    Animation, AnimationExt, AnyElement, FontWeight, Image, ImageFormat, div, ease_out_quint, img,
+    prelude::*, px, rgb,
 };
 
 pub struct PopupOpts<'a> {
@@ -579,45 +581,34 @@ fn render_provider_card(
 }
 
 fn render_pin_icon(color: gpui::Rgba, filled: bool, scale: f32) -> impl IntoElement {
-    let icon_sz = px(12. * scale);
-    canvas(
-        |_, _, _| (),
-        move |b, _, w, _| {
-            let pt = |x: f32, y: f32| {
-                point(
-                    b.origin.x + b.size.width * x,
-                    b.origin.y + b.size.height * y,
-                )
-            };
-            // Pushpin head / body silhouette
-            let mut body = if filled {
-                PathBuilder::fill()
-            } else {
-                PathBuilder::stroke(px(1.2 * scale))
-            };
-            body.move_to(pt(0.32, 0.14));
-            body.line_to(pt(0.68, 0.14));
-            body.line_to(pt(0.68, 0.24));
-            body.line_to(pt(0.60, 0.29));
-            body.line_to(pt(0.62, 0.50));
-            body.line_to(pt(0.76, 0.60));
-            body.line_to(pt(0.24, 0.60));
-            body.line_to(pt(0.38, 0.50));
-            body.line_to(pt(0.40, 0.29));
-            body.line_to(pt(0.32, 0.24));
-            body.close();
-            if let Ok(path) = body.build() {
-                w.paint_path(path, color);
-            }
-            // Pin needle
-            let mut needle = PathBuilder::stroke(px(1.25 * scale));
-            needle.move_to(pt(0.50, 0.60));
-            needle.line_to(pt(0.50, 0.90));
-            if let Ok(path) = needle.build() {
-                w.paint_path(path, color);
-            }
-        },
-    )
-    .size(icon_sz)
-    .flex_none()
+    thread_local! {
+        static PIN_CACHE: RefCell<HashMap<(u32, bool), Arc<Image>>> = RefCell::new(HashMap::new());
+    }
+    let key_rgb = ((color.r * 255.0).round() as u32) << 24
+        | ((color.g * 255.0).round() as u32) << 16
+        | ((color.b * 255.0).round() as u32) << 8
+        | ((color.a * 255.0).round() as u32);
+    let image = PIN_CACHE.with(|cache| {
+        let mut map = cache.borrow_mut();
+        if let Some(existing) = map.get(&(key_rgb, filled)) {
+            return existing.clone();
+        }
+        let r = (key_rgb >> 24) & 0xff;
+        let g = (key_rgb >> 16) & 0xff;
+        let b = (key_rgb >> 8) & 0xff;
+        let a = (key_rgb & 0xff) as f32 / 255.0;
+        let col = format!("rgba({r},{g},{b},{a:.3})");
+        let body = if filled {
+            format!(r#"<path d="M7.68 3.36H16.32V5.76L14.4 6.96L14.88 12L18.24 14.4H5.76L9.12 12L9.6 6.96L7.68 5.76Z" fill="{col}"/>"#)
+        } else {
+            format!(r#"<path d="M7.68 3.36H16.32V5.76L14.4 6.96L14.88 12L18.24 14.4H5.76L9.12 12L9.6 6.96L7.68 5.76Z" fill="none" stroke="{col}" stroke-width="1.8" stroke-linejoin="round"/>"#)
+        };
+        let svg = format!(
+            r#"<svg width="48" height="48" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">{body}<line x1="12" y1="14.4" x2="12" y2="21.6" stroke="{col}" stroke-width="1.9" stroke-linecap="round"/></svg>"#
+        );
+        let built = Arc::new(Image::from_bytes(ImageFormat::Svg, svg.into_bytes()));
+        map.insert((key_rgb, filled), built.clone());
+        built
+    });
+    img(image).size(px(12. * scale)).flex_none()
 }

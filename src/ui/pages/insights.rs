@@ -610,24 +610,41 @@ fn render_burndown_card(
                     canvas(
                         |_, _, _| (),
                         move |b, _, w, _| {
+                            let ox = f32::from(b.origin.x);
+                            let oy = f32::from(b.origin.y);
+                            let bw = f32::from(b.size.width);
+                            let bh = f32::from(b.size.height);
                             // Grid
                             for s in 0..=4 {
-                                let y = s as f32 / 4.0;
-                                paint_polyline(w, b, &[(0.0, y), (1.0, y)], 1.0, grid_col);
+                                let y = oy + bh * (s as f32 / 4.0);
+                                w.paint_quad(gpui::fill(
+                                    gpui::Bounds::new(
+                                        gpui::point(px(ox), px(y)),
+                                        gpui::size(px(bw), px(1.0)),
+                                    ),
+                                    gpui::rgba(grid_col),
+                                ));
                             }
                             // Alert zone
-                            paint_filled_area(w, b, &[(0.0, alert_y), (1.0, alert_y)], err_band);
+                            let ay = oy + bh * alert_y;
+                            w.paint_quad(gpui::fill(
+                                gpui::Bounds::new(
+                                    gpui::point(px(ox), px(ay)),
+                                    gpui::size(px(bw), px((bh - bh * alert_y).max(0.0))),
+                                ),
+                                gpui::rgba(err_band),
+                            ));
                             paint_dashed_line(w, b, 0.0, alert_y, 1.0, alert_y, 1.2, err_col, 24);
                             // Ideal linear pace
                             paint_dashed_line(w, b, 0.0, 0.0, 1.0, 1.0, 1.2, ideal_col, 22);
                             // NOW marker
-                            paint_polyline(
-                                w,
-                                b,
-                                &[(now_ratio, 0.0), (now_ratio, 1.0)],
-                                1.2,
-                                now_col,
-                            );
+                            w.paint_quad(gpui::fill(
+                                gpui::Bounds::new(
+                                    gpui::point(px(ox + bw * now_ratio - 0.6), px(oy)),
+                                    gpui::size(px(1.2), px(bh)),
+                                ),
+                                gpui::rgba(now_col),
+                            ));
                             // Series + forecast
                             for tr in &tracks_top {
                                 let pts: Vec<(f32, f32)> = tr
@@ -1553,42 +1570,20 @@ fn render_routing_card(
                     canvas(
                         |_, _, _| (),
                         move |b, _, w, _| {
+                            let hw = b.size.width * 0.5;
+                            let hh = b.size.height * 0.5;
                             // Quadrant fills (subtle top-left alert, bottom-right ideal)
-                            let mut err_box = gpui::PathBuilder::fill();
-                            err_box.move_to(b.origin);
-                            err_box
-                                .line_to(gpui::point(b.origin.x + b.size.width * 0.5, b.origin.y));
-                            err_box.line_to(gpui::point(
-                                b.origin.x + b.size.width * 0.5,
-                                b.origin.y + b.size.height * 0.5,
+                            w.paint_quad(gpui::fill(
+                                gpui::Bounds::new(b.origin, gpui::size(hw, hh)),
+                                gpui::rgba(err_tint),
                             ));
-                            err_box
-                                .line_to(gpui::point(b.origin.x, b.origin.y + b.size.height * 0.5));
-                            err_box.close();
-                            if let Ok(p) = err_box.build() {
-                                w.paint_path(p, gpui::rgba(err_tint));
-                            }
-                            let mut ok_box = gpui::PathBuilder::fill();
-                            ok_box.move_to(gpui::point(
-                                b.origin.x + b.size.width * 0.5,
-                                b.origin.y + b.size.height * 0.5,
+                            w.paint_quad(gpui::fill(
+                                gpui::Bounds::new(
+                                    gpui::point(b.origin.x + hw, b.origin.y + hh),
+                                    gpui::size(hw, hh),
+                                ),
+                                gpui::rgba(ok_tint),
                             ));
-                            ok_box.line_to(gpui::point(
-                                b.origin.x + b.size.width,
-                                b.origin.y + b.size.height * 0.5,
-                            ));
-                            ok_box.line_to(gpui::point(
-                                b.origin.x + b.size.width,
-                                b.origin.y + b.size.height,
-                            ));
-                            ok_box.line_to(gpui::point(
-                                b.origin.x + b.size.width * 0.5,
-                                b.origin.y + b.size.height,
-                            ));
-                            ok_box.close();
-                            if let Ok(p) = ok_box.build() {
-                                w.paint_path(p, gpui::rgba(ok_tint));
-                            }
                             paint_dashed_line(w, b, 0.5, 0.0, 0.5, 1.0, 1.0, border_col, 14);
                             paint_dashed_line(w, b, 0.0, 0.5, 1.0, 0.5, 1.0, border_col, 18);
                         },

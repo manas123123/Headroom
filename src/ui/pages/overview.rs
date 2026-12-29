@@ -10,7 +10,7 @@ use crate::{
     },
     ui::components::{
         BadgeTone, BtnSize, BtnVariant, badge_sm, f_btn, f_card, page_title, paint_polyline,
-        paint_ring_gauge, rgba_from_rgb, section_lbl, seg_btn, seg_group, subtitle, zebra_well,
+        rgba_from_rgb, ring_gauge_el, section_lbl, seg_btn, seg_group, subtitle, zebra_well,
     },
 };
 use gpui::{AnyElement, FontWeight, canvas, div, prelude::*, px, relative, rgb};
@@ -192,13 +192,7 @@ pub fn render_overview(
                 .flex()
                 .items_center()
                 .gap(px(9.))
-                .child(
-                    canvas(
-                        |_, _, _| (),
-                        move |b, _, w, _| paint_ring_gauge(w, b, avg_frac, 3.2, avg_trk, avg_col),
-                    )
-                    .size(px(30.)),
-                )
+                .child(ring_gauge_el(avg_frac, 30., 3.2, avg_trk, avg_col))
                 .child(
                     div()
                         .text_size(px(23.))

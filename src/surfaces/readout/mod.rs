@@ -2,11 +2,9 @@ use crate::{
     design::{readout_tone, rgb_a},
     domain::{ProviderId, ReadoutId},
     state::AppState,
-    ui::components::{paint_ring_gauge, rgba_from_rgb},
+    ui::components::{rgba_from_rgb, ring_gauge_el},
 };
-use gpui::{
-    AnyElement, FontWeight, Image, ImageFormat, ObjectFit, canvas, div, img, prelude::*, px, rgb,
-};
+use gpui::{AnyElement, FontWeight, Image, ImageFormat, ObjectFit, div, img, prelude::*, px, rgb};
 use std::sync::{Arc, OnceLock};
 
 fn provider_logo_image(id: ProviderId) -> Arc<Image> {
@@ -128,14 +126,10 @@ pub fn render_readout(state: &AppState, id: ReadoutId, sample: bool) -> AnyEleme
                         .items_center()
                         .justify_center()
                         .child(
-                            canvas(
-                                |_, _, _| (),
-                                move |b, _, w, _| {
-                                    paint_ring_gauge(w, b, frac, 1.8, track_col, arc_col)
-                                },
-                            )
-                            .absolute()
-                            .inset_0(),
+                            div()
+                                .absolute()
+                                .inset_0()
+                                .child(ring_gauge_el(frac, 22., 1.8, track_col, arc_col)),
                         )
                         .child(provider_mark(pid, 12.))
                 }
@@ -209,13 +203,7 @@ pub fn render_readout(state: &AppState, id: ReadoutId, sample: bool) -> AnyEleme
                     Some(_) => rgba_from_rgb(theme.accent, 1.0),
                 };
                 let trk = rgba_from_rgb(theme.text, 0.14);
-                wrap = wrap.child(
-                    canvas(
-                        |_, _, _| (),
-                        move |b, _, w, _| paint_ring_gauge(w, b, frac, 2.0, trk, fill),
-                    )
-                    .size(px(13.)),
-                );
+                wrap = wrap.child(ring_gauge_el(frac, 13., 2.0, trk, fill));
             }
         }
         ReadoutId::Numbers => {

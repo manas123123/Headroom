@@ -6,7 +6,7 @@ use crate::{
     ui::components::{paint_polyline, rgba_from_rgb},
 };
 use gpui::{
-    AnyElement, Bounds, FontWeight, PathBuilder, canvas, div, fill, pattern_slash, point,
+    AnyElement, Bounds, ContentMask, FontWeight, canvas, div, fill, pattern_slash, point,
     prelude::*, px, relative, rgb, size,
 };
 
@@ -84,25 +84,22 @@ pub fn render_skin_vis(
                                     .corner_radii(px(r)),
                                 );
                             } else if frac > 0.001 {
-                                let x_rel = (2.0 * frac - 1.0).clamp(-1.0, 1.0);
-                                let half_angle = x_rel.acos();
-                                let steps = 16;
-                                let mut pb = PathBuilder::fill();
-                                for i in 0..=steps {
-                                    let ang = half_angle
-                                        + (std::f32::consts::TAU - 2.0 * half_angle)
-                                            * (i as f32 / steps as f32);
-                                    let p = point(px(cx + r * ang.cos()), px(cy - r * ang.sin()));
-                                    if i == 0 {
-                                        pb.move_to(p);
-                                    } else {
-                                        pb.line_to(p);
-                                    }
-                                }
-                                pb.close();
-                                if let Ok(path) = pb.build() {
-                                    w.paint_path(path, fill_col);
-                                }
+                                let clip = Bounds::new(
+                                    point(px(cx - r), px(cy - r)),
+                                    size(px(diam * frac), px(diam)),
+                                );
+                                w.with_content_mask(Some(ContentMask { bounds: clip }), |w| {
+                                    w.paint_quad(
+                                        fill(
+                                            Bounds::new(
+                                                point(px(cx - r), px(cy - r)),
+                                                size(px(diam), px(diam)),
+                                            ),
+                                            fill_col,
+                                        )
+                                        .corner_radii(px(r)),
+                                    );
+                                });
                             }
                         }
                     }
