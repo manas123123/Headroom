@@ -16,8 +16,8 @@ use gpui::{Context, FontWeight, Render, Window, div, prelude::*, px, rgb};
 pub struct HeadroomApp {
     pub state: AppState,
     pub focus_handle: gpui::FocusHandle,
-    pub on_sync_tray: Option<Box<dyn Fn(&AppState) + 'static>>,
-    pub on_hide_or_quit: Option<Box<dyn Fn(bool) + 'static>>,
+    pub on_sync_tray: Option<Box<dyn Fn(&AppState, &mut gpui::App) + 'static>>,
+    pub on_hide_or_quit: Option<Box<dyn Fn(bool, &mut gpui::App) + 'static>>,
 }
 
 impl HeadroomApp {
@@ -35,19 +35,19 @@ impl HeadroomApp {
         match effect {
             SideEffect::SyncTrayState => {
                 if let Some(f) = &self.on_sync_tray {
-                    f(&self.state);
+                    f(&self.state, cx);
                 }
             }
             SideEffect::HideMainWindow => {
                 if let Some(f) = &self.on_hide_or_quit {
-                    f(false);
+                    f(false, cx);
                 } else {
                     window.remove_window();
                 }
             }
             SideEffect::QuitApp => {
                 if let Some(f) = &self.on_hide_or_quit {
-                    f(true);
+                    f(true, cx);
                 } else {
                     cx.quit();
                 }

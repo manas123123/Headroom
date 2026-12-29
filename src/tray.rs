@@ -485,7 +485,6 @@ pub fn open_full_window(page: Page, cx: &mut App) -> gpui::Result<()> {
         s.page = page;
         s
     };
-    let async_cx = cx.to_async();
     let events = cx.try_global::<TrayEvents>().map(|e| e.0.clone());
 
     let bounds = Bounds::centered(None, size(px(1160.), px(780.)), cx);
@@ -502,27 +501,19 @@ pub fn open_full_window(page: Page, cx: &mut App) -> gpui::Result<()> {
         },
         |window, cx| {
             window.set_window_title("Headroom");
-            let async_sync = async_cx.clone();
-            let async_hide = async_cx.clone();
             let events_quit = events.clone();
             let hwnd_opt = native_handle(window).ok();
             cx.new(|cx| {
                 let mut app = HeadroomApp::new(initial_state, cx);
-                app.on_sync_tray = Some(Box::new(move |next_state| {
-                    let cloned = next_state.clone();
-                    let _ = async_sync.update(|cx| {
-                        cx.set_global(TrayState(cloned));
-                        if let Some(pop) = cx.try_global::<PopupWindow>().map(|p| p.0) {
-                            let _ = pop.update(cx, |_, _, cx| cx.notify());
-                        }
-                    });
+                app.on_sync_tray = Some(Box::new(|next_state, cx| {
+                    cx.set_global(TrayState(next_state.clone()));
                 }));
-                app.on_hide_or_quit = Some(Box::new(move |quit| {
+                app.on_hide_or_quit = Some(Box::new(move |quit, cx| {
                     if quit {
                         if let Some(tx) = &events_quit {
                             let _ = tx.try_send(Event::Quit);
                         } else {
-                            let _ = async_hide.update(|cx| cx.quit());
+                            cx.quit();
                         }
                     } else if let Some(hwnd) = hwnd_opt {
                         unsafe { ShowWindowAsync(hwnd, SW_HIDE) };
