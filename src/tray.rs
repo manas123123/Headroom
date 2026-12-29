@@ -1936,7 +1936,7 @@ fn popup_dimensions(state: &AppState) -> (f32, f32) {
         _ if count == 0 => 112.,
         SkinId::Inline => 48. + count as f32 * 102.,
         SkinId::CompactRows => 48. + count as f32 * 84.,
-        SkinId::QuotaColumns => 48. + count as f32 * 116.,
+        SkinId::QuotaColumns => 48. + count as f32 * 122.,
         SkinId::Numerals => 50. + rows as f32 * 166.,
         SkinId::NumeralsCompact => 50. + rows as f32 * 148.,
         SkinId::Dots | SkinId::Grid | SkinId::Lines => 50. + rows as f32 * 142.,
