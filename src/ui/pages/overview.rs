@@ -9,8 +9,9 @@ use crate::{
         readout::{provider_mark_for_bg, render_readout},
     },
     ui::components::{
-        BadgeTone, BtnSize, BtnVariant, badge_sm, f_btn, f_card, page_title, paint_polyline,
-        rgba_from_rgb, ring_gauge_el, section_lbl, seg_btn, seg_group, subtitle, zebra_well,
+        BadgeTone, BtnSize, BtnVariant, badge_sm, external_arrow_icon, f_btn, f_card, page_title,
+        paint_polyline, rgba_from_rgb, ring_gauge_el, section_lbl, seg_btn, seg_group, subtitle,
+        zebra_well,
     },
 };
 use gpui::{AnyElement, FontWeight, canvas, div, prelude::*, px, relative, rgb};
@@ -483,11 +484,12 @@ pub fn render_overview(
             card_actions = card_actions.child(
                 f_btn(
                     gpui::ElementId::Name(format!("ov-dash-{}", id.0).into()),
-                    "↗",
+                    "",
                     BtnVariant::Default,
                     BtnSize::Sm,
                     t,
                 )
+                .child(external_arrow_icon(t.text_2, 12.))
                 .on_click(move |_, w, cx| on_dash(Action::OpenDashboard(id), w, cx)),
             );
             let mut card = f_card(t).flex_1().min_w_0().gap(px(12.)).child(
