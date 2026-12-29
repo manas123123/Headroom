@@ -328,7 +328,13 @@ impl Render for HeadroomApp {
                                 let _ = cx;
                                 w.zoom_window();
                             })
-                            .child("□"),
+                            .child(
+                                div()
+                                    .size(px(10.))
+                                    .border_1()
+                                    .border_color(c(t.text_2))
+                                    .rounded(px(1.)),
+                            ),
                     )
                     .child(
                         div()

@@ -1452,6 +1452,8 @@ fn render_heatmap_card(
             .border_color(c(t.stroke))
             .child(
                 div()
+                    .flex_1()
+                    .min_w_0()
                     .text_size(px(11.))
                     .text_color(c(t.text_2))
                     .child(active_info),

@@ -296,7 +296,7 @@ pub fn render_overview(
                             state,
                             PopupOpts {
                                 skin: state.skin,
-                                live: false,
+                                live: true,
                                 fillets: None,
                                 scaled: false,
                                 id_prefix: "ov-prev",

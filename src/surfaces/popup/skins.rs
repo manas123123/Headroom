@@ -48,11 +48,13 @@ pub fn render_skin_vis(
                     let bw = f32::from(b.size.width);
                     let bh = f32::from(b.size.height);
                     let gap = 3.2 * scale;
-                    let diam = ((bw - gap * 9.0) / 10.0).min((bh - gap) / 2.0).max(2.0);
+                    let diam = ((bw - gap * 9.0) / 10.0)
+                        .min((bh - gap) / 2.0)
+                        .min(9.5 * scale)
+                        .max(2.0);
                     let r = diam * 0.5;
-                    let total_w = diam * 10.0 + gap * 9.0;
                     let total_h = diam * 2.0 + gap;
-                    let ox = f32::from(b.origin.x) + (bw - total_w) * 0.5;
+                    let ox = f32::from(b.origin.x);
                     let oy = f32::from(b.origin.y) + (bh - total_h) * 0.5;
                     for row in 0..2 {
                         for col in 0..10 {
@@ -60,7 +62,6 @@ pub fn render_skin_vis(
                             let frac = dot_fraction(val, idx);
                             let cx = ox + col as f32 * (diam + gap) + r;
                             let cy = oy + row as f32 * (diam + gap) + r;
-                            // Empty circular dot track
                             w.paint_quad(
                                 fill(
                                     Bounds::new(
@@ -83,9 +84,8 @@ pub fn render_skin_vis(
                                     .corner_radii(px(r)),
                                 );
                             } else if frac > 0.001 {
-                                // Exact circular chord clip from left edge to x_cut
                                 let x_rel = (2.0 * frac - 1.0).clamp(-1.0, 1.0);
-                                let half_angle = x_rel.acos(); // 0 at right, PI at left
+                                let half_angle = x_rel.acos();
                                 let steps = 16;
                                 let mut pb = PathBuilder::fill();
                                 for i in 0..=steps {
@@ -109,63 +109,59 @@ pub fn render_skin_vis(
                 },
             )
             .w_full()
-            .h(s(22.))
+            .h(s(24.))
             .into_any_element()
         }
         SkinId::Numerals | SkinId::NumeralsCompact => {
             let sz = if skin == SkinId::NumeralsCompact {
-                22.
+                26.
             } else {
-                30.
+                34.
             };
-            let pct_sz = if skin == SkinId::NumeralsCompact {
-                12.
-            } else {
-                15.
-            };
-            let num_color = if rem <= alert_threshold {
+            let h = sz * 1.02;
+            let fill_color = if rem <= alert_threshold {
                 theme.alert
             } else {
-                theme.text
+                theme.accent
             };
+            let label = format!("{val}%");
             div()
-                .flex()
-                .flex_col()
-                .gap(s(4.))
+                .relative()
                 .w_full()
-                .child(
-                    div()
-                        .flex()
-                        .items_baseline()
-                        .gap(s(1.5))
-                        .child(
-                            div()
-                                .text_size(s(sz))
-                                .font_weight(FontWeight::BOLD)
-                                .text_color(rgb(num_color))
-                                .line_height(px(sz * scale))
-                                .child(format!("{val}")),
-                        )
-                        .child(
-                            div()
-                                .text_size(s(pct_sz))
-                                .font_weight(FontWeight::SEMIBOLD)
-                                .text_color(rgb_a(num_color, 0.52))
-                                .child("%"),
-                        ),
-                )
+                .h(s(h))
                 .child(
                     div()
                         .w_full()
-                        .h(s(2.5))
-                        .rounded_full()
-                        .bg(rgb_a(theme.text, 0.14))
+                        .h(s(h))
+                        .flex()
+                        .items_end()
+                        .text_size(s(sz))
+                        .font_weight(FontWeight::BOLD)
+                        .line_height(s(h))
+                        .text_color(rgb_a(theme.text, 0.22))
+                        .child(label.clone()),
+                )
+                .child(
+                    div()
+                        .absolute()
+                        .bottom_0()
+                        .left_0()
+                        .right_0()
+                        .h(relative((val as f32 / 100.0).clamp(0.0, 1.0)))
+                        .overflow_hidden()
                         .child(
                             div()
-                                .h_full()
-                                .w(relative(val as f32 / 100.0))
-                                .rounded_full()
-                                .bg(rgb(bar_rgb)),
+                                .absolute()
+                                .bottom_0()
+                                .left_0()
+                                .h(s(h))
+                                .flex()
+                                .items_end()
+                                .text_size(s(sz))
+                                .font_weight(FontWeight::BOLD)
+                                .line_height(s(h))
+                                .text_color(rgb(fill_color))
+                                .child(label),
                         ),
                 )
                 .into_any_element()
@@ -182,9 +178,8 @@ pub fn render_skin_vis(
                     let cell = ((bw - gap * 24.0) / 25.0)
                         .min((bh - gap * 3.0) / 4.0)
                         .max(1.5);
-                    let total_w = cell * 25.0 + gap * 24.0;
                     let total_h = cell * 4.0 + gap * 3.0;
-                    let ox = f32::from(b.origin.x) + (bw - total_w) * 0.5;
+                    let ox = f32::from(b.origin.x);
                     let oy = f32::from(b.origin.y) + (bh - total_h) * 0.5;
                     for r in 0..4 {
                         for c in 0..25 {

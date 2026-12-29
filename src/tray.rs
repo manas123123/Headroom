@@ -32,7 +32,7 @@ use windows_sys::Win32::{
 use windows_sys::w;
 
 use crate::{
-    design::{FONT_UI, MS_POPUP_OPEN, dur_ms, rgb_a},
+    design::{FONT_UI, MS_POPUP_OPEN, dur_ms},
     domain::{HotPosition, Page, PopupMode, SkinId},
     state::{Action, AppState, SideEffect, reduce},
     surfaces::{
@@ -283,12 +283,8 @@ impl Render for TaskbarReadout {
             .size_full()
             .flex()
             .items_center()
-            .justify_center()
-            .px(px(8.))
-            .rounded(px(8.))
-            .bg(rgb_a(theme.bg, 0.90))
-            .border_1()
-            .border_color(rgb_a(theme.text, 0.16))
+            .justify_start()
+            .px(px(6.))
             .text_color(rgb(theme.text))
             .font_family(FONT_UI)
             .cursor_pointer()
@@ -305,13 +301,15 @@ impl Render for TaskbarReadout {
 }
 
 fn readout_size(state: &AppState) -> (f32, f32) {
-    let n = state.active_providers().len().clamp(1, 3) as f32;
+    let total = state.active_providers().len();
+    let n = total.clamp(1, 3) as f32;
+    let overflow_w = if total > 3 { 32. } else { 0. };
     let w = if state.readout.is_logo_style() {
-        26. + n * 58.
+        28. + n * 68. + overflow_w
     } else {
-        24. + n * 48.
+        28. + n * 58. + overflow_w
     };
-    (w.max(88.), 32.)
+    (w.max(96.), 32.)
 }
 
 fn sync_readout_window(cx: &mut App) {
@@ -358,7 +356,14 @@ fn sync_readout_window(cx: &mut App) {
             SWP_NOACTIVATE | SWP_SHOWWINDOW,
         );
     }
-    let _ = handle;
+    cx.spawn(async move |cx| {
+        let _ = cx.update(|cx| {
+            let _ = handle.update(cx, |_, win, _| {
+                win.resize(size(px(w), px(h)));
+            });
+        });
+    })
+    .detach();
 }
 
 fn create_readout_window(cx: &mut AsyncApp) -> Result<(), Box<dyn Error>> {
@@ -1349,15 +1354,37 @@ async fn watch_hot_corner(cx: &mut AsyncApp, sender: Sender<Event>) {
     let mut refresh_at = Instant::now();
     let mut entered = None;
     let mut opened = false;
+    let mut last_topmost = Instant::now();
     loop {
-        let Ok(next) = cx.update(|cx| {
+        let Ok((next, tray_only, rw_hwnd)) = cx.update(|cx| {
             let s = &cx.global::<TrayState>().0;
-            s.hot_enabled
-                .then_some((s.hot_position, s.second_display, s.delay_ms))
+            (
+                s.hot_enabled
+                    .then_some((s.hot_position, s.second_display, s.delay_ms)),
+                s.tray_only,
+                cx.try_global::<ReadoutWindow>().map(|r| r.hwnd),
+            )
         }) else {
             return;
         };
         let now = Instant::now();
+        if !tray_only
+            && let Some(hwnd) = rw_hwnd
+            && now.duration_since(last_topmost) >= Duration::from_millis(600)
+        {
+            last_topmost = now;
+            unsafe {
+                let _ = SetWindowPos(
+                    hwnd,
+                    HWND_TOPMOST,
+                    0,
+                    0,
+                    0,
+                    0,
+                    SWP_NOMOVE | SWP_NOSIZE | SWP_NOACTIVATE | SWP_SHOWWINDOW,
+                );
+            }
+        }
         if next != configuration {
             configuration = next;
             refresh_at = now;
