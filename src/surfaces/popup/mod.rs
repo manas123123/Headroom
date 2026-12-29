@@ -357,6 +357,7 @@ fn render_provider_card(
     let resets = state.resets_avail(id, sample);
 
     let mut card = div()
+        .w_full()
         .flex()
         .flex_col()
         .gap(s(6.))

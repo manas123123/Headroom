@@ -47,21 +47,23 @@ pub fn render_skin_vis(
                 move |b, _, w, _| {
                     let bw = f32::from(b.size.width);
                     let bh = f32::from(b.size.height);
-                    let gap = 3.2 * scale;
-                    let diam = ((bw - gap * 9.0) / 10.0)
-                        .min((bh - gap) / 2.0)
-                        .min(9.5 * scale)
+                    let diam = ((bw - 3.0 * scale * 9.0) / 10.0)
+                        .min((bh - 3.0 * scale) / 2.0)
+                        .min(10.5 * scale)
                         .max(2.0);
+                    let gap_x = ((bw - diam * 10.0) / 9.0).clamp(3.0 * scale, 18.0 * scale);
+                    let gap_y = (3.5 * scale).min((bh - diam * 2.0).max(2.0));
                     let r = diam * 0.5;
-                    let total_h = diam * 2.0 + gap;
-                    let ox = f32::from(b.origin.x);
+                    let total_w = diam * 10.0 + gap_x * 9.0;
+                    let total_h = diam * 2.0 + gap_y;
+                    let ox = f32::from(b.origin.x) + ((bw - total_w) * 0.5).max(0.0);
                     let oy = f32::from(b.origin.y) + (bh - total_h) * 0.5;
                     for row in 0..2 {
                         for col in 0..10 {
                             let idx = row * 10 + col;
                             let frac = dot_fraction(val, idx);
-                            let cx = ox + col as f32 * (diam + gap) + r;
-                            let cy = oy + row as f32 * (diam + gap) + r;
+                            let cx = ox + col as f32 * (diam + gap_x) + r;
+                            let cy = oy + row as f32 * (diam + gap_y) + r;
                             w.paint_quad(
                                 fill(
                                     Bounds::new(
@@ -115,7 +117,8 @@ pub fn render_skin_vis(
             } else {
                 34.
             };
-            let h = sz * 1.02;
+            let h = sz * 1.06;
+            let lh = sz * 1.02;
             let fill_color = if rem <= alert_threshold {
                 theme.alert
             } else {
@@ -134,7 +137,7 @@ pub fn render_skin_vis(
                         .items_end()
                         .text_size(s(sz))
                         .font_weight(FontWeight::BOLD)
-                        .line_height(s(h))
+                        .line_height(s(lh))
                         .text_color(rgb_a(theme.text, 0.22))
                         .child(label.clone()),
                 )
@@ -156,7 +159,7 @@ pub fn render_skin_vis(
                                 .items_end()
                                 .text_size(s(sz))
                                 .font_weight(FontWeight::BOLD)
-                                .line_height(s(h))
+                                .line_height(s(lh))
                                 .text_color(rgb(fill_color))
                                 .child(label),
                         ),
@@ -171,12 +174,15 @@ pub fn render_skin_vis(
                 move |b, _, w, _| {
                     let bw = f32::from(b.size.width);
                     let bh = f32::from(b.size.height);
-                    let gap = 1.6 * scale;
-                    let cell = ((bw - gap * 24.0) / 25.0)
-                        .min((bh - gap * 3.0) / 4.0)
+                    let gap_y = 1.6 * scale;
+                    let cell = ((bw - 1.6 * scale * 24.0) / 25.0)
+                        .min((bh - gap_y * 3.0) / 4.0)
+                        .min(6.0 * scale)
                         .max(1.5);
-                    let total_h = cell * 4.0 + gap * 3.0;
-                    let ox = f32::from(b.origin.x);
+                    let gap_x = ((bw - cell * 25.0) / 24.0).clamp(1.5 * scale, 5.0 * scale);
+                    let total_w = cell * 25.0 + gap_x * 24.0;
+                    let total_h = cell * 4.0 + gap_y * 3.0;
+                    let ox = f32::from(b.origin.x) + ((bw - total_w) * 0.5).max(0.0);
                     let oy = f32::from(b.origin.y) + (bh - total_h) * 0.5;
                     for r in 0..4 {
                         for c in 0..25 {
@@ -185,8 +191,8 @@ pub fn render_skin_vis(
                                 fill(
                                     Bounds::new(
                                         point(
-                                            px(ox + c as f32 * (cell + gap)),
-                                            px(oy + r as f32 * (cell + gap)),
+                                            px(ox + c as f32 * (cell + gap_x)),
+                                            px(oy + r as f32 * (cell + gap_y)),
                                         ),
                                         size(px(cell), px(cell)),
                                     ),
@@ -199,7 +205,7 @@ pub fn render_skin_vis(
                 },
             )
             .w_full()
-            .h(s(22.))
+            .h(s(26.))
             .into_any_element()
         }
         SkinId::Lines => {
@@ -236,7 +242,7 @@ pub fn render_skin_vis(
                     let n = COL_OFFSETS.len();
                     let gap = 3.5 * scale;
                     let raw_w = (bw - gap * (n - 1) as f32) / n as f32;
-                    let bar_w = raw_w.min(11.0 * scale).max(2.0);
+                    let bar_w = raw_w.min(18.0 * scale).max(2.0);
                     let total_w = bar_w * n as f32 + gap * (n - 1) as f32;
                     let ox = f32::from(b.origin.x) + (bw - total_w) * 0.5;
                     let by = f32::from(b.origin.y) + bh;
