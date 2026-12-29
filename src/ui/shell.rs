@@ -55,11 +55,15 @@ impl HeadroomApp {
                                 if app.popup_closing {
                                     app.popup_closing = false;
                                     let _ = reduce(&mut app.state, Action::ClosePopup);
+                                    #[cfg(windows)]
+                                    crate::tray::mark_ui_active();
                                     cx.notify();
                                 }
                             });
                         })
                         .detach();
+                        #[cfg(windows)]
+                        crate::tray::mark_ui_active();
                         cx.notify();
                     }
                     return;
@@ -73,10 +77,14 @@ impl HeadroomApp {
                                 .await;
                             let _ = this.update(cx, |app, cx| {
                                 app.toast_closing = None;
+                                #[cfg(windows)]
+                                crate::tray::mark_ui_active();
                                 cx.notify();
                             });
                         })
                         .detach();
+                        #[cfg(windows)]
+                        crate::tray::mark_ui_active();
                         cx.notify();
                     }
                     return;
@@ -161,6 +169,8 @@ impl HeadroomApp {
             }
             SideEffect::None => {}
         }
+        #[cfg(windows)]
+        crate::tray::mark_ui_active();
         cx.notify();
     }
 

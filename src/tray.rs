@@ -1,9 +1,14 @@
 use std::{
+    collections::HashMap,
     error::Error,
     io,
     mem::size_of,
     ptr::{null, null_mut},
-    sync::{Arc, Mutex},
+    sync::{
+        Arc, Mutex, OnceLock,
+        atomic::{AtomicU64, Ordering},
+    },
+    time::Instant,
 };
 
 use async_channel::{Receiver, Sender};
@@ -17,7 +22,7 @@ use windows_sys::Win32::{
     Foundation::{HWND, LPARAM, LRESULT, POINT, RECT, WPARAM},
     Graphics::Gdi::{
         ClientToScreen, CreateRoundRectRgn, DeleteObject, GetMonitorInfoW,
-        MONITOR_DEFAULTTONEAREST, MONITORINFO, MonitorFromRect, SetWindowRgn,
+        MONITOR_DEFAULTTONEAREST, MONITORINFO, MonitorFromRect, SetWindowRgn, ValidateRect,
     },
     System::LibraryLoader::GetModuleHandleW,
     UI::{
@@ -552,6 +557,167 @@ fn readout_size(state: &AppState) -> (f32, f32) {
     (w.max(64.), 32.)
 }
 
+struct PacerEntry {
+    orig_proc: WNDPROC,
+    last_paint_ms: u64,
+    active_until_ms: u64,
+    last_mouse_lparam: LPARAM,
+    is_readout: bool,
+}
+
+static PACER_EPOCH: OnceLock<Instant> = OnceLock::new();
+static UI_ACTIVE_UNTIL_MS: AtomicU64 = AtomicU64::new(0);
+static PACER_MAP: OnceLock<Mutex<HashMap<isize, PacerEntry>>> = OnceLock::new();
+
+fn pacer_now_ms() -> u64 {
+    PACER_EPOCH.get_or_init(Instant::now).elapsed().as_millis() as u64
+}
+
+fn pacer_map() -> &'static Mutex<HashMap<isize, PacerEntry>> {
+    PACER_MAP.get_or_init(|| Mutex::new(HashMap::new()))
+}
+
+pub fn mark_ui_active() {
+    let until = pacer_now_ms().saturating_add(450);
+    UI_ACTIVE_UNTIL_MS.fetch_max(until, Ordering::Relaxed);
+}
+
+pub fn install_frame_pacer(window: &Window) {
+    if let Ok(hwnd) = native_handle(window) {
+        install_hwnd_frame_pacer(hwnd, false);
+    }
+}
+
+fn install_hwnd_frame_pacer(hwnd: HWND, is_readout: bool) {
+    let key = hwnd as isize;
+    if let Ok(guard) = pacer_map().lock()
+        && guard.contains_key(&key)
+    {
+        return;
+    }
+    let prev = unsafe {
+        SetWindowLongPtrW(
+            hwnd,
+            GWLP_WNDPROC,
+            frame_pacer_proc as *const () as usize as isize,
+        )
+    };
+    if prev == 0 {
+        return;
+    }
+    let orig_proc: WNDPROC = unsafe { std::mem::transmute::<isize, WNDPROC>(prev) };
+    if let Ok(mut guard) = pacer_map().lock() {
+        guard.insert(
+            key,
+            PacerEntry {
+                orig_proc,
+                last_paint_ms: 0,
+                active_until_ms: pacer_now_ms().saturating_add(450),
+                last_mouse_lparam: -1,
+                is_readout,
+            },
+        );
+    }
+}
+
+unsafe extern "system" fn frame_pacer_proc(
+    hwnd: HWND,
+    msg: u32,
+    wparam: WPARAM,
+    lparam: LPARAM,
+) -> LRESULT {
+    const WM_GPUI_FORCE_UPDATE_WINDOW: u32 = WM_USER + 5;
+    const WM_MOUSELEAVE: u32 = 0x02A3;
+    let key = hwnd as isize;
+    let now = pacer_now_ms();
+
+    if msg == WM_NCDESTROY {
+        let removed = pacer_map().lock().ok().and_then(|mut m| m.remove(&key));
+        if let Some(entry) = removed {
+            if let Some(orig) = entry.orig_proc {
+                unsafe {
+                    SetWindowLongPtrW(hwnd, GWLP_WNDPROC, orig as *const () as usize as isize);
+                    return CallWindowProcW(entry.orig_proc, hwnd, msg, wparam, lparam);
+                }
+            }
+        }
+        return unsafe { DefWindowProcW(hwnd, msg, wparam, lparam) };
+    }
+
+    let (orig_proc, drop_paint) = {
+        let Ok(mut guard) = pacer_map().lock() else {
+            return unsafe { DefWindowProcW(hwnd, msg, wparam, lparam) };
+        };
+        let Some(entry) = guard.get_mut(&key) else {
+            return unsafe { DefWindowProcW(hwnd, msg, wparam, lparam) };
+        };
+        let orig = entry.orig_proc;
+        let mut drop_paint = false;
+        match msg {
+            WM_MOUSEMOVE | WM_NCMOUSEMOVE => {
+                // Short 90ms active window gives instant 60fps hover feedback without feeding
+                // GPUI's 1000ms ProMotion re-present flood on 300 Hz displays.
+                if lparam != entry.last_mouse_lparam {
+                    entry.last_mouse_lparam = lparam;
+                    entry.active_until_ms = entry.active_until_ms.max(now.saturating_add(90));
+                }
+            }
+            WM_MOUSELEAVE | WM_NCMOUSELEAVE => {
+                entry.active_until_ms = entry.active_until_ms.max(now.saturating_add(90));
+            }
+            WM_LBUTTONDOWN
+            | WM_LBUTTONUP
+            | WM_RBUTTONDOWN
+            | WM_RBUTTONUP
+            | WM_MBUTTONDOWN
+            | WM_MBUTTONUP
+            | WM_NCLBUTTONDOWN
+            | WM_NCLBUTTONUP
+            | WM_MOUSEWHEEL
+            | WM_MOUSEHWHEEL
+            | WM_KEYDOWN
+            | WM_KEYUP
+            | WM_CHAR
+            | WM_SIZE
+            | WM_MOVE
+            | WM_ACTIVATE
+            | WM_SETFOCUS
+            | WM_KILLFOCUS
+            | WM_SHOWWINDOW
+            | WM_DPICHANGED
+            | WM_ENTERSIZEMOVE
+            | WM_EXITSIZEMOVE
+            | WM_GPUI_FORCE_UPDATE_WINDOW => {
+                entry.active_until_ms = entry.active_until_ms.max(now.saturating_add(450));
+            }
+            WM_PAINT => {
+                let global_active = UI_ACTIVE_UNTIL_MS.load(Ordering::Relaxed);
+                let is_active = now <= entry.active_until_ms.max(global_active);
+                let min_gap_ms = if is_active {
+                    16
+                } else if entry.is_readout {
+                    1000
+                } else {
+                    500
+                };
+                if now.saturating_sub(entry.last_paint_ms) < min_gap_ms {
+                    drop_paint = true;
+                } else {
+                    entry.last_paint_ms = now;
+                }
+            }
+            _ => {}
+        }
+        (orig, drop_paint)
+    };
+
+    if drop_paint {
+        unsafe { ValidateRect(hwnd, null()) };
+        return 0;
+    }
+    unsafe { CallWindowProcW(orig_proc, hwnd, msg, wparam, lparam) }
+}
+
 fn sync_readout_window(cx: &mut App) {
     use windows_sys::Win32::Graphics::Gdi::MonitorFromPoint;
     let state = cx.global::<TrayState>().0.clone();
@@ -606,6 +772,7 @@ fn sync_readout_window(cx: &mut App) {
     let left = work.left + (12. * scale).round() as i32;
     let next_rect = (left, top, pw, ph, true);
     if last_rect != Some(next_rect) {
+        mark_ui_active();
         unsafe {
             let _ = SetWindowPos(
                 hwnd,
@@ -665,6 +832,7 @@ fn create_readout_window(cx: &mut AsyncApp) -> Result<(), Box<dyn Error>> {
     })??;
     let hwnd = handle.update(cx, |_, window, _| native_handle(window))??;
     disable_dwm_popup_border(hwnd);
+    install_hwnd_frame_pacer(hwnd, true);
     let _ = cx.update(|cx| {
         let key = ReadoutKey::from_state(&cx.global::<TrayState>().0);
         cx.set_global(ReadoutWindow {
@@ -1107,6 +1275,7 @@ pub fn open_full_window(page: Page, cx: &mut App) -> gpui::Result<()> {
             let synced = cx.global::<TrayState>().0.clone();
             view.state.ins_selected = synced.ins_selected;
             view.state.ins_window = synced.ins_window;
+            mark_ui_active();
             cx.notify();
             let hwnd = native_handle(window)?;
             unsafe {
@@ -1149,6 +1318,7 @@ pub fn open_full_window(page: Page, cx: &mut App) -> gpui::Result<()> {
                 app.on_sync_tray = Some(Box::new(|next_state, cx| {
                     cx.set_global(TrayState(next_state.clone()));
                     sync_hot_watch(cx);
+                    mark_ui_active();
                 }));
                 app.on_desktop_popup = Some(Box::new(move |mode, _| {
                     if let Some(tx) = &events_pop {
@@ -1175,6 +1345,7 @@ pub fn open_full_window(page: Page, cx: &mut App) -> gpui::Result<()> {
         },
     )?;
     let hwnd = window.update(cx, |_, window, _| native_handle(window))??;
+    install_hwnd_frame_pacer(hwnd, false);
     cx.set_global(FullWindow(window));
     unsafe {
         ShowWindowAsync(hwnd, SW_SHOWNORMAL);
