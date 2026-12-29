@@ -806,6 +806,7 @@ fn kpi_card(
         .bg(c(t.card))
         .border_1()
         .border_color(c(t.stroke))
+        .shadow(crate::design::card_shadows(t))
         .child(head)
         .child(value.text_color(c(t.text)))
         .child(

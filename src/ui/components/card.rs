@@ -1,4 +1,4 @@
-use crate::design::{ShellTokens, c};
+use crate::design::{ShellTokens, c, card_shadows};
 use gpui::{Div, FontWeight, SharedString, div, prelude::*, px};
 
 pub fn f_card(t: ShellTokens) -> Div {
@@ -11,6 +11,7 @@ pub fn f_card(t: ShellTokens) -> Div {
         .bg(c(t.card))
         .border_1()
         .border_color(c(t.stroke))
+        .shadow(card_shadows(t))
 }
 
 pub fn f_row(t: ShellTokens) -> Div {
@@ -26,6 +27,7 @@ pub fn f_row(t: ShellTokens) -> Div {
         .bg(c(t.card))
         .border_1()
         .border_color(c(t.stroke))
+        .shadow(card_shadows(t))
 }
 
 pub fn section_lbl(text: impl Into<SharedString>, t: ShellTokens) -> Div {

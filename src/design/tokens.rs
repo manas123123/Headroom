@@ -1,5 +1,5 @@
 use crate::domain::ShellPolarity;
-use gpui::{Rgba, rgba};
+use gpui::{BoxShadow, Rgba, point, px, rgba};
 
 #[derive(Clone, Copy, Debug)]
 pub struct ShellTokens {
@@ -24,11 +24,11 @@ pub struct ShellTokens {
 
 impl ShellTokens {
     pub const DARK: Self = Self {
-        mica: 0x1e1f_22ff,
-        layer: 0xffff_ff08,
-        card: 0x2c2d_33ff,
-        card_hover: 0x3536_3dff,
-        card_solid: 0x2122_26ff,
+        mica: 0x1a1b_1eff,
+        layer: 0x2021_26eb,
+        card: 0x2b2c_33ff,
+        card_hover: 0x3435_3dff,
+        card_solid: 0x2021_26ff,
         stroke: 0xffff_ff1a,
         stroke_strong: 0xffff_ff2b,
         text: 0xffff_ffff,
@@ -68,6 +68,44 @@ impl ShellTokens {
             ShellPolarity::Dark => Self::DARK,
             ShellPolarity::Light => Self::LIGHT,
         }
+    }
+
+    pub fn is_light(self) -> bool {
+        self.mica == Self::LIGHT.mica
+    }
+}
+
+pub fn card_shadows(t: ShellTokens) -> Vec<BoxShadow> {
+    if t.is_light() {
+        vec![
+            BoxShadow {
+                color: rgb_a(0x0000_00, 0.06).into(),
+                offset: point(px(0.), px(2.)),
+                blur_radius: px(6.),
+                spread_radius: px(0.),
+            },
+            BoxShadow {
+                color: rgb_a(0x0000_00, 0.04).into(),
+                offset: point(px(0.), px(1.)),
+                blur_radius: px(2.),
+                spread_radius: px(0.),
+            },
+        ]
+    } else {
+        vec![
+            BoxShadow {
+                color: rgb_a(0x0000_00, 0.28).into(),
+                offset: point(px(0.), px(2.)),
+                blur_radius: px(8.),
+                spread_radius: px(0.),
+            },
+            BoxShadow {
+                color: rgb_a(0x0000_00, 0.20).into(),
+                offset: point(px(0.), px(1.)),
+                blur_radius: px(2.),
+                spread_radius: px(0.),
+            },
+        ]
     }
 }
 

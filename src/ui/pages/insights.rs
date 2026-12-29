@@ -191,6 +191,7 @@ pub fn render_insights(
             .bg(c(t.card))
             .border_1()
             .border_color(c(t.stroke))
+            .shadow(crate::design::card_shadows(t))
             .child(chips)
             .child(
                 div()
@@ -1835,6 +1836,7 @@ fn ins_kpi(
         .bg(c(t.card))
         .border_1()
         .border_color(c(t.stroke))
+        .shadow(crate::design::card_shadows(t))
         .child(
             div()
                 .text_size(px(10.5))
