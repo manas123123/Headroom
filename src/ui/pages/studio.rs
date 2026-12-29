@@ -183,7 +183,7 @@ pub fn render_studio(
                                     .justify_between()
                                     .text_size(px(12.))
                                     .text_color(c(t.text_2))
-                                    .child("Show credits")
+                                    .child("Show resets & credits")
                                     .child(
                                         toggle_switch(
                                             "st-cred",

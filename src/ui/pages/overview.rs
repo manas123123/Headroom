@@ -21,14 +21,21 @@ pub fn render_overview(
     on_action: &(impl Fn(Action, &mut gpui::Window, &mut gpui::App) + 'static + Clone),
 ) -> AnyElement {
     let ids = state.active_providers();
+    let total_resets: u32 = ids
+        .iter()
+        .filter_map(|&id| state.resets_avail(id, false))
+        .sum();
     let total_credits: u32 = ids.iter().filter_map(|&id| state.credits(id, false)).sum();
     let mut sub = format!(
         "{} active · refreshes every {}",
         ids.len(),
         state.refresh_label()
     );
+    if total_resets > 0 {
+        sub.push_str(&format!(" · ↻ {total_resets} resets"));
+    }
     if total_credits > 0 {
-        sub.push_str(&format!(" · {total_credits} credits available"));
+        sub.push_str(&format!(" · {total_credits} credits"));
     }
 
     let on_hot = on_action.clone();

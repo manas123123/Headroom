@@ -243,6 +243,16 @@ impl AppState {
         p.mock_credits(conn, self.scenario, self.show_credits, sample)
     }
 
+    pub fn resets_avail(&self, id: ProviderId, sample: bool) -> Option<u32> {
+        let p = registry::get(id);
+        let conn = if sample {
+            ConnectionState::Ready
+        } else {
+            self.conn(id)
+        };
+        p.mock_resets(conn, self.scenario, self.show_credits, sample)
+    }
+
     pub fn source_label(&self, id: ProviderId) -> &'static str {
         let meta = registry::get(id).meta;
         let idx = self.sources.get(id.0).copied().unwrap_or(0);

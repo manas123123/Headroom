@@ -335,6 +335,7 @@ fn render_provider_card(
         state.conn(id)
     };
     let credits = state.credits(id, sample);
+    let resets = state.resets_avail(id, sample);
 
     let mut card = div()
         .flex()
@@ -357,12 +358,18 @@ fn render_provider_card(
                 .text_color(rgb(theme.text))
                 .child(meta.short),
         );
-    if let Some(cr) = credits {
+    let badge_text = match (resets, credits) {
+        (Some(r), Some(cr)) => Some(format!("↻ {r} · {cr} cr")),
+        (Some(r), None) => Some(format!("↻ {r}")),
+        (None, Some(cr)) => Some(format!("{cr} cr")),
+        (None, None) => None,
+    };
+    if let Some(txt) = badge_text {
         hdr = hdr.child(
             div()
                 .text_size(s(10.))
                 .text_color(rgb_a(theme.text, 0.56))
-                .child(format!("{cr} cr")),
+                .child(txt),
         );
     }
     card = card.child(hdr);

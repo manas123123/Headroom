@@ -25,6 +25,7 @@ pub const PROVIDERS: [ProviderFixture; PROVIDER_COUNT] = [
         clock: ["5:20 PM", "Tue 9:06 AM"],
         elapsed: [56, 53],
         credits: Some(2),
+        resets_avail: Some(2),
     },
     ProviderFixture {
         meta: ProviderMeta {
@@ -45,6 +46,7 @@ pub const PROVIDERS: [ProviderFixture; PROVIDER_COUNT] = [
         clock: ["7:08 PM", "Thu 5:06 AM"],
         elapsed: [20, 26],
         credits: None,
+        resets_avail: Some(1),
     },
     ProviderFixture {
         meta: ProviderMeta {
@@ -65,6 +67,7 @@ pub const PROVIDERS: [ProviderFixture; PROVIDER_COUNT] = [
         clock: ["4:14 PM", "Mon 8:06 AM"],
         elapsed: [78, 69],
         credits: Some(0),
+        resets_avail: Some(0),
     },
     ProviderFixture {
         meta: ProviderMeta {
@@ -85,6 +88,7 @@ pub const PROVIDERS: [ProviderFixture; PROVIDER_COUNT] = [
         clock: ["6:18 PM", "Sun 5:06 AM"],
         elapsed: [36, 84],
         credits: None,
+        resets_avail: None,
     },
     ProviderFixture {
         meta: ProviderMeta {
@@ -105,6 +109,7 @@ pub const PROVIDERS: [ProviderFixture; PROVIDER_COUNT] = [
         clock: ["4:52 PM", "Wed 4:06 AM"],
         elapsed: [64, 42],
         credits: None,
+        resets_avail: Some(1),
     },
     ProviderFixture {
         meta: ProviderMeta {
@@ -125,6 +130,7 @@ pub const PROVIDERS: [ProviderFixture; PROVIDER_COUNT] = [
         clock: ["6:11 PM", "Next Fri"],
         elapsed: [38, 60],
         credits: Some(120),
+        resets_avail: Some(2),
     },
     ProviderFixture {
         meta: ProviderMeta {
@@ -145,6 +151,7 @@ pub const PROVIDERS: [ProviderFixture; PROVIDER_COUNT] = [
         clock: ["1st of month", "1st of month"],
         elapsed: [40, 40],
         credits: None,
+        resets_avail: None,
     },
     ProviderFixture {
         meta: ProviderMeta {
@@ -165,6 +172,7 @@ pub const PROVIDERS: [ProviderFixture; PROVIDER_COUNT] = [
         clock: ["5:46 PM", "Next Tue"],
         elapsed: [46, 52],
         credits: Some(45),
+        resets_avail: Some(3),
     },
     ProviderFixture {
         meta: ProviderMeta {
@@ -185,6 +193,7 @@ pub const PROVIDERS: [ProviderFixture; PROVIDER_COUNT] = [
         clock: ["12:00 AM", "1st of month"],
         elapsed: [18, 35],
         credits: Some(14),
+        resets_avail: None,
     },
 ];
 

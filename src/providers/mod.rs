@@ -16,6 +16,7 @@ pub struct ProviderFixture {
     pub clock: [&'static str; 2],
     pub elapsed: [u8; 2],
     pub credits: Option<u32>,
+    pub resets_avail: Option<u32>,
 }
 
 pub trait ProviderPlugin: Send + Sync {
@@ -29,6 +30,13 @@ pub trait ProviderPlugin: Send + Sync {
         sample: bool,
     ) -> QuotaWindow;
     fn mock_credits(
+        &self,
+        conn: ConnectionState,
+        scenario: Scenario,
+        show_credits: bool,
+        sample: bool,
+    ) -> Option<u32>;
+    fn mock_resets(
         &self,
         conn: ConnectionState,
         scenario: Scenario,
@@ -102,6 +110,32 @@ impl ProviderPlugin for ProviderFixture {
             }
         }
         self.credits
+    }
+
+    fn mock_resets(
+        &self,
+        conn: ConnectionState,
+        scenario: Scenario,
+        show_credits: bool,
+        sample: bool,
+    ) -> Option<u32> {
+        if !show_credits
+            || self
+                .mock_quota(0, conn, scenario, sample)
+                .remaining
+                .is_none()
+        {
+            return None;
+        }
+        if !sample && self.meta.id.0 == 0 {
+            if scenario == Scenario::NoCredits {
+                return None;
+            }
+            if scenario == Scenario::ZeroCredits {
+                return Some(0);
+            }
+        }
+        self.resets_avail
     }
 }
 
