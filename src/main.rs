@@ -42,6 +42,7 @@ fn main() {
                 {
                     tray::set_window_icon(window);
                     tray::install_frame_pacer(window);
+                    tray::enable_window_backdrop(window);
                 }
                 cx.new(|cx| HeadroomApp::new(AppState::new(), cx))
             },

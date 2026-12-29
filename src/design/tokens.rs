@@ -24,13 +24,13 @@ pub struct ShellTokens {
 
 impl ShellTokens {
     pub const DARK: Self = Self {
-        mica: 0x1e1f_22ff,
-        layer: 0xffff_ff0a,
-        card: 0x2c2d_33ff,
-        card_hover: 0x3536_3dff,
-        card_solid: 0x2122_26ff,
-        stroke: 0xffff_ff1a,
-        stroke_strong: 0xffff_ff2b,
+        mica: 0x1214_1972,
+        layer: 0xffff_ff12,
+        card: 0x2629_31cc,
+        card_hover: 0x3135_40de,
+        card_solid: 0x181a_20d4,
+        stroke: 0xffff_ff1f,
+        stroke_strong: 0xffff_ff30,
         text: 0xffff_ffff,
         text_2: 0xffff_ffb8,
         text_3: 0xffff_ff7a,
@@ -44,11 +44,11 @@ impl ShellTokens {
     };
 
     pub const LIGHT: Self = Self {
-        mica: 0xf3f3_f3ff,
-        layer: 0xffff_ff8c,
-        card: 0xffff_ffff,
-        card_hover: 0xf7f7_f7ff,
-        card_solid: 0xefef_efff,
+        mica: 0xf3f3_f388,
+        layer: 0xffff_ff78,
+        card: 0xffff_ffd9,
+        card_hover: 0xf7f7_f7eb,
+        card_solid: 0xefef_efdd,
         stroke: 0x0000_0014,
         stroke_strong: 0x0000_0026,
         text: 0x1a1a_1aff,

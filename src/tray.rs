@@ -1386,6 +1386,7 @@ pub fn open_full_window(page: Page, cx: &mut App) -> gpui::Result<()> {
     )?;
     let hwnd = window.update(cx, |_, window, _| native_handle(window))??;
     install_hwnd_frame_pacer(hwnd, false);
+    enable_hwnd_backdrop(hwnd);
     cx.set_global(FullWindow(window));
     unsafe {
         ShowWindowAsync(hwnd, SW_SHOWNORMAL);
@@ -1433,6 +1434,68 @@ fn create_popup(cx: &mut AsyncApp) -> Result<HWND, Box<dyn Error>> {
         }
     });
     Ok(hwnd)
+}
+
+pub fn enable_window_backdrop(window: &Window) {
+    if let Ok(hwnd) = native_handle(window) {
+        enable_hwnd_backdrop(hwnd);
+    }
+}
+
+fn enable_hwnd_backdrop(hwnd: HWND) {
+    #[repr(C)]
+    struct Margins {
+        cx_left_width: i32,
+        cx_right_width: i32,
+        cy_top_height: i32,
+        cy_bottom_height: i32,
+    }
+    #[link(name = "dwmapi")]
+    unsafe extern "system" {
+        fn DwmExtendFrameIntoClientArea(hwnd: HWND, margins: *const Margins) -> i32;
+        fn DwmSetWindowAttribute(
+            hwnd: HWND,
+            dwattribute: u32,
+            pvattribute: *const std::ffi::c_void,
+            cbattribute: u32,
+        ) -> i32;
+    }
+    const DWMWA_USE_IMMERSIVE_DARK_MODE: u32 = 20;
+    const DWMWA_SYSTEMBACKDROP_TYPE: u32 = 38;
+    const DWMSBT_MAINWINDOW: u32 = 2; // Mica
+    const DWMSBT_TRANSIENTWINDOW: u32 = 3; // Acrylic blur
+    let margins = Margins {
+        cx_left_width: -1,
+        cx_right_width: -1,
+        cy_top_height: -1,
+        cy_bottom_height: -1,
+    };
+    unsafe {
+        let _ = DwmExtendFrameIntoClientArea(hwnd, &margins);
+        let dark: u32 = 1;
+        let _ = DwmSetWindowAttribute(
+            hwnd,
+            DWMWA_USE_IMMERSIVE_DARK_MODE,
+            (&dark as *const u32).cast(),
+            size_of::<u32>() as u32,
+        );
+        let acrylic: u32 = DWMSBT_TRANSIENTWINDOW;
+        let hr = DwmSetWindowAttribute(
+            hwnd,
+            DWMWA_SYSTEMBACKDROP_TYPE,
+            (&acrylic as *const u32).cast(),
+            size_of::<u32>() as u32,
+        );
+        if hr < 0 {
+            let mica: u32 = DWMSBT_MAINWINDOW;
+            let _ = DwmSetWindowAttribute(
+                hwnd,
+                DWMWA_SYSTEMBACKDROP_TYPE,
+                (&mica as *const u32).cast(),
+                size_of::<u32>() as u32,
+            );
+        }
+    }
 }
 
 fn disable_dwm_popup_border(hwnd: HWND) {
