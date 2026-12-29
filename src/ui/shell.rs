@@ -436,8 +436,9 @@ impl Render for HeadroomApp {
                 .flex()
                 .items_center()
                 .pt(px(6.))
-                .child(
-                    div()
+                .child({
+                    let d = div()
+                        .id("drag-sb-brand")
                         .flex_1()
                         .h_full()
                         .pl(px(16.))
@@ -450,8 +451,18 @@ impl Render for HeadroomApp {
                         .font_weight(FontWeight::SEMIBOLD)
                         .text_color(c(t.text))
                         .child(Self::brand_logo())
-                        .child("Headroom"),
-                )
+                        .child("Headroom");
+                    #[cfg(windows)]
+                    let d = d.on_mouse_down(gpui::MouseButton::Left, |ev, w, cx| {
+                        cx.stop_propagation();
+                        if ev.click_count >= 2 {
+                            crate::tray::toggle_maximize(w);
+                        } else {
+                            crate::tray::begin_window_drag(w);
+                        }
+                    });
+                    d
+                })
                 .child(
                     div()
                         .id("sb-toggle")
@@ -467,12 +478,23 @@ impl Render for HeadroomApp {
                         .on_click(move |_, w, cx| on_sb(Action::ToggleSidebar, w, cx))
                         .child("«"),
                 )
-                .child(
-                    div()
+                .child({
+                    let d = div()
+                        .id("drag-sb-r")
                         .w(px(10.))
                         .h_full()
-                        .window_control_area(gpui::WindowControlArea::Drag),
-                )
+                        .window_control_area(gpui::WindowControlArea::Drag);
+                    #[cfg(windows)]
+                    let d = d.on_mouse_down(gpui::MouseButton::Left, |ev, w, cx| {
+                        cx.stop_propagation();
+                        if ev.click_count >= 2 {
+                            crate::tray::toggle_maximize(w);
+                        } else {
+                            crate::tray::begin_window_drag(w);
+                        }
+                    });
+                    d
+                })
         } else {
             div()
                 .h(px(40.))
@@ -480,12 +502,23 @@ impl Render for HeadroomApp {
                 .flex()
                 .items_center()
                 .pt(px(6.))
-                .child(
-                    div()
+                .child({
+                    let d = div()
+                        .id("drag-sbc-l")
                         .flex_1()
                         .h_full()
-                        .window_control_area(gpui::WindowControlArea::Drag),
-                )
+                        .window_control_area(gpui::WindowControlArea::Drag);
+                    #[cfg(windows)]
+                    let d = d.on_mouse_down(gpui::MouseButton::Left, |ev, w, cx| {
+                        cx.stop_propagation();
+                        if ev.click_count >= 2 {
+                            crate::tray::toggle_maximize(w);
+                        } else {
+                            crate::tray::begin_window_drag(w);
+                        }
+                    });
+                    d
+                })
                 .child(
                     div()
                         .id("sb-toggle")
@@ -501,12 +534,23 @@ impl Render for HeadroomApp {
                         .on_click(move |_, w, cx| on_sb(Action::ToggleSidebar, w, cx))
                         .child("»"),
                 )
-                .child(
-                    div()
+                .child({
+                    let d = div()
+                        .id("drag-sbc-r")
                         .flex_1()
                         .h_full()
-                        .window_control_area(gpui::WindowControlArea::Drag),
-                )
+                        .window_control_area(gpui::WindowControlArea::Drag);
+                    #[cfg(windows)]
+                    let d = d.on_mouse_down(gpui::MouseButton::Left, |ev, w, cx| {
+                        cx.stop_propagation();
+                        if ev.click_count >= 2 {
+                            crate::tray::toggle_maximize(w);
+                        } else {
+                            crate::tray::begin_window_drag(w);
+                        }
+                    });
+                    d
+                })
         };
 
         let sidebar = div()
@@ -529,13 +573,22 @@ impl Render for HeadroomApp {
             .flex_none()
             .flex()
             .items_center()
-            .child(
-                div().flex_1().h_full().pt(px(6.)).child(
-                    div()
-                        .size_full()
-                        .window_control_area(gpui::WindowControlArea::Drag),
-                ),
-            )
+            .child(div().flex_1().h_full().pt(px(6.)).child({
+                let d = div()
+                    .id("drag-titlebar")
+                    .size_full()
+                    .window_control_area(gpui::WindowControlArea::Drag);
+                #[cfg(windows)]
+                let d = d.on_mouse_down(gpui::MouseButton::Left, |ev, w, cx| {
+                    cx.stop_propagation();
+                    if ev.click_count >= 2 {
+                        crate::tray::toggle_maximize(w);
+                    } else {
+                        crate::tray::begin_window_drag(w);
+                    }
+                });
+                d
+            }))
             .child(
                 div()
                     .flex()

@@ -1212,6 +1212,21 @@ pub fn toggle_maximize(window: &Window) {
     }
 }
 
+pub fn begin_window_drag(window: &Window) {
+    #[link(name = "user32")]
+    unsafe extern "system" {
+        fn ReleaseCapture() -> i32;
+    }
+    if let Ok(hwnd) = native_handle(window) {
+        unsafe {
+            const WM_NCLBUTTONDOWN: u32 = 0x00A1;
+            const HTCAPTION: WPARAM = 2;
+            ReleaseCapture();
+            PostMessageW(hwnd, WM_NCLBUTTONDOWN, HTCAPTION, 0);
+        }
+    }
+}
+
 pub fn hide_popup(window: &Window) {
     if let Ok(hwnd) = native_handle(window) {
         unsafe { ShowWindowAsync(hwnd, SW_HIDE) };
