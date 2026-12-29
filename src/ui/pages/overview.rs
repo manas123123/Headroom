@@ -6,7 +6,7 @@ use crate::{
     state::{Action, AppState},
     surfaces::{
         popup::{PopupOpts, render_popup},
-        readout::{provider_mark, render_readout},
+        readout::{provider_mark_for_bg, render_readout},
     },
     ui::components::{
         BadgeTone, BtnSize, BtnVariant, badge_sm, f_btn, f_card, page_title, paint_polyline,
@@ -474,7 +474,7 @@ pub fn render_overview(
                             .flex()
                             .items_center()
                             .gap(px(10.))
-                            .child(provider_mark(id, 30.))
+                            .child(provider_mark_for_bg(id, 30., t.is_light()))
                             .child(
                                 div()
                                     .flex()

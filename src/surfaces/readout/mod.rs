@@ -7,7 +7,7 @@ use crate::{
 use gpui::{AnyElement, FontWeight, Image, ImageFormat, ObjectFit, div, img, prelude::*, px, rgb};
 use std::sync::{Arc, OnceLock};
 
-fn provider_logo_image(id: ProviderId) -> Arc<Image> {
+fn provider_logo_image(id: ProviderId, light_bg: bool) -> Arc<Image> {
     macro_rules! cached_logo {
         ($path:literal, $fmt:expr) => {{
             static IMG: OnceLock<Arc<Image>> = OnceLock::new();
@@ -15,23 +15,28 @@ fn provider_logo_image(id: ProviderId) -> Arc<Image> {
                 .clone()
         }};
     }
-    match id.0 {
-        0 => cached_logo!("../../../assets/providers/codex.png", ImageFormat::Png),
-        1 => cached_logo!(
+    match (id.0, light_bg) {
+        (0, true) => cached_logo!("../../../assets/providers/codex-dark.png", ImageFormat::Png),
+        (0, false) => cached_logo!("../../../assets/providers/codex.png", ImageFormat::Png),
+        (1, _) => cached_logo!(
             "../../../assets/providers/antigravity.png",
             ImageFormat::Png
         ),
-        2 => cached_logo!("../../../assets/providers/gemini-web.svg", ImageFormat::Svg),
-        3 => cached_logo!("../../../assets/providers/ai-studio.png", ImageFormat::Png),
-        4 => cached_logo!("../../../assets/providers/claude.svg", ImageFormat::Svg),
-        5 => cached_logo!("../../../assets/providers/cursor.svg", ImageFormat::Svg),
-        6 => cached_logo!("../../../assets/providers/copilot.svg", ImageFormat::Svg),
-        7 => cached_logo!("../../../assets/providers/windsurf.png", ImageFormat::Png),
+        (2, _) => cached_logo!("../../../assets/providers/gemini-web.svg", ImageFormat::Svg),
+        (3, _) => cached_logo!("../../../assets/providers/ai-studio.png", ImageFormat::Png),
+        (4, _) => cached_logo!("../../../assets/providers/claude.svg", ImageFormat::Svg),
+        (5, true) => cached_logo!(
+            "../../../assets/providers/cursor-dark.svg",
+            ImageFormat::Svg
+        ),
+        (5, false) => cached_logo!("../../../assets/providers/cursor.svg", ImageFormat::Svg),
+        (6, _) => cached_logo!("../../../assets/providers/copilot.svg", ImageFormat::Svg),
+        (7, _) => cached_logo!("../../../assets/providers/windsurf.png", ImageFormat::Png),
         _ => cached_logo!("../../../assets/providers/openrouter.svg", ImageFormat::Svg),
     }
 }
 
-pub fn provider_mark(id: ProviderId, size_px: f32) -> AnyElement {
+pub fn provider_mark_for_bg(id: ProviderId, size_px: f32, light_bg: bool) -> AnyElement {
     div()
         .size(px(size_px))
         .flex()
@@ -39,11 +44,16 @@ pub fn provider_mark(id: ProviderId, size_px: f32) -> AnyElement {
         .items_center()
         .justify_center()
         .child(
-            img(provider_logo_image(id))
+            img(provider_logo_image(id, light_bg))
                 .size(px(size_px))
                 .object_fit(ObjectFit::Contain),
         )
         .into_any_element()
+}
+
+#[allow(dead_code)]
+pub fn provider_mark(id: ProviderId, size_px: f32) -> AnyElement {
+    provider_mark_for_bg(id, size_px, false)
 }
 
 pub fn render_readout(state: &AppState, id: ReadoutId, sample: bool) -> AnyElement {
@@ -97,7 +107,7 @@ pub fn render_readout(state: &AppState, id: ReadoutId, sample: bool) -> AnyEleme
                     .flex()
                     .items_center()
                     .gap(px(4.))
-                    .child(provider_mark(pid, 15.))
+                    .child(provider_mark_for_bg(pid, 15., theme.is_light()))
                     .child(
                         div()
                             .text_size(px(11.))
@@ -131,7 +141,7 @@ pub fn render_readout(state: &AppState, id: ReadoutId, sample: bool) -> AnyEleme
                                 .inset_0()
                                 .child(ring_gauge_el(frac, 22., 1.8, track_col, arc_col)),
                         )
-                        .child(provider_mark(pid, 12.))
+                        .child(provider_mark_for_bg(pid, 12., theme.is_light()))
                 }
                 _ => {
                     let c0 = readout_tone(id, u0);
@@ -155,7 +165,7 @@ pub fn render_readout(state: &AppState, id: ReadoutId, sample: bool) -> AnyEleme
                         .flex()
                         .items_center()
                         .gap(px(4.))
-                        .child(provider_mark(pid, 15.))
+                        .child(provider_mark_for_bg(pid, 15., theme.is_light()))
                         .child(stack)
                 }
             };

@@ -3,7 +3,7 @@ use crate::{
     domain::{ConnectionState, ProviderCategory, ProviderFilter, ProviderId},
     providers::registry,
     state::{Action, AppState},
-    surfaces::readout::provider_mark,
+    surfaces::readout::provider_mark_for_bg,
     ui::components::{
         BadgeTone, BtnSize, BtnVariant, badge_sm, f_btn, f_card, page_title, section_lbl, seg_btn,
         seg_group, subtitle, toggle_switch,
@@ -37,7 +37,7 @@ impl Render for DragProviderGhost {
             .border_color(c(self.t.accent))
             .shadow_lg()
             .opacity(0.92)
-            .child(provider_mark(self.id, 24.))
+            .child(provider_mark_for_bg(self.id, 24., self.t.is_light()))
             .child(
                 div()
                     .text_size(px(12.5))
@@ -257,7 +257,7 @@ pub fn render_providers(
                             .items_center()
                             .gap(px(10.))
                             .min_w_0()
-                            .child(provider_mark(id, 30.))
+                            .child(provider_mark_for_bg(id, 30., t.is_light()))
                             .child(
                                 div()
                                     .flex()
@@ -469,7 +469,7 @@ fn render_enabled_card(
                         .gap(px(8.))
                         .min_w_0()
                         .child(drag_grip(t))
-                        .child(provider_mark(id, 30.))
+                        .child(provider_mark_for_bg(id, 30., t.is_light()))
                         .child(
                             div()
                                 .flex()

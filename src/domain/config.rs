@@ -318,6 +318,15 @@ pub struct PopupTheme {
     pub alert: u32,
 }
 
+impl PopupTheme {
+    pub fn is_light(self) -> bool {
+        let r = ((self.bg >> 16) & 0xff) as f32;
+        let g = ((self.bg >> 8) & 0xff) as f32;
+        let b = (self.bg & 0xff) as f32;
+        (0.299 * r + 0.587 * g + 0.114 * b) > 140.0
+    }
+}
+
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum HotPosition {
     TopLeft,
