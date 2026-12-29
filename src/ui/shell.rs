@@ -254,6 +254,9 @@ impl Render for HeadroomApp {
                     .when(!collapsed, |d| {
                         d.child(
                             div()
+                                .flex_1()
+                                .h_full()
+                                .window_control_area(gpui::WindowControlArea::Drag)
                                 .flex()
                                 .items_center()
                                 .gap(px(10.))
@@ -291,7 +294,13 @@ impl Render for HeadroomApp {
             .flex_none()
             .flex()
             .items_center()
-            .justify_end()
+            .child(
+                div().flex_1().h_full().pt(px(6.)).child(
+                    div()
+                        .size_full()
+                        .window_control_area(gpui::WindowControlArea::Drag),
+                ),
+            )
             .child(
                 div()
                     .flex()
