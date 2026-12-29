@@ -1,5 +1,5 @@
 use crate::{
-    design::{MS_PAGE_ENTER, ShellTokens, c, dur_ms, rgb_a},
+    design::{ShellTokens, c, dur_ms, rgb_a},
     domain::{ConnectionState, ProviderCategory, ProviderFilter, ProviderId},
     providers::registry,
     state::{Action, AppState},
@@ -69,8 +69,25 @@ pub fn render_providers(
     state: &AppState,
     t: ShellTokens,
     closing: &ClosingFlags,
+    content_width: f32,
     on_action: &(impl Fn(Action, &mut gpui::Window, &mut gpui::App) + 'static + Clone),
 ) -> AnyElement {
+    let enabled_cols = if content_width >= 1240. {
+        3
+    } else if content_width >= 680. {
+        2
+    } else {
+        1
+    };
+    let avail_cols = if content_width >= 1320. {
+        4
+    } else if content_width >= 900. {
+        3
+    } else if content_width >= 560. {
+        2
+    } else {
+        1
+    };
     let mut filter_bar = seg_group(t);
     for f in ProviderFilter::ALL {
         let cb = on_action.clone();
@@ -220,18 +237,13 @@ pub fn render_providers(
 
     if !enabled.is_empty() {
         page = page.child(section_lbl("Enabled", t));
-        let mut grid = div().grid().grid_cols(2).gap(px(12.)).w_full();
+        let mut grid = div().grid().grid_cols(enabled_cols).gap(px(12.)).w_full();
         for &id in &enabled {
             grid = grid.child(
                 div()
+                    .w_full()
                     .min_w_0()
-                    .child(render_enabled_card(state, id, t, closing, on_action))
-                    .with_animation(
-                        gpui::ElementId::Name(format!("pen-anim-{}", id.0).into()),
-                        Animation::new(dur_ms(MS_PAGE_ENTER, state.reduced_motion))
-                            .with_easing(ease_out_quint()),
-                        |el, d| el.opacity(0.2 + 0.8 * d).mt(px(5. * (1.0 - d))),
-                    ),
+                    .child(render_enabled_card(state, id, t, closing, on_action)),
             );
         }
         page = page.child(grid);
@@ -239,12 +251,13 @@ pub fn render_providers(
 
     if !available.is_empty() {
         page = page.child(section_lbl("Available", t));
-        let mut grid = div().grid().grid_cols(3).gap(px(10.)).w_full();
+        let mut grid = div().grid().grid_cols(avail_cols).gap(px(10.)).w_full();
         for &id in &available {
             let meta = registry::get(id).meta;
             let cb = on_action.clone();
             grid = grid.child(
                 div()
+                    .w_full()
                     .min_w_0()
                     .flex()
                     .items_center()
@@ -453,6 +466,7 @@ fn render_enabled_card(
     }
 
     f_card(t)
+        .w_full()
         .id(gpui::ElementId::Name(format!("pcard-drag-{}", id.0).into()))
         .gap(px(11.))
         .p(px(15.))
