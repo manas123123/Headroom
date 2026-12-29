@@ -7,8 +7,9 @@ use std::{
 
 use async_channel::{Receiver, Sender};
 use gpui::{
-    App, AsyncApp, Bounds, Context, Global, Render, TitlebarOptions, Window, WindowBounds,
-    WindowHandle, WindowKind, WindowOptions, point, prelude::*, px, size,
+    Animation, AnimationExt, App, AsyncApp, Bounds, Context, Global, Render, TitlebarOptions,
+    Window, WindowBounds, WindowHandle, WindowKind, WindowOptions, ease_out_quint, point,
+    prelude::*, px, rgb, size,
 };
 use raw_window_handle::{HasWindowHandle, RawWindowHandle};
 use windows_sys::Win32::{
@@ -31,19 +32,29 @@ use windows_sys::Win32::{
 use windows_sys::w;
 
 use crate::{
-    design::FONT_UI,
+    design::{FONT_UI, MS_POPUP_OPEN, dur_ms, rgb_a},
     domain::{HotPosition, Page, PopupMode, SkinId},
     state::{Action, AppState, SideEffect, reduce},
-    surfaces::popup::{PopupOpts, render_popup},
+    surfaces::{
+        popup::{PopupOpts, render_popup},
+        readout::render_readout,
+    },
     ui::HeadroomApp,
 };
 
 pub struct TrayState(pub AppState);
 impl Global for TrayState {}
+struct PopupOpenSeq(u64);
+impl Global for PopupOpenSeq {}
 struct FullWindow(WindowHandle<HeadroomApp>);
 impl Global for FullWindow {}
 struct PopupWindow(WindowHandle<TrayPopup>);
 impl Global for PopupWindow {}
+struct ReadoutWindow {
+    handle: WindowHandle<TaskbarReadout>,
+    hwnd: HWND,
+}
+impl Global for ReadoutWindow {}
 struct TrayEvents(Sender<Event>);
 impl Global for TrayEvents {}
 
@@ -174,8 +185,61 @@ impl Render for TrayPopup {
         let is_notch = state.popup_mode == PopupMode::Notch;
         let fillets = is_notch.then_some(state.popup_anchor);
         let (fl, ft, fr, fb) = fillets.map_or((0., 0., 0., 0.), fillet_insets);
+        let open_seq = cx.try_global::<PopupOpenSeq>().map_or(0, |s| s.0);
+        let (dx, dy) = match (state.popup_mode, state.popup_anchor) {
+            (
+                PopupMode::Notch,
+                HotPosition::TopLeft | HotPosition::TopCenter | HotPosition::TopRight,
+            ) => (0.0, -14.0),
+            (PopupMode::Notch, HotPosition::MiddleLeft) => (-14.0, 0.0),
+            (PopupMode::Notch, HotPosition::MiddleRight) => (14.0, 0.0),
+            (
+                PopupMode::Notch,
+                HotPosition::BottomLeft | HotPosition::BottomCenter | HotPosition::BottomRight,
+            ) => (0.0, 14.0),
+            (PopupMode::Tray, _) => (0.0, 10.0),
+        };
+        let pop_el = render_popup(
+            &state,
+            PopupOpts {
+                skin: state.skin,
+                live: true,
+                fillets,
+                scaled: true,
+                id_prefix: "tray-pop",
+                max_width: None,
+                fill_window: true,
+            },
+            on_action,
+        );
+        let animated = gpui::div().w_full().child(pop_el).with_animation(
+            gpui::ElementId::Name(format!("tray-pop-open-{open_seq}").into()),
+            Animation::new(dur_ms(MS_POPUP_OPEN, state.reduced_motion))
+                .with_easing(ease_out_quint()),
+            move |el, d| el.opacity(d).mt(px(dy * (1.0 - d))).ml(px(dx * (1.0 - d))),
+        );
         gpui::div()
             .size_full()
+            .flex()
+            .flex_col()
+            .when(
+                matches!(
+                    fillets,
+                    Some(
+                        HotPosition::BottomLeft
+                            | HotPosition::BottomCenter
+                            | HotPosition::BottomRight
+                    )
+                ),
+                |d| d.justify_end(),
+            )
+            .when(
+                matches!(
+                    fillets,
+                    Some(HotPosition::MiddleLeft | HotPosition::MiddleRight)
+                ),
+                |d| d.justify_center(),
+            )
             .pl(px(fl))
             .pt(px(ft))
             .pr(px(fr))
@@ -191,20 +255,144 @@ impl Render for TrayPopup {
                     cx.stop_propagation();
                 }
             })
-            .child(render_popup(
-                &state,
-                PopupOpts {
-                    skin: state.skin,
-                    live: true,
-                    fillets,
-                    scaled: true,
-                    id_prefix: "tray-pop",
-                    max_width: None,
-                    fill_window: true,
-                },
-                on_action,
-            ))
+            .child(animated)
     }
+}
+
+struct TaskbarReadout;
+
+impl TaskbarReadout {
+    fn new(cx: &mut Context<Self>) -> Self {
+        cx.observe_global::<TrayState>(|_, cx| {
+            sync_readout_window(cx);
+            cx.notify();
+        })
+        .detach();
+        Self
+    }
+}
+
+impl Render for TaskbarReadout {
+    fn render(&mut self, _window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
+        let state = cx.global::<TrayState>().0.clone();
+        let theme = state.active_theme();
+        let events = cx.try_global::<TrayEvents>().map(|e| e.0.clone());
+        let hwnd = cx.try_global::<ReadoutWindow>().map(|r| r.hwnd);
+        gpui::div()
+            .id("taskbar-readout-pill")
+            .size_full()
+            .flex()
+            .items_center()
+            .justify_center()
+            .px(px(8.))
+            .rounded(px(8.))
+            .bg(rgb_a(theme.bg, 0.90))
+            .border_1()
+            .border_color(rgb_a(theme.text, 0.16))
+            .text_color(rgb(theme.text))
+            .font_family(FONT_UI)
+            .cursor_pointer()
+            .on_click(move |_, _, _| {
+                if let (Some(tx), Some(rw_hwnd)) = (&events, hwnd) {
+                    let mut rect = RECT::default();
+                    if unsafe { GetWindowRect(rw_hwnd, &mut rect) } != 0 {
+                        let _ = tx.try_send(Event::ShowTray(rect, rw_hwnd));
+                    }
+                }
+            })
+            .child(render_readout(&state, state.readout, false))
+    }
+}
+
+fn readout_size(state: &AppState) -> (f32, f32) {
+    let n = state.active_providers().len().clamp(1, 3) as f32;
+    let w = if state.readout.is_logo_style() {
+        26. + n * 58.
+    } else {
+        24. + n * 48.
+    };
+    (w.max(88.), 32.)
+}
+
+fn sync_readout_window(cx: &mut App) {
+    use windows_sys::Win32::Graphics::Gdi::MonitorFromPoint;
+    let state = cx.global::<TrayState>().0.clone();
+    let Some((handle, hwnd)) = cx.try_global::<ReadoutWindow>().map(|r| (r.handle, r.hwnd)) else {
+        return;
+    };
+    if state.tray_only {
+        unsafe { ShowWindowAsync(hwnd, SW_HIDE) };
+        return;
+    }
+    let (w, h) = readout_size(&state);
+    let monitor = unsafe { MonitorFromPoint(POINT::default(), MONITOR_DEFAULTTONEAREST) };
+    let mut info = MONITORINFO {
+        cbSize: size_of::<MONITORINFO>() as u32,
+        ..Default::default()
+    };
+    if monitor.is_null() || unsafe { GetMonitorInfoW(monitor, &mut info) } == 0 {
+        return;
+    }
+    let (mut dpi_x, mut dpi_y) = (96, 96);
+    let _ = unsafe { GetDpiForMonitor(monitor, MDT_EFFECTIVE_DPI, &mut dpi_x, &mut dpi_y) };
+    let scale = if dpi_x > 0 { dpi_x as f32 / 96. } else { 1. };
+    let pw = (w * scale).round() as i32;
+    let ph = (h * scale).round() as i32;
+    let screen = info.rcMonitor;
+    let work = info.rcWork;
+    let tb_h = screen.bottom - work.bottom;
+    let top = if tb_h >= ph {
+        work.bottom + (tb_h - ph) / 2
+    } else {
+        screen.bottom - ph - (8. * scale).round() as i32
+    };
+    let left = work.left + (12. * scale).round() as i32;
+    unsafe {
+        let _ = SetWindowPos(
+            hwnd,
+            HWND_TOPMOST,
+            left,
+            top,
+            pw,
+            ph,
+            SWP_NOACTIVATE | SWP_SHOWWINDOW,
+        );
+    }
+    let _ = handle;
+}
+
+fn create_readout_window(cx: &mut AsyncApp) -> Result<(), Box<dyn Error>> {
+    let handle = cx.update(|cx| {
+        let (w, h) = readout_size(&cx.global::<TrayState>().0);
+        cx.open_window(
+            WindowOptions {
+                window_bounds: Some(WindowBounds::Windowed(Bounds {
+                    origin: point(px(0.), px(0.)),
+                    size: size(px(w), px(h)),
+                })),
+                window_background: gpui::WindowBackgroundAppearance::Transparent,
+                titlebar: None,
+                show: false,
+                focus: false,
+                kind: WindowKind::PopUp,
+                is_movable: false,
+                is_resizable: false,
+                is_minimizable: false,
+                ..Default::default()
+            },
+            |window, cx| {
+                window.set_window_title("Headroom Readout");
+                cx.new(TaskbarReadout::new)
+            },
+        )
+    })??;
+    let hwnd = handle.update(cx, |_, window, _| native_handle(window))??;
+    disable_dwm_popup_border(hwnd);
+    let _ = cx.update(|cx| {
+        cx.set_global(ReadoutWindow { handle, hwnd });
+        sync_readout_window(cx);
+    });
+    Ok(())
 }
 
 impl Tray {
@@ -797,6 +985,7 @@ pub fn run(cx: &mut App) {
         return;
     }
     cx.set_global(TrayState(AppState::new()));
+    cx.set_global(PopupOpenSeq(0));
     let (mut tray, events) = match Tray::new() {
         Ok(tray) => tray,
         Err(error) => {
@@ -813,6 +1002,7 @@ pub fn run(cx: &mut App) {
     cx.spawn(async move |cx| {
         // GPUI 0.2.2 quits on Windows when its last window is destroyed.
         // Keep the lazily created popup hidden between activations.
+        let _ = create_readout_window(cx);
         let mut popup: Option<HWND> = None;
         let mut pointer_tracking = None;
         let mut hover_pending = None;
@@ -899,6 +1089,10 @@ pub fn run(cx: &mut App) {
                                 };
                                 let dims = popup_dimensions(&s);
                                 let (fl, ft, fr, fb) = cp.map_or((0., 0., 0., 0.), fillet_insets);
+                                let next_seq = cx
+                                    .try_global::<PopupOpenSeq>()
+                                    .map_or(1, |sq| sq.0.wrapping_add(1));
+                                cx.set_global(PopupOpenSeq(next_seq));
                                 cx.set_global(TrayState(s));
                                 (dims.0 + fl + fr, dims.1 + ft + fb, cp)
                             }) else {
@@ -1041,15 +1235,14 @@ fn popup_dimensions(state: &AppState) -> (f32, f32) {
     let scale = state.popup_scale as f32 / 100.0;
     let base_h = match state.skin {
         _ if count == 0 => 136.,
-        SkinId::Inline => 56. + count as f32 * 112.,
-        SkinId::CompactRows => 56. + count as f32 * 84.,
+        SkinId::Inline => 56. + count as f32 * 108.,
+        SkinId::CompactRows => 56. + count as f32 * 82.,
         SkinId::QuotaColumns => 56. + count as f32 * 112.,
-        SkinId::Dots => 56. + rows as f32 * 124.,
-        SkinId::Numerals | SkinId::NumeralsCompact => 56. + rows as f32 * 112.,
-        SkinId::Lines => 56. + rows as f32 * 116.,
-        SkinId::Columns => 56. + rows as f32 * 108.,
-        SkinId::ProviderColumns => 56. + rows as f32 * 102.,
-        _ => 56. + rows as f32 * 112.,
+        SkinId::Numerals => 58. + rows as f32 * 174.,
+        SkinId::NumeralsCompact => 58. + rows as f32 * 144.,
+        SkinId::Dots | SkinId::Grid | SkinId::Lines | SkinId::Columns => 58. + rows as f32 * 144.,
+        SkinId::ProviderColumns => 58. + rows as f32 * 124.,
+        _ => 58. + rows as f32 * 128.,
     };
     let pager = if ids.len() > 4 { 22. } else { 0. };
     (state.skin.width() * scale, (base_h + pager) * scale)
@@ -1101,48 +1294,48 @@ fn corner_target(pos: HotPosition, secondary: bool) -> Option<RECT> {
         HotPosition::TopLeft => Some(RECT {
             left: s.left,
             top: s.top,
-            right: s.left + 14,
-            bottom: s.top + 14,
+            right: s.left + 64,
+            bottom: s.top + 8,
         }),
         HotPosition::TopCenter => Some(RECT {
-            left: mid_x - 80,
+            left: mid_x - 210,
             top: s.top,
-            right: mid_x + 80,
+            right: mid_x + 210,
             bottom: s.top + 8,
         }),
         HotPosition::TopRight => Some(RECT {
-            left: s.right - 14,
+            left: s.right - 64,
             top: s.top,
             right: s.right,
-            bottom: s.top + 14,
+            bottom: s.top + 8,
         }),
         HotPosition::MiddleLeft => Some(RECT {
             left: s.left,
-            top: mid_y - 80,
+            top: mid_y - 160,
             right: s.left + 8,
-            bottom: mid_y + 80,
+            bottom: mid_y + 160,
         }),
         HotPosition::MiddleRight => Some(RECT {
             left: s.right - 8,
-            top: mid_y - 80,
+            top: mid_y - 160,
             right: s.right,
-            bottom: mid_y + 80,
+            bottom: mid_y + 160,
         }),
         HotPosition::BottomLeft => Some(RECT {
             left: s.left,
-            top: s.bottom - 14,
-            right: s.left + 14,
+            top: s.bottom - 8,
+            right: s.left + 64,
             bottom: s.bottom,
         }),
         HotPosition::BottomCenter => Some(RECT {
-            left: mid_x - 80,
+            left: mid_x - 210,
             top: s.bottom - 8,
-            right: mid_x + 80,
+            right: mid_x + 210,
             bottom: s.bottom,
         }),
         HotPosition::BottomRight => Some(RECT {
-            left: s.right - 14,
-            top: s.bottom - 14,
+            left: s.right - 64,
+            top: s.bottom - 8,
             right: s.right,
             bottom: s.bottom,
         }),
@@ -1257,25 +1450,25 @@ mod tests {
 
         s.enabled_order = vec![ProviderId(0)];
         let (_, h1) = popup_dimensions(&s);
-        assert_eq!(h1, 168.);
+        assert_eq!(h1, 164.);
 
         s.enabled_order = vec![ProviderId(0), ProviderId(1)];
         let (_, h2) = popup_dimensions(&s);
-        assert_eq!(h2, 280.);
+        assert_eq!(h2, 272.);
 
         s.enabled_order = (0..4).map(ProviderId).collect();
         let (_, h4) = popup_dimensions(&s);
-        assert_eq!(h4, 504.);
+        assert_eq!(h4, 488.);
 
         s.enabled_order = (0..5).map(ProviderId).collect();
         let (_, h5) = popup_dimensions(&s);
-        assert_eq!(h5, 504. + 22.);
+        assert_eq!(h5, 488. + 22.);
 
         s.skin = SkinId::Dots;
         s.popup_scale = 125;
         let (wd, hd) = popup_dimensions(&s);
         assert_eq!(wd, SkinId::Dots.width() * 1.25);
-        assert_eq!(hd, (56. + 2. * 124. + 22.) * 1.25);
+        assert_eq!(hd, (58. + 2. * 144. + 22.) * 1.25);
     }
 
     #[test]

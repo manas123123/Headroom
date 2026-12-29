@@ -105,9 +105,7 @@ pub fn render_popup(
         .when(opts.fill_window && opts.fillets.is_none(), |d| {
             d.w_full().h_full().overflow_hidden()
         })
-        .when(opts.fill_window && opts.fillets.is_some(), |d| {
-            d.w_full().h_full()
-        })
+        .when(opts.fill_window && opts.fillets.is_some(), |d| d.w_full())
         .when(!opts.fill_window, |d| d.w(s(base_w)))
         .when(opts.live && total_pages > 1, |d| {
             let cb = on_action.clone();

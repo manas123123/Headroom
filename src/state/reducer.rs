@@ -289,8 +289,14 @@ pub fn reduce(state: &mut AppState, action: Action) -> SideEffect {
         Action::SetAlertThreshold(v) => state.alert_threshold = v.clamp(5, 50),
         Action::SetAlertScope(s) => state.alert_scope = s,
         Action::ToggleAlertReset => state.alert_reset = !state.alert_reset,
-        Action::SetTrayOnly(v) => state.tray_only = v,
-        Action::ToggleHoverOpen => state.hover_open = !state.hover_open,
+        Action::SetTrayOnly(v) => {
+            state.tray_only = v;
+            return SideEffect::SyncTrayState;
+        }
+        Action::ToggleHoverOpen => {
+            state.hover_open = !state.hover_open;
+            return SideEffect::SyncTrayState;
+        }
         Action::ToggleLaunchAtSignin => state.launch_at_signin = !state.launch_at_signin,
         Action::SetShowUsed(v) => {
             state.show_used = v;

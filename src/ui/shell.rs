@@ -1,6 +1,6 @@
 use crate::{
     design::{FONT_UI, MS_PAGE_ENTER, MS_POPUP_OPEN, ShellTokens, c, dur_ms, rgb_a},
-    domain::{HotPosition, Page, PopupMode, ShellPolarity},
+    domain::{HotPosition, Page, PopupMode},
     providers::registry,
     state::{Action, AppState, SideEffect, ToastMessage, reduce},
     surfaces::popup::{PopupOpts, render_popup},
@@ -173,7 +173,6 @@ impl Render for HeadroomApp {
         // Sidebar
         let collapsed = self.state.sidebar_collapsed;
         let on_sb = on_action.clone();
-        let on_pol = on_action.clone();
         let mut nav = div().flex().flex_col().gap(px(2.)).flex_1();
         for p in Page::ALL {
             let active = self.state.page == p;
@@ -281,34 +280,7 @@ impl Render for HeadroomApp {
                             .child(if collapsed { "»" } else { "«" }),
                     ),
             )
-            .child(nav)
-            .child(
-                div()
-                    .pt(px(8.))
-                    .border_t_1()
-                    .border_color(c(t.stroke))
-                    .child(
-                        f_btn(
-                            "shell-pol",
-                            if collapsed {
-                                if self.state.shell == ShellPolarity::Dark {
-                                    "☀"
-                                } else {
-                                    "☾"
-                                }
-                            } else if self.state.shell == ShellPolarity::Dark {
-                                "Light shell"
-                            } else {
-                                "Dark shell"
-                            },
-                            BtnVariant::Ghost,
-                            BtnSize::Sm,
-                            t,
-                        )
-                        .w_full()
-                        .on_click(move |_, w, cx| on_pol(Action::ToggleShell, w, cx)),
-                    ),
-            );
+            .child(nav);
 
         // Top bar (clean Win11 caption controls)
         let on_min = on_action.clone();
