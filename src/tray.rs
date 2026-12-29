@@ -97,22 +97,9 @@ struct TrayPopup {
 }
 
 impl TrayPopup {
-    fn new(window: &mut Window, cx: &mut Context<Self>) -> Self {
+    fn new(_window: &mut Window, cx: &mut Context<Self>) -> Self {
         let focus_handle = cx.focus_handle();
         cx.observe_global::<TrayState>(|_, cx| cx.notify()).detach();
-        cx.observe_window_activation(window, |_, window, cx| {
-            if !window.is_window_active() {
-                let pinned = cx.global::<TrayState>().0.popup_pinned;
-                if !pinned {
-                    hide_popup(window);
-                    let mut next = cx.global::<TrayState>().0.clone();
-                    next.popup_menu = false;
-                    cx.set_global(TrayState(next));
-                    cx.notify();
-                }
-            }
-        })
-        .detach();
         Self { focus_handle }
     }
 }
@@ -1150,7 +1137,7 @@ pub fn run(cx: &mut App) {
                                         outside_ticks = 0;
                                     } else {
                                         outside_ticks += 1;
-                                        if outside_ticks == 4 {
+                                        if outside_ticks >= 5 {
                                             unsafe { ShowWindowAsync(window, SW_HIDE) };
                                             break;
                                         }
