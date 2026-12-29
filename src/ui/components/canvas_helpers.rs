@@ -667,3 +667,92 @@ pub enum FilletCorner {
     BottomLeft,
     BottomRight,
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn assert_resvg_safe(svg: &str) {
+        assert!(svg.starts_with("<svg"), "must start with <svg: {svg}");
+        assert!(svg.ends_with("</svg>"), "must end with </svg>: {svg}");
+        assert!(
+            !svg.contains("rgba("),
+            "SVG must never contain resvg-unsafe rgba(): {svg}"
+        );
+    }
+
+    #[test]
+    fn svg_hex_alpha_formats_packed_rgba() {
+        let (hex, a) = svg_hex_alpha(0x60cd_ff80);
+        assert_eq!(hex, "#60cdff");
+        assert!((a - (128.0 / 255.0)).abs() < 0.002);
+        let (hex2, a2) = svg_hex_alpha(0x0000_00ff);
+        assert_eq!(hex2, "#000000");
+        assert!((a2 - 1.0).abs() < 0.001);
+    }
+
+    #[test]
+    fn history_chart_svg_is_resvg_safe_for_0_1_and_4_providers() {
+        let grid = rgba_from_rgb(0xffffff, 0.08);
+        assert_resvg_safe(&history_chart_svg(&[], grid));
+
+        let one = vec![(
+            rgba_from_rgb(0x60cdff, 1.0),
+            vec![(0.0, 0.2), (0.5, 0.5), (1.0, 0.7)],
+        )];
+        let svg1 = history_chart_svg(&one, grid);
+        assert_resvg_safe(&svg1);
+        assert!(svg1.contains("<polyline"));
+
+        let four: Vec<(u32, Vec<(f32, f32)>)> = (0..4)
+            .map(|i| {
+                (
+                    rgba_from_rgb(0x336699 + i * 0x112200, 1.0),
+                    vec![(0.0, 0.1 * i as f32), (0.5, 0.4), (1.0, 0.8)],
+                )
+            })
+            .collect();
+        let svg4 = history_chart_svg(&four, grid);
+        assert_resvg_safe(&svg4);
+        assert_eq!(svg4.matches("<polyline").count(), 4);
+    }
+
+    #[test]
+    fn burndown_chart_svg_is_resvg_safe_for_0_1_and_4_providers() {
+        let make = |n: usize| -> Vec<BurnDownSeriesSvg> {
+            (0..n)
+                .map(|i| BurnDownSeriesSvg {
+                    color_rgba: rgba_from_rgb(0x4ade80 + i as u32 * 0x101010, 1.0),
+                    points: vec![(0.0, 0.1), (0.3, 0.35), (0.6, 0.55)],
+                    forecast_end: Some((0.95, 0.9)),
+                })
+                .collect()
+        };
+        for count in [0, 1, 4] {
+            let tracks = make(count);
+            let svg = burndown_chart_svg(
+                &tracks,
+                0.8,
+                0.6,
+                rgba_from_rgb(0xffffff, 0.08),
+                rgba_from_rgb(0xff8a96, 0.10),
+                rgba_from_rgb(0xff8a96, 0.65),
+                rgba_from_rgb(0xffffff, 0.20),
+                rgba_from_rgb(0xffffff, 0.35),
+                0x2226_2ee6,
+            );
+            assert_resvg_safe(&svg);
+            assert_eq!(svg.matches("<polygon").count(), count);
+            assert_eq!(svg.matches("<polyline").count(), count);
+        }
+    }
+
+    #[test]
+    fn sparkline_svg_is_resvg_safe() {
+        assert_resvg_safe(&sparkline_svg(&[], rgba_from_rgb(0x60cdff, 1.0), 1.8));
+        let pts = vec![(0.0, 0.8), (0.33, 0.5), (0.66, 0.6), (1.0, 0.2)];
+        let svg = sparkline_svg(&pts, rgba_from_rgb(0x60cdff, 1.0), 1.8);
+        assert_resvg_safe(&svg);
+        assert!(svg.contains("<polyline"));
+    }
+}

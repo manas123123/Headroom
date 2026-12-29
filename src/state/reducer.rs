@@ -609,4 +609,87 @@ mod tests {
             SideEffect::OpenUrl("https://status.openai.com".to_string())
         );
     }
+
+    #[test]
+    fn zero_and_all_nine_providers_popup_pagination() {
+        let mut s = AppState::new();
+        // Disable all active providers -> 0 active, popup page clamped to 0.
+        let active_copy = s.active_providers().to_vec();
+        for id in active_copy {
+            reduce(&mut s, Action::ToggleProvider(id));
+        }
+        assert!(s.active_providers().is_empty());
+        reduce(&mut s, Action::SetPopupPage(5));
+        assert_eq!(s.popup_page, 0);
+        reduce(&mut s, Action::StepPopupPage(1));
+        assert_eq!(s.popup_page, 0);
+
+        // Enable all 9 providers -> 3 popup pages (4 + 4 + 1).
+        for i in 0..registry::PROVIDER_COUNT {
+            reduce(&mut s, Action::ToggleProvider(ProviderId(i)));
+        }
+        assert_eq!(s.active_providers().len(), registry::PROVIDER_COUNT);
+        reduce(&mut s, Action::SetPopupPage(99));
+        assert_eq!(s.popup_page, 2);
+        reduce(&mut s, Action::StepPopupPage(1));
+        assert_eq!(s.popup_page, 0);
+        reduce(&mut s, Action::StepPopupPage(-1));
+        assert_eq!(s.popup_page, 2);
+    }
+
+    #[test]
+    fn clamps_slider_and_month_offset_and_bounds_check_source_and_reorder() {
+        let mut s = AppState::new();
+        reduce(&mut s, Action::SetPopupScale(10));
+        assert_eq!(s.popup_scale, 75);
+        reduce(&mut s, Action::SetPopupScale(500));
+        assert_eq!(s.popup_scale, 125);
+
+        reduce(&mut s, Action::SetAlertThreshold(0));
+        assert_eq!(s.alert_threshold, 5);
+        reduce(&mut s, Action::SetAlertThreshold(99));
+        assert_eq!(s.alert_threshold, 50);
+
+        reduce(&mut s, Action::Navigate(Page::Insights));
+        reduce(&mut s, Action::InsightsStepHmMonth(-100));
+        assert_eq!(s.ins_hm_month_offset, -24);
+        reduce(&mut s, Action::InsightsStepHmMonth(100));
+        assert_eq!(s.ins_hm_month_offset, 12);
+        reduce(&mut s, Action::Navigate(Page::Settings));
+        assert_eq!(s.ins_hm_month_offset, 0);
+
+        // Reorder with identical or missing provider is a safe no-op.
+        let before = s.enabled_order.clone();
+        assert_eq!(
+            reduce(
+                &mut s,
+                Action::ReorderProvider {
+                    from: before[0],
+                    to: before[0],
+                },
+            ),
+            SideEffect::None
+        );
+        assert_eq!(
+            reduce(
+                &mut s,
+                Action::ReorderProvider {
+                    from: ProviderId(99),
+                    to: before[0],
+                },
+            ),
+            SideEffect::None
+        );
+        assert_eq!(s.enabled_order, before);
+
+        // Out-of-bounds provider ID in PickSource does not panic.
+        reduce(
+            &mut s,
+            Action::PickSource {
+                id: ProviderId(99),
+                source_idx: 1,
+            },
+        );
+        assert!(s.open_src_menu.is_none());
+    }
 }
