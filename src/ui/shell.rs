@@ -56,14 +56,14 @@ impl HeadroomApp {
                                     app.popup_closing = false;
                                     let _ = reduce(&mut app.state, Action::ClosePopup);
                                     #[cfg(windows)]
-                                    crate::tray::mark_ui_active();
+                                    crate::tray::mark_ui_active_ms(220);
                                     cx.notify();
                                 }
                             });
                         })
                         .detach();
                         #[cfg(windows)]
-                        crate::tray::mark_ui_active();
+                        crate::tray::mark_ui_active_ms(220);
                         cx.notify();
                     }
                     return;
@@ -78,13 +78,13 @@ impl HeadroomApp {
                             let _ = this.update(cx, |app, cx| {
                                 app.toast_closing = None;
                                 #[cfg(windows)]
-                                crate::tray::mark_ui_active();
+                                crate::tray::mark_ui_active_ms(220);
                                 cx.notify();
                             });
                         })
                         .detach();
                         #[cfg(windows)]
-                        crate::tray::mark_ui_active();
+                        crate::tray::mark_ui_active_ms(220);
                         cx.notify();
                     }
                     return;
@@ -98,6 +98,36 @@ impl HeadroomApp {
                 _ => {}
             }
         }
+        #[cfg(windows)]
+        let anim_ms: u64 = if !self.state.reduced_motion
+            && matches!(
+                action,
+                Action::Navigate(_)
+                    | Action::SetStudioTab(_)
+                    | Action::InsightsSetHmMode(_)
+                    | Action::InsightsToggleCustomize
+                    | Action::ToggleProvider(_)
+                    | Action::ToggleSourceMenu(_)
+                    | Action::ToggleHotCorner
+                    | Action::ToggleAlert
+                    | Action::ToggleAlertReset
+                    | Action::ToggleCredits
+                    | Action::ToggleReducedMotion
+                    | Action::ToggleHoverOpen
+                    | Action::ToggleLaunchAtSignin
+                    | Action::ToggleRecordHistory
+                    | Action::SendTestToast
+                    | Action::DismissToast
+                    | Action::ClosePopup
+                    | Action::TestNotch
+                    | Action::TogglePopup
+                    | Action::TogglePopupMenu
+                    | Action::ToggleSidebar
+            ) {
+            260
+        } else {
+            80
+        };
         let effect = reduce(&mut self.state, action);
         match effect {
             SideEffect::SyncTrayState => {
@@ -170,7 +200,7 @@ impl HeadroomApp {
             SideEffect::None => {}
         }
         #[cfg(windows)]
-        crate::tray::mark_ui_active();
+        crate::tray::mark_ui_active_ms(anim_ms);
         cx.notify();
     }
 

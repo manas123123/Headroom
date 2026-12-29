@@ -577,9 +577,13 @@ fn pacer_map() -> &'static Mutex<HashMap<isize, PacerEntry>> {
     PACER_MAP.get_or_init(|| Mutex::new(HashMap::new()))
 }
 
-pub fn mark_ui_active() {
-    let until = pacer_now_ms().saturating_add(450);
+pub fn mark_ui_active_ms(duration_ms: u64) {
+    let until = pacer_now_ms().saturating_add(duration_ms);
     UI_ACTIVE_UNTIL_MS.fetch_max(until, Ordering::Relaxed);
+}
+
+pub fn mark_ui_active() {
+    mark_ui_active_ms(80);
 }
 
 pub fn install_frame_pacer(window: &Window) {
@@ -612,7 +616,7 @@ fn install_hwnd_frame_pacer(hwnd: HWND, is_readout: bool) {
             PacerEntry {
                 orig_proc,
                 last_paint_ms: 0,
-                active_until_ms: pacer_now_ms().saturating_add(450),
+                active_until_ms: pacer_now_ms().saturating_add(220),
                 last_mouse_lparam: -1,
                 is_readout,
             },
@@ -655,29 +659,24 @@ unsafe extern "system" fn frame_pacer_proc(
         let mut drop_paint = false;
         match msg {
             WM_MOUSEMOVE | WM_NCMOUSEMOVE => {
-                // Short 90ms active window gives instant 60fps hover feedback without feeding
+                // Short 60ms active window gives instant 60fps hover feedback without feeding
                 // GPUI's 1000ms ProMotion re-present flood on 300 Hz displays.
                 if lparam != entry.last_mouse_lparam {
                     entry.last_mouse_lparam = lparam;
-                    entry.active_until_ms = entry.active_until_ms.max(now.saturating_add(90));
+                    entry.active_until_ms = entry.active_until_ms.max(now.saturating_add(60));
                 }
             }
             WM_MOUSELEAVE | WM_NCMOUSELEAVE => {
+                entry.active_until_ms = entry.active_until_ms.max(now.saturating_add(60));
+            }
+            WM_LBUTTONDOWN | WM_LBUTTONUP | WM_RBUTTONDOWN | WM_RBUTTONUP | WM_MBUTTONDOWN
+            | WM_MBUTTONUP | WM_NCLBUTTONDOWN | WM_NCLBUTTONUP | WM_KEYDOWN | WM_KEYUP
+            | WM_CHAR => {
+                // Instant state changes only need 2-3 frames unless dispatch() marks an animation.
                 entry.active_until_ms = entry.active_until_ms.max(now.saturating_add(90));
             }
-            WM_LBUTTONDOWN
-            | WM_LBUTTONUP
-            | WM_RBUTTONDOWN
-            | WM_RBUTTONUP
-            | WM_MBUTTONDOWN
-            | WM_MBUTTONUP
-            | WM_NCLBUTTONDOWN
-            | WM_NCLBUTTONUP
-            | WM_MOUSEWHEEL
+            WM_MOUSEWHEEL
             | WM_MOUSEHWHEEL
-            | WM_KEYDOWN
-            | WM_KEYUP
-            | WM_CHAR
             | WM_SIZE
             | WM_MOVE
             | WM_ACTIVATE
@@ -688,18 +687,13 @@ unsafe extern "system" fn frame_pacer_proc(
             | WM_ENTERSIZEMOVE
             | WM_EXITSIZEMOVE
             | WM_GPUI_FORCE_UPDATE_WINDOW => {
-                entry.active_until_ms = entry.active_until_ms.max(now.saturating_add(450));
+                entry.active_until_ms = entry.active_until_ms.max(now.saturating_add(220));
             }
             WM_PAINT => {
                 let global_active = UI_ACTIVE_UNTIL_MS.load(Ordering::Relaxed);
                 let is_active = now <= entry.active_until_ms.max(global_active);
-                let min_gap_ms = if is_active {
-                    16
-                } else if entry.is_readout {
-                    1000
-                } else {
-                    500
-                };
+                let min_gap_ms = if is_active { 16 } else { 1000 };
+                let _ = entry.is_readout;
                 if now.saturating_sub(entry.last_paint_ms) < min_gap_ms {
                     drop_paint = true;
                 } else {
@@ -1275,7 +1269,7 @@ pub fn open_full_window(page: Page, cx: &mut App) -> gpui::Result<()> {
             let synced = cx.global::<TrayState>().0.clone();
             view.state.ins_selected = synced.ins_selected;
             view.state.ins_window = synced.ins_window;
-            mark_ui_active();
+            mark_ui_active_ms(220);
             cx.notify();
             let hwnd = native_handle(window)?;
             unsafe {
