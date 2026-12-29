@@ -215,24 +215,25 @@ pub fn ring_gauge_el(
         if let Some(existing) = map.get(&key) {
             return existing.clone();
         }
-        if map.len() > 256 {
+        if map.len() > 128 {
             map.clear();
         }
         let r = 14.4_f32;
         let circ = std::f32::consts::TAU * r;
         let sw = (stroke_px / size_px.max(1.0) * 36.0).clamp(1.2, 6.0);
-        let trk = css_rgba(track_rgba);
+        let px_dim = if size_px <= 24.0 { 32 } else { 64 };
+        let (trk_hex, trk_a) = svg_hex_alpha(track_rgba);
         let arc = if pct > 0 {
             let dash = circ * (f32::from(pct) / 100.0);
-            let fl = css_rgba(fill_rgba);
+            let (fl_hex, fl_a) = svg_hex_alpha(fill_rgba);
             format!(
-                r#"<circle cx="18" cy="18" r="{r:.1}" fill="none" stroke="{fl}" stroke-width="{sw:.2}" stroke-linecap="round" stroke-dasharray="{dash:.2} {circ:.2}" transform="rotate(-90 18 18)"/>"#
+                r#"<circle cx="18" cy="18" r="{r:.1}" fill="none" stroke="{fl_hex}" stroke-opacity="{fl_a:.3}" stroke-width="{sw:.2}" stroke-linecap="round" stroke-dasharray="{dash:.2} {circ:.2}" transform="rotate(-90 18 18)"/>"#
             )
         } else {
             String::new()
         };
         let svg = format!(
-            r#"<svg width="64" height="64" viewBox="0 0 36 36" xmlns="http://www.w3.org/2000/svg"><circle cx="18" cy="18" r="{r:.1}" fill="none" stroke="{trk}" stroke-width="{sw:.2}"/>{arc}</svg>"#
+            r#"<svg width="{px_dim}" height="{px_dim}" viewBox="0 0 36 36" xmlns="http://www.w3.org/2000/svg"><circle cx="18" cy="18" r="{r:.1}" fill="none" stroke="{trk_hex}" stroke-opacity="{trk_a:.3}" stroke-width="{sw:.2}"/>{arc}</svg>"#
         );
         let built = Arc::new(Image::from_bytes(ImageFormat::Svg, svg.into_bytes()));
         map.insert(key, built.clone());

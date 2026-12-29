@@ -77,35 +77,19 @@ impl ShellTokens {
 
 pub fn card_shadows(t: ShellTokens) -> Vec<BoxShadow> {
     if t.is_light() {
-        vec![
-            BoxShadow {
-                color: rgb_a(0x0000_00, 0.06).into(),
-                offset: point(px(0.), px(2.)),
-                blur_radius: px(6.),
-                spread_radius: px(0.),
-            },
-            BoxShadow {
-                color: rgb_a(0x0000_00, 0.04).into(),
-                offset: point(px(0.), px(1.)),
-                blur_radius: px(2.),
-                spread_radius: px(0.),
-            },
-        ]
+        vec![BoxShadow {
+            color: rgb_a(0x0000_00, 0.07).into(),
+            offset: point(px(0.), px(2.)),
+            blur_radius: px(5.),
+            spread_radius: px(0.),
+        }]
     } else {
-        vec![
-            BoxShadow {
-                color: rgb_a(0x0000_00, 0.28).into(),
-                offset: point(px(0.), px(2.)),
-                blur_radius: px(8.),
-                spread_radius: px(0.),
-            },
-            BoxShadow {
-                color: rgb_a(0x0000_00, 0.20).into(),
-                offset: point(px(0.), px(1.)),
-                blur_radius: px(2.),
-                spread_radius: px(0.),
-            },
-        ]
+        vec![BoxShadow {
+            color: rgb_a(0x0000_00, 0.24).into(),
+            offset: point(px(0.), px(2.)),
+            blur_radius: px(6.),
+            spread_radius: px(0.),
+        }]
     }
 }
 

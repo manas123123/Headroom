@@ -2209,14 +2209,23 @@ async fn watch_hot_corner(
             entered = None;
             opened = false;
         }
+        let mut near_target = false;
         if let Some((pos, secondary, delay)) = next {
             if now >= refresh_at {
                 target = corner_target(pos, secondary);
                 refresh_at = now + Duration::from_secs(1);
             }
             let mut cursor = POINT::default();
+            let got_cursor = unsafe { GetCursorPos(&mut cursor) != 0 };
+            if got_cursor && let Some(bounds) = target {
+                let pad = 80;
+                near_target = cursor.x >= bounds.left - pad
+                    && cursor.x < bounds.right + pad
+                    && cursor.y >= bounds.top - pad
+                    && cursor.y < bounds.bottom + pad;
+            }
             if let Some(bounds) = target.filter(|bounds| {
-                (unsafe { GetCursorPos(&mut cursor) != 0 })
+                got_cursor
                     && cursor.x >= bounds.left
                     && cursor.x < bounds.right
                     && cursor.y >= bounds.top
@@ -2234,7 +2243,11 @@ async fn watch_hot_corner(
                 opened = false;
             }
         }
-        let interval = if next.is_some() { 40 } else { 250 };
+        let interval = if next.is_some() {
+            if near_target { 40 } else { 100 }
+        } else {
+            250
+        };
         cx.background_executor()
             .timer(Duration::from_millis(interval))
             .await;
