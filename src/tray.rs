@@ -618,11 +618,20 @@ fn disable_dwm_popup_border(hwnd: HWND) {
             cbattribute: u32,
         ) -> i32;
     }
+    const DWMWA_NCRENDERING_POLICY: u32 = 2;
     const DWMWA_WINDOW_CORNER_PREFERENCE: u32 = 33;
     const DWMWA_BORDER_COLOR: u32 = 34;
+    const DWMNCRP_DISABLED: u32 = 1;
     const DWMWCP_DONOTROUND: u32 = 1;
     const DWMWA_COLOR_NONE: u32 = 0xFFFF_FFFE;
     unsafe {
+        let ncrp = DWMNCRP_DISABLED;
+        let _ = DwmSetWindowAttribute(
+            hwnd,
+            DWMWA_NCRENDERING_POLICY,
+            (&ncrp as *const u32).cast(),
+            size_of::<u32>() as u32,
+        );
         let corner = DWMWCP_DONOTROUND;
         let _ = DwmSetWindowAttribute(
             hwnd,
@@ -664,54 +673,88 @@ fn show_popup(
         {
             return Err(io::Error::last_os_error());
         }
-        // Account for any non-client frame delta so the GPUI client area gets the full size.
+        // Account for any non-client frame delta so the GPUI client area gets the full size
+        // and touches the configured monitor edges flush.
         let mut win_rect = RECT::default();
         let mut client_rect = RECT::default();
-        if corner_pos.is_some() {
-            // Clear any window region so the transparent Hot Corner window shows inverted concave fillets unclipped.
-            SetWindowRgn(hwnd, null_mut(), 1);
-        } else if GetWindowRect(hwnd, &mut win_rect) != 0
-            && GetClientRect(hwnd, &mut client_rect) != 0
-        {
+        if GetWindowRect(hwnd, &mut win_rect) != 0 && GetClientRect(hwnd, &mut client_rect) != 0 {
             let nc_w = (win_rect.right - win_rect.left) - (client_rect.right - client_rect.left);
             let nc_h = (win_rect.bottom - win_rect.top) - (client_rect.bottom - client_rect.top);
-            if nc_w > 0 || nc_h > 0 {
-                bounds.left -= nc_w;
-                bounds.top -= nc_h;
-                let _ = SetWindowPos(
-                    hwnd,
-                    HWND_TOPMOST,
-                    bounds.left,
-                    bounds.top,
-                    req_w + nc_w,
-                    req_h + nc_h,
-                    SWP_NOACTIVATE,
-                );
-                let _ = GetWindowRect(hwnd, &mut win_rect);
-                let _ = GetClientRect(hwnd, &mut client_rect);
-            }
             let mut origin = POINT { x: 0, y: 0 };
-            let (cx0, cy0, cw, ch) = if ClientToScreen(hwnd, &mut origin) != 0 {
-                (
-                    origin.x - win_rect.left,
-                    origin.y - win_rect.top,
-                    client_rect.right - client_rect.left,
-                    client_rect.bottom - client_rect.top,
-                )
+            let (cx0, cy0) = if ClientToScreen(hwnd, &mut origin) != 0 {
+                (origin.x - win_rect.left, origin.y - win_rect.top)
             } else {
-                (0, 0, req_w, req_h)
+                (0, 0)
             };
-            let region = CreateRoundRectRgn(
-                cx0,
-                cy0,
-                cx0 + cw + 1,
-                cy0 + ch + 1,
-                corner_diameter,
-                corner_diameter,
-            );
-            if !region.is_null() && SetWindowRgn(hwnd, region, 0) == 0 {
-                DeleteObject(region);
+            if let Some(pos) = corner_pos {
+                let adj_left = match pos {
+                    HotPosition::TopRight | HotPosition::MiddleRight | HotPosition::BottomRight => {
+                        bounds.left - (nc_w - cx0)
+                    }
+                    _ => bounds.left - cx0,
+                };
+                let adj_top = match pos {
+                    HotPosition::BottomLeft
+                    | HotPosition::BottomCenter
+                    | HotPosition::BottomRight => bounds.top - (nc_h - cy0),
+                    _ => bounds.top - cy0,
+                };
+                bounds.left = adj_left;
+                bounds.top = adj_top;
+                if nc_w != 0 || nc_h != 0 || cx0 != 0 || cy0 != 0 {
+                    let _ = SetWindowPos(
+                        hwnd,
+                        HWND_TOPMOST,
+                        bounds.left,
+                        bounds.top,
+                        req_w + nc_w,
+                        req_h + nc_h,
+                        SWP_NOACTIVATE,
+                    );
+                }
+                // Clear any window region so the transparent Hot Corner window shows inverted concave fillets unclipped.
+                SetWindowRgn(hwnd, null_mut(), 1);
+            } else {
+                if nc_w > 0 || nc_h > 0 {
+                    bounds.left -= nc_w;
+                    bounds.top -= nc_h;
+                    let _ = SetWindowPos(
+                        hwnd,
+                        HWND_TOPMOST,
+                        bounds.left,
+                        bounds.top,
+                        req_w + nc_w,
+                        req_h + nc_h,
+                        SWP_NOACTIVATE,
+                    );
+                    let _ = GetWindowRect(hwnd, &mut win_rect);
+                    let _ = GetClientRect(hwnd, &mut client_rect);
+                }
+                let mut origin2 = POINT { x: 0, y: 0 };
+                let (rx0, ry0, cw, ch) = if ClientToScreen(hwnd, &mut origin2) != 0 {
+                    (
+                        origin2.x - win_rect.left,
+                        origin2.y - win_rect.top,
+                        client_rect.right - client_rect.left,
+                        client_rect.bottom - client_rect.top,
+                    )
+                } else {
+                    (0, 0, req_w, req_h)
+                };
+                let region = CreateRoundRectRgn(
+                    rx0,
+                    ry0,
+                    rx0 + cw + 1,
+                    ry0 + ch + 1,
+                    corner_diameter,
+                    corner_diameter,
+                );
+                if !region.is_null() && SetWindowRgn(hwnd, region, 0) == 0 {
+                    DeleteObject(region);
+                }
             }
+        } else if corner_pos.is_some() {
+            SetWindowRgn(hwnd, null_mut(), 1);
         } else {
             let region =
                 CreateRoundRectRgn(0, 0, req_w + 1, req_h + 1, corner_diameter, corner_diameter);
