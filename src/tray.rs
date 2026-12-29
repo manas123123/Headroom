@@ -240,21 +240,29 @@ impl Render for TrayPopup {
                     let effect = reduce(&mut next, other);
                     cx.set_global(TrayState(next));
                     sync_hot_watch(cx);
-                    if effect == SideEffect::QuitApp {
-                        if let Some(hwnd) = hwnd {
-                            unsafe { ShowWindowAsync(hwnd, SW_HIDE) };
+                    match effect {
+                        SideEffect::QuitApp => {
+                            if let Some(hwnd) = hwnd {
+                                unsafe { ShowWindowAsync(hwnd, SW_HIDE) };
+                            }
+                            if let Some(tx) = &events {
+                                let _ = tx.try_send(Event::Quit);
+                            }
                         }
-                        if let Some(tx) = &events {
-                            let _ = tx.try_send(Event::Quit);
+                        SideEffect::OpenUrl(url) => {
+                            open_external_url(&url);
                         }
-                    } else if let Some(full) = cx.try_global::<FullWindow>().map(|fw| fw.0) {
-                        let synced = cx.global::<TrayState>().0.clone();
-                        let _ = full.update(cx, |view, _, cx| {
-                            view.state.popup_pinned = synced.popup_pinned;
-                            view.state.popup_page = synced.popup_page;
-                            view.state.popup_menu = synced.popup_menu;
-                            cx.notify();
-                        });
+                        _ => {
+                            if let Some(full) = cx.try_global::<FullWindow>().map(|fw| fw.0) {
+                                let synced = cx.global::<TrayState>().0.clone();
+                                let _ = full.update(cx, |view, _, cx| {
+                                    view.state.popup_pinned = synced.popup_pinned;
+                                    view.state.popup_page = synced.popup_page;
+                                    view.state.popup_menu = synced.popup_menu;
+                                    cx.notify();
+                                });
+                            }
+                        }
                     }
                     notify_popup_window(cx);
                 }
@@ -1009,6 +1017,23 @@ pub fn begin_top_resize(window: &Window, edge: TopResizeEdge) {
             ReleaseCapture();
             PostMessageW(hwnd, WM_SYSCOMMAND, (SC_SIZE + wmsz) as WPARAM, 0);
         }
+    }
+}
+
+pub fn open_external_url(url: &str) {
+    if !url.starts_with("https://") && !url.starts_with("http://") {
+        return;
+    }
+    let wide: Vec<u16> = url.encode_utf16().chain([0]).collect();
+    unsafe {
+        windows_sys::Win32::UI::Shell::ShellExecuteW(
+            null_mut(),
+            w!("open"),
+            wide.as_ptr(),
+            null(),
+            null(),
+            SW_SHOWNORMAL,
+        );
     }
 }
 

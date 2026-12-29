@@ -69,6 +69,7 @@ pub struct ProviderMeta {
     pub series_hex: u32,
     pub desc: &'static str,
     pub dashboard_url: &'static str,
+    pub status_url: &'static str,
     pub guide_slug: &'static str,
     pub sources: &'static [&'static str],
 }

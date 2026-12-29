@@ -153,6 +153,12 @@ impl HeadroomApp {
                     f(PopupMode::Tray, cx);
                 }
             }
+            SideEffect::OpenUrl(url) => {
+                #[cfg(windows)]
+                crate::tray::open_external_url(&url);
+                #[cfg(not(windows))]
+                let _ = url;
+            }
             SideEffect::None => {}
         }
         cx.notify();

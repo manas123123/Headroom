@@ -4,7 +4,7 @@ use crate::{
     state::{Action, AppState, CustomColorSlot, ToastMessage},
 };
 
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[derive(Clone, Debug, PartialEq, Eq)]
 pub enum SideEffect {
     None,
     HideMainWindow,
@@ -13,6 +13,7 @@ pub enum SideEffect {
     CopyInsightsJson,
     ShowDesktopNotch,
     ShowDesktopFloat,
+    OpenUrl(String),
 }
 
 pub fn reduce(state: &mut AppState, action: Action) -> SideEffect {
@@ -183,7 +184,8 @@ pub fn reduce(state: &mut AppState, action: Action) -> SideEffect {
                     ));
                 }
                 ConnectionState::Outage => {
-                    state.notice = Some("Would open provider status page.".to_string());
+                    state.notice = Some(format!("Opened {}", meta.status_url));
+                    return SideEffect::OpenUrl(meta.status_url.to_string());
                 }
                 _ => {
                     let next = if id.0 == 0 && state.scenario == Scenario::RetryFailure {
@@ -209,13 +211,14 @@ pub fn reduce(state: &mut AppState, action: Action) -> SideEffect {
             let url = registry::get(id).meta.dashboard_url;
             state.popup_open = false;
             state.popup_menu = false;
-            state.notice = Some(format!("Would open {url}"));
+            state.notice = Some(format!("Opened {url}"));
+            return SideEffect::OpenUrl(url.to_string());
         }
         Action::OpenAuthGuide(id) => {
             let slug = registry::get(id).meta.guide_slug;
-            state.notice = Some(format!(
-                "Would open auth guide: https://headroom.app/guides/{slug}"
-            ));
+            let url = format!("https://headroom.app/guides/{slug}");
+            state.notice = Some(format!("Opened auth guide: {url}"));
+            return SideEffect::OpenUrl(url);
         }
 
         // Studio
@@ -534,5 +537,25 @@ mod tests {
         assert_eq!(s.popup_mode, PopupMode::Tray);
         reduce(&mut s, Action::ClosePopup);
         assert!(!s.popup_open);
+    }
+
+    #[test]
+    fn external_links_emit_open_url_side_effects() {
+        let mut s = AppState::new();
+        let dash = reduce(&mut s, Action::OpenDashboard(ProviderId(0)));
+        assert!(matches!(dash, SideEffect::OpenUrl(u) if u.starts_with("https://")));
+
+        let guide = reduce(&mut s, Action::OpenAuthGuide(ProviderId(4)));
+        assert_eq!(
+            guide,
+            SideEffect::OpenUrl("https://headroom.app/guides/claude".to_string())
+        );
+
+        s.connections[0] = ConnectionState::Outage;
+        let status = reduce(&mut s, Action::ProviderAction(ProviderId(0)));
+        assert_eq!(
+            status,
+            SideEffect::OpenUrl("https://status.openai.com".to_string())
+        );
     }
 }
