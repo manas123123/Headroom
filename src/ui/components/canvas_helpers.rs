@@ -239,6 +239,27 @@ pub fn ring_gauge_el(
     img(image).size(px(size_px)).flex_none().into_any_element()
 }
 
+/// Crisp cached diagonal external-link arrow SVG (avoids missing `↗` glyph fallback circles).
+pub fn external_arrow_icon(color_rgba: u32, size_px: f32) -> AnyElement {
+    thread_local! {
+        static ARROW_CACHE: RefCell<HashMap<u32, Arc<Image>>> = RefCell::new(HashMap::new());
+    }
+    let image = ARROW_CACHE.with(|cache| {
+        let mut map = cache.borrow_mut();
+        if let Some(existing) = map.get(&color_rgba) {
+            return existing.clone();
+        }
+        let col = css_rgba(color_rgba);
+        let svg = format!(
+            r#"<svg width="48" height="48" viewBox="0 0 16 16" xmlns="http://www.w3.org/2000/svg"><path d="M4.5 11.5L11.5 4.5M6.25 4.5H11.5V9.75" fill="none" stroke="{col}" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"/></svg>"#
+        );
+        let built = Arc::new(Image::from_bytes(ImageFormat::Svg, svg.into_bytes()));
+        map.insert(color_rgba, built.clone());
+        built
+    });
+    img(image).size(px(size_px)).flex_none().into_any_element()
+}
+
 pub fn rgba_from_rgb(rgb24: u32, alpha: f32) -> u32 {
     let a = (alpha.clamp(0.0, 1.0) * 255.0).round() as u32;
     (rgb24 << 8) | a

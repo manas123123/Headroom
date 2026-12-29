@@ -5,8 +5,8 @@ use crate::{
     state::{Action, AppState},
     surfaces::readout::provider_mark_for_bg,
     ui::components::{
-        BadgeTone, BtnSize, BtnVariant, badge_sm, f_btn, f_card, page_title, section_lbl, seg_btn,
-        seg_group, subtitle, toggle_switch,
+        BadgeTone, BtnSize, BtnVariant, badge_sm, external_arrow_icon, f_btn, f_card, page_title,
+        section_lbl, seg_btn, seg_group, subtitle, toggle_switch,
     },
 };
 use gpui::{
@@ -329,11 +329,12 @@ fn render_enabled_card(
     let mut foot_right = div().flex().items_center().gap(px(4.)).child(
         f_btn(
             gpui::ElementId::Name(format!("pguide-{}", id.0).into()),
-            "Guide ↗",
+            "Guide",
             BtnVariant::Ghost,
             BtnSize::Sm,
             t,
         )
+        .child(external_arrow_icon(t.text_2, 11.))
         .on_click(move |_, w, cx| on_guide(Action::OpenAuthGuide(id), w, cx)),
     );
     if let Some(act_lbl) = conn.action_label() {
@@ -356,11 +357,12 @@ fn render_enabled_card(
     foot_right = foot_right.child(
         f_btn(
             gpui::ElementId::Name(format!("pdash-{}", id.0).into()),
-            "↗",
+            "",
             BtnVariant::Ghost,
             BtnSize::Sm,
             t,
         )
+        .child(external_arrow_icon(t.text_2, 12.))
         .on_click(move |_, w, cx| on_dash(Action::OpenDashboard(id), w, cx)),
     );
 
