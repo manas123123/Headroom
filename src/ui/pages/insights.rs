@@ -1899,32 +1899,42 @@ fn render_routing_card(
 
     let mut dots = div().absolute().inset_0();
     for pt in &pts {
-        let x = (f32::from(pt.remaining) / 100.0).clamp(0.05, 0.95);
-        let y = (1.0 - (pt.velocity / max_vel)).clamp(0.08, 0.92);
-        dots = dots.child(
-            div()
-                .absolute()
+        let x = (f32::from(pt.remaining) / 100.0).clamp(0.06, 0.94);
+        let y = (1.0 - (pt.velocity / max_vel)).clamp(0.12, 0.88);
+        let dot_el = div()
+            .size(px(11.))
+            .flex_none()
+            .rounded_full()
+            .bg(rgb(pt.color))
+            .border_2()
+            .border_color(c(t.card_solid));
+        let lbl_el = div()
+            .text_size(px(10.))
+            .font_weight(FontWeight::SEMIBOLD)
+            .text_color(c(t.text))
+            .whitespace_nowrap()
+            .child(pt.label.clone());
+        let marker = div()
+            .absolute()
+            .top(relative(y))
+            .mt(px(-6.))
+            .flex()
+            .items_center()
+            .gap(px(4.));
+        let marker = if x > 0.62 {
+            marker
+                .right(relative(1.0 - x))
+                .mr(px(-5.))
+                .child(lbl_el)
+                .child(dot_el)
+        } else {
+            marker
                 .left(relative(x))
-                .top(relative(y))
-                .flex()
-                .items_center()
-                .gap(px(4.))
-                .child(
-                    div()
-                        .size(px(11.))
-                        .rounded_full()
-                        .bg(rgb(pt.color))
-                        .border_2()
-                        .border_color(c(t.card_solid)),
-                )
-                .child(
-                    div()
-                        .text_size(px(10.))
-                        .font_weight(FontWeight::SEMIBOLD)
-                        .text_color(c(t.text))
-                        .child(pt.label.clone()),
-                ),
-        );
+                .ml(px(-5.))
+                .child(dot_el)
+                .child(lbl_el)
+        };
+        dots = dots.child(marker);
     }
 
     f_card(t)
@@ -1953,6 +1963,7 @@ fn render_routing_card(
         .child(
             div()
                 .relative()
+                .overflow_hidden()
                 .w_full()
                 .h(px(184.))
                 .p(px(10.))
