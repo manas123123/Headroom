@@ -107,6 +107,10 @@ pub fn render_overview(
                             .text_color(c(t.text))
                             .child("No providers enabled"),
                     )
+                    .child(subtitle(
+                        "Enable at least one provider to track live quotas, resets, and history.",
+                        t,
+                    ))
                     .child(
                         f_btn(
                             "ov-browse",
@@ -463,6 +467,39 @@ pub fn render_overview(
                 crate::domain::ConnectionState::Checking => BadgeTone::Neutral,
             };
             let on_dash = on_action.clone();
+            let on_prov_act = on_action.clone();
+            let mut card_actions = div().flex().items_center().gap(px(6.));
+            if let Some(act_lbl) = conn.action_label() {
+                let var = if matches!(
+                    conn,
+                    crate::domain::ConnectionState::SignedOut
+                        | crate::domain::ConnectionState::Error
+                ) {
+                    BtnVariant::Accent
+                } else {
+                    BtnVariant::Default
+                };
+                card_actions = card_actions.child(
+                    f_btn(
+                        gpui::ElementId::Name(format!("ov-pact-{}", id.0).into()),
+                        act_lbl,
+                        var,
+                        BtnSize::Sm,
+                        t,
+                    )
+                    .on_click(move |_, w, cx| on_prov_act(Action::ProviderAction(id), w, cx)),
+                );
+            }
+            card_actions = card_actions.child(
+                f_btn(
+                    gpui::ElementId::Name(format!("ov-dash-{}", id.0).into()),
+                    "↗",
+                    BtnVariant::Default,
+                    BtnSize::Sm,
+                    t,
+                )
+                .on_click(move |_, w, cx| on_dash(Action::OpenDashboard(id), w, cx)),
+            );
             let mut card = f_card(t).flex_1().min_w_0().gap(px(12.)).child(
                 div()
                     .flex()
@@ -503,17 +540,24 @@ pub fn render_overview(
                                     ),
                             ),
                     )
-                    .child(
-                        f_btn(
-                            gpui::ElementId::Name(format!("ov-dash-{}", id.0).into()),
-                            "↗",
-                            BtnVariant::Default,
-                            BtnSize::Sm,
-                            t,
-                        )
-                        .on_click(move |_, w, cx| on_dash(Action::OpenDashboard(id), w, cx)),
-                    ),
+                    .child(card_actions),
             );
+
+            if conn == crate::domain::ConnectionState::Checking {
+                card = card.child(
+                    div()
+                        .p(px(14.))
+                        .rounded(px(7.))
+                        .bg(c(t.card_solid))
+                        .border_1()
+                        .border_color(c(t.stroke))
+                        .text_size(px(12.))
+                        .text_color(c(t.text_3))
+                        .child("Checking quota…"),
+                );
+                row_el = row_el.child(card);
+                continue;
+            }
 
             for wi in 0..2 {
                 let q = state.quota(id, wi, false);

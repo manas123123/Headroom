@@ -380,12 +380,34 @@ fn render_provider_card(
     card = card.child(hdr);
 
     if !conn.can_read() && !sample {
+        let (msg_color, hint) = match conn {
+            crate::domain::ConnectionState::Checking => {
+                (rgb_a(theme.text, 0.62), "Checking quota…")
+            }
+            crate::domain::ConnectionState::SignedOut => {
+                (rgb(theme.accent), "Open Providers to sign in.")
+            }
+            _ => (rgb(theme.alert), "Open Providers to retry."),
+        };
         return card
             .child(
                 div()
-                    .text_size(s(10.5))
-                    .text_color(rgb(theme.alert))
-                    .child(conn.label()),
+                    .flex()
+                    .flex_col()
+                    .gap(s(2.))
+                    .child(
+                        div()
+                            .text_size(s(10.5))
+                            .font_weight(FontWeight::SEMIBOLD)
+                            .text_color(msg_color)
+                            .child(conn.label()),
+                    )
+                    .child(
+                        div()
+                            .text_size(s(9.5))
+                            .text_color(rgb_a(theme.text, 0.56))
+                            .child(hint),
+                    ),
             )
             .into_any_element();
     }
