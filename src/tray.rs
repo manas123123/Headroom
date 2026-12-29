@@ -140,6 +140,7 @@ enum Event {
     Activate(POINT),
     ShowTray(RECT, HWND),
     HotCorner(RECT),
+    ShowDesktopNotch,
     Open(Page),
     Menu(POINT),
     ExplorerStarted,
@@ -1115,12 +1116,20 @@ pub fn open_full_window(page: Page, cx: &mut App) -> gpui::Result<()> {
             window.set_window_title("Headroom");
             set_window_icon(window);
             let events_quit = events.clone();
+            let events_pop = events.clone();
             let hwnd_opt = native_handle(window).ok();
             cx.new(|cx| {
                 let mut app = HeadroomApp::new(initial_state, cx);
                 app.on_sync_tray = Some(Box::new(|next_state, cx| {
                     cx.set_global(TrayState(next_state.clone()));
                     sync_hot_watch(cx);
+                }));
+                app.on_desktop_popup = Some(Box::new(move |mode, _| {
+                    if mode == PopupMode::Notch
+                        && let Some(tx) = &events_pop
+                    {
+                        let _ = tx.try_send(Event::ShowDesktopNotch);
+                    }
                 }));
                 app.on_hide_or_quit = Some(Box::new(move |quit, cx| {
                     if quit {
@@ -1441,16 +1450,27 @@ pub fn run(cx: &mut App) {
                         }
                     }));
                 }
-                Event::ShowTray(_, _) | Event::HotCorner(_) => {
+                Event::ShowTray(_, _) | Event::HotCorner(_) | Event::ShowDesktopNotch => {
                     hover_pending = None;
-                    let (anchor, from_corner, icon_surface) = match event {
-                        Event::ShowTray(bounds, surface) => (bounds, false, surface),
-                        Event::HotCorner(bounds) => (bounds, true, unsafe {
+                    let (anchor, from_corner, from_button, icon_surface) = match event {
+                        Event::ShowTray(bounds, surface) => (bounds, false, false, surface),
+                        Event::HotCorner(bounds) => (bounds, true, false, unsafe {
                             WindowFromPoint(POINT {
                                 x: bounds.left + (bounds.right - bounds.left) / 2,
                                 y: bounds.top + (bounds.bottom - bounds.top) / 2,
                             })
                         }),
+                        Event::ShowDesktopNotch => {
+                            let bounds = cx
+                                .update(|cx| {
+                                    let s = &cx.global::<TrayState>().0;
+                                    corner_target(s.hot_position, s.second_display)
+                                        .or_else(|| corner_target(s.hot_position, false))
+                                        .unwrap_or_default()
+                                })
+                                .unwrap_or_default();
+                            (bounds, true, true, null_mut())
+                        }
                         _ => unreachable!(),
                     };
                     if popup.is_none() {
@@ -1463,7 +1483,7 @@ pub fn run(cx: &mut App) {
                         }
                     }
                     if let Some(window) = popup {
-                        if unsafe { IsWindowVisible(window) } == 0 {
+                        if unsafe { IsWindowVisible(window) } == 0 || from_button {
                             let Ok((width, height, corner_pos)) = cx.update(|cx| {
                                 let mut s = cx.global::<TrayState>().0.clone();
                                 let cp = if from_corner {
@@ -1506,6 +1526,7 @@ pub fn run(cx: &mut App) {
                             }
                             pointer_tracking = Some(cx.spawn(async move |cx| {
                                 let mut outside_ticks = 0;
+                                let mut waiting_entry = from_button;
                                 while unsafe { IsWindowVisible(window) } != 0 {
                                     cx.background_executor()
                                         .timer(std::time::Duration::from_millis(75))
@@ -1515,6 +1536,7 @@ pub fn run(cx: &mut App) {
                                         .unwrap_or(false);
                                     if pinned {
                                         outside_ticks = 0;
+                                        waiting_entry = false;
                                         continue;
                                     }
                                     let mut cursor = POINT::default();
@@ -1531,11 +1553,13 @@ pub fn run(cx: &mut App) {
                                             && cursor.y >= rect.top
                                             && cursor.y < rect.bottom
                                     };
-                                    let over_icon = contains(anchor)
+                                    let over_icon = !icon_surface.is_null()
+                                        && contains(anchor)
                                         && (from_corner
                                             || unsafe { WindowFromPoint(cursor) } == icon_surface);
                                     if over_icon || contains(bounds) {
                                         outside_ticks = 0;
+                                        waiting_entry = false;
                                         let _ = cx.update(|cx| {
                                             let cur = cx
                                                 .try_global::<PopupAnim>()
@@ -1557,7 +1581,8 @@ pub fn run(cx: &mut App) {
                                         });
                                     } else {
                                         outside_ticks += 1;
-                                        if outside_ticks >= 5 {
+                                        let limit = if waiting_entry { 40 } else { 5 };
+                                        if outside_ticks >= limit {
                                             let _ = cx.update(|cx| {
                                                 hide_popup_animated(window, cx);
                                             });

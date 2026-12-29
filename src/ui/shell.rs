@@ -24,6 +24,7 @@ pub struct HeadroomApp {
     pub toast_closing: Option<ToastMessage>,
     pub on_sync_tray: Option<Box<dyn Fn(&AppState, &mut gpui::App) + 'static>>,
     pub on_hide_or_quit: Option<Box<dyn Fn(bool, &mut gpui::App) + 'static>>,
+    pub on_desktop_popup: Option<Box<dyn Fn(PopupMode, &mut gpui::App) + 'static>>,
 }
 
 impl HeadroomApp {
@@ -35,6 +36,7 @@ impl HeadroomApp {
             toast_closing: None,
             on_sync_tray: None,
             on_hide_or_quit: None,
+            on_desktop_popup: None,
         }
     }
 
@@ -132,6 +134,15 @@ impl HeadroomApp {
                     entries.join(",\n")
                 );
                 cx.write_to_clipboard(ClipboardItem::new_string(json));
+            }
+            SideEffect::ShowDesktopNotch => {
+                if let Some(f) = &self.on_desktop_popup {
+                    self.state.popup_open = false;
+                    if let Some(sync) = &self.on_sync_tray {
+                        sync(&self.state, cx);
+                    }
+                    f(PopupMode::Notch, cx);
+                }
             }
             SideEffect::None => {}
         }

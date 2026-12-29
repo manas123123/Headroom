@@ -11,6 +11,7 @@ pub enum SideEffect {
     QuitApp,
     SyncTrayState,
     CopyInsightsJson,
+    ShowDesktopNotch,
 }
 
 pub fn reduce(state: &mut AppState, action: Action) -> SideEffect {
@@ -333,6 +334,7 @@ pub fn reduce(state: &mut AppState, action: Action) -> SideEffect {
             state.popup_anchor = state.hot_position;
             state.popup_open = true;
             state.popup_menu = false;
+            return SideEffect::ShowDesktopNotch;
         }
         Action::ClosePopup => {
             if !state.popup_pinned {
