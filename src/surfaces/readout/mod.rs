@@ -5,24 +5,172 @@ use crate::{
     state::AppState,
     ui::components::{paint_ring_gauge, rgba_from_rgb},
 };
-use gpui::{AnyElement, FontWeight, canvas, div, prelude::*, px, rgb};
+use gpui::{AnyElement, FontWeight, PathBuilder, canvas, div, point, prelude::*, px, rgb};
 
 pub fn provider_mark(id: ProviderId, size_px: f32) -> AnyElement {
     let meta = registry::get(id).meta;
+    let color = rgb(meta.brand_hex);
+    let icon_sz = (size_px * 0.58).max(8.0);
+    let icon = canvas(
+        |_, _, _| (),
+        move |b, _, w, _| {
+            let pt = |x: f32, y: f32| {
+                point(
+                    b.origin.x + b.size.width * x,
+                    b.origin.y + b.size.height * y,
+                )
+            };
+            let stroke_w = px((icon_sz * 0.11).max(1.0));
+            match id.0 {
+                // OpenAI Codex: hexagonal rosette
+                0 => {
+                    let mut pb = PathBuilder::stroke(stroke_w);
+                    for i in 0..=6 {
+                        let a =
+                            -std::f32::consts::FRAC_PI_2 + std::f32::consts::TAU * (i as f32 / 6.0);
+                        let p = pt(0.5 + 0.36 * a.cos(), 0.5 + 0.36 * a.sin());
+                        if i == 0 {
+                            pb.move_to(p);
+                        } else {
+                            pb.line_to(p);
+                        }
+                    }
+                    if let Ok(path) = pb.build() {
+                        w.paint_path(path, color);
+                    }
+                    let mut inner = PathBuilder::stroke(stroke_w);
+                    for i in 0..=6 {
+                        let a = std::f32::consts::TAU * (i as f32 / 6.0);
+                        let p = pt(0.5 + 0.17 * a.cos(), 0.5 + 0.17 * a.sin());
+                        if i == 0 {
+                            inner.move_to(p);
+                        } else {
+                            inner.line_to(p);
+                        }
+                    }
+                    if let Ok(path) = inner.build() {
+                        w.paint_path(path, color);
+                    }
+                }
+                // Gemini family (Antigravity, Web, AI Studio): 4-point sparkle
+                1 | 2 | 3 => {
+                    let mut pb = PathBuilder::fill();
+                    pb.move_to(pt(0.5, 0.08));
+                    pb.line_to(pt(0.62, 0.38));
+                    pb.line_to(pt(0.92, 0.5));
+                    pb.line_to(pt(0.62, 0.62));
+                    pb.line_to(pt(0.5, 0.92));
+                    pb.line_to(pt(0.38, 0.62));
+                    pb.line_to(pt(0.08, 0.5));
+                    pb.line_to(pt(0.38, 0.38));
+                    pb.close();
+                    if let Ok(path) = pb.build() {
+                        w.paint_path(path, color);
+                    }
+                }
+                // Claude Code: 8-ray sunburst
+                4 => {
+                    for i in 0..8 {
+                        let a = std::f32::consts::TAU * (i as f32 / 8.0);
+                        let mut ray = PathBuilder::stroke(stroke_w);
+                        ray.move_to(pt(0.5 + 0.10 * a.cos(), 0.5 + 0.10 * a.sin()));
+                        ray.line_to(pt(0.5 + 0.42 * a.cos(), 0.5 + 0.42 * a.sin()));
+                        if let Ok(path) = ray.build() {
+                            w.paint_path(path, color);
+                        }
+                    }
+                }
+                // Cursor: sharp isometric cube arrow
+                5 => {
+                    let mut pb = PathBuilder::fill();
+                    pb.move_to(pt(0.5, 0.10));
+                    pb.line_to(pt(0.86, 0.32));
+                    pb.line_to(pt(0.86, 0.70));
+                    pb.line_to(pt(0.5, 0.92));
+                    pb.line_to(pt(0.14, 0.70));
+                    pb.line_to(pt(0.14, 0.32));
+                    pb.close();
+                    if let Ok(path) = pb.build() {
+                        w.paint_path(path, rgb_a(meta.brand_hex, 0.28));
+                    }
+                    let mut ptr = PathBuilder::fill();
+                    ptr.move_to(pt(0.5, 0.16));
+                    ptr.line_to(pt(0.82, 0.36));
+                    ptr.line_to(pt(0.5, 0.54));
+                    ptr.line_to(pt(0.18, 0.36));
+                    ptr.close();
+                    if let Ok(path) = ptr.build() {
+                        w.paint_path(path, color);
+                    }
+                }
+                // GitHub Copilot: stylized visor
+                6 => {
+                    let mut pb = PathBuilder::stroke(stroke_w);
+                    pb.move_to(pt(0.14, 0.60));
+                    pb.line_to(pt(0.24, 0.30));
+                    pb.line_to(pt(0.76, 0.30));
+                    pb.line_to(pt(0.86, 0.60));
+                    pb.line_to(pt(0.70, 0.76));
+                    pb.line_to(pt(0.30, 0.76));
+                    pb.close();
+                    if let Ok(path) = pb.build() {
+                        w.paint_path(path, color);
+                    }
+                    for ex in [0.38, 0.62] {
+                        let mut eye = PathBuilder::stroke(px((icon_sz * 0.13).max(1.2)));
+                        eye.move_to(pt(ex, 0.48));
+                        eye.line_to(pt(ex, 0.59));
+                        if let Ok(path) = eye.build() {
+                            w.paint_path(path, color);
+                        }
+                    }
+                }
+                // Windsurf: twin angled waves
+                7 => {
+                    for off in [0.0_f32, 0.26_f32] {
+                        let mut wv = PathBuilder::stroke(stroke_w);
+                        wv.move_to(pt(0.14, 0.44 + off));
+                        wv.line_to(pt(0.38, 0.24 + off));
+                        wv.line_to(pt(0.62, 0.46 + off));
+                        wv.line_to(pt(0.86, 0.26 + off));
+                        if let Ok(path) = wv.build() {
+                            w.paint_path(path, color);
+                        }
+                    }
+                }
+                // OpenRouter: branching arrows
+                _ => {
+                    let mut br = PathBuilder::stroke(stroke_w);
+                    br.move_to(pt(0.16, 0.50));
+                    br.line_to(pt(0.46, 0.50));
+                    br.line_to(pt(0.78, 0.24));
+                    if let Ok(path) = br.build() {
+                        w.paint_path(path, color);
+                    }
+                    let mut br2 = PathBuilder::stroke(stroke_w);
+                    br2.move_to(pt(0.46, 0.50));
+                    br2.line_to(pt(0.78, 0.76));
+                    if let Ok(path) = br2.build() {
+                        w.paint_path(path, color);
+                    }
+                }
+            }
+        },
+    )
+    .size(px(icon_sz))
+    .flex_none();
+
     div()
         .size(px(size_px))
         .rounded(px((size_px * 0.28).max(3.)))
-        .bg(rgb_a(meta.brand_hex, 0.20))
+        .bg(rgb_a(meta.brand_hex, 0.16))
         .border_1()
-        .border_color(rgb_a(meta.brand_hex, 0.48))
+        .border_color(rgb_a(meta.brand_hex, 0.42))
         .flex()
         .flex_none()
         .items_center()
         .justify_center()
-        .text_size(px((size_px * 0.42).max(6.5)))
-        .font_weight(FontWeight::BOLD)
-        .text_color(rgb(meta.brand_hex))
-        .child(meta.abbr)
+        .child(icon)
         .into_any_element()
 }
 

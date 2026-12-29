@@ -322,6 +322,7 @@ fn render_enabled_card(
     let on_guide = on_action.clone();
     let on_dash = on_action.clone();
     let on_act = on_action.clone();
+    let on_move_cb = on_action.clone();
     let on_drop_cb = on_action.clone();
     let menu_open = state.open_src_menu == Some(id);
 
@@ -436,6 +437,12 @@ fn render_enabled_card(
         })
         .drag_over::<DragProvider>(move |style, _, _, _| {
             style.border_color(c(t.accent)).bg(c(t.card_hover))
+        })
+        .on_drag_move::<DragProvider>(move |ev, w, cx| {
+            let from = ev.drag(cx).0;
+            if from != id && ev.bounds.contains(&ev.event.position) {
+                on_move_cb(Action::ReorderProvider { from, to: id }, w, cx);
+            }
         })
         .on_drop(move |drag: &DragProvider, w, cx| {
             if drag.0 != id {

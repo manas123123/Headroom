@@ -234,28 +234,45 @@ pub fn render_skin_vis(
             .into_any_element()
         }
         SkinId::Columns => {
-            let mut cols = div().flex().items_end().gap(s(3.)).w_full().h(s(26.));
-            for (i, &o) in COL_OFFSETS.iter().enumerate() {
-                let pct = (rem.saturating_add(o)).min(100) as f32 / 100.0;
-                let alpha = if i == COL_OFFSETS.len() - 1 {
-                    1.0
-                } else {
-                    0.42
-                };
-                cols = cols.child(
-                    div()
-                        .flex_1()
-                        .h(relative(pct.max(0.08)))
-                        .rounded(s(1.5))
-                        .bg(rgb_a(bar_rgb, alpha)),
-                );
-            }
-            cols.into_any_element()
+            let dim_col = rgb_a(bar_rgb, 0.40);
+            let live_col = rgb(bar_rgb);
+            canvas(
+                |_, _, _| (),
+                move |b, _, w, _| {
+                    let bw = f32::from(b.size.width);
+                    let bh = f32::from(b.size.height);
+                    let n = COL_OFFSETS.len();
+                    let gap = 3.5 * scale;
+                    let raw_w = (bw - gap * (n - 1) as f32) / n as f32;
+                    let bar_w = raw_w.min(11.0 * scale).max(2.0);
+                    let total_w = bar_w * n as f32 + gap * (n - 1) as f32;
+                    let ox = f32::from(b.origin.x) + (bw - total_w) * 0.5;
+                    let by = f32::from(b.origin.y) + bh;
+                    for (i, &o) in COL_OFFSETS.iter().enumerate() {
+                        let pct = ((rem.saturating_add(o)).min(100) as f32 / 100.0).max(0.10);
+                        let bar_h = (bh * pct).max(2.0);
+                        let col = if i == n - 1 { live_col } else { dim_col };
+                        w.paint_quad(
+                            fill(
+                                Bounds::new(
+                                    point(px(ox + i as f32 * (bar_w + gap)), px(by - bar_h)),
+                                    size(px(bar_w), px(bar_h)),
+                                ),
+                                col,
+                            )
+                            .corner_radii(px(1.5 * scale)),
+                        );
+                    }
+                },
+            )
+            .w_full()
+            .h(s(22.))
+            .into_any_element()
         }
         SkinId::Hatched => div()
             .w_full()
-            .h(s(8.))
-            .rounded(s(4.))
+            .h(s(6.))
+            .rounded(s(3.))
             .bg(rgb_a(theme.text, 0.10))
             .overflow_hidden()
             .flex()
@@ -274,16 +291,16 @@ pub fn render_skin_vis(
         SkinId::Balance => div()
             .relative()
             .w_full()
-            .h(s(8.))
+            .h(s(6.))
             .rounded_full()
             .bg(rgb_a(bar_rgb, 0.34))
             .child(
                 div()
                     .absolute()
-                    .top(s(-2.))
-                    .bottom(s(-2.))
+                    .top(s(-2.5))
+                    .bottom(s(-2.5))
                     .left(relative((val as f32 / 100.).clamp(0.02, 0.98)))
-                    .w(s(3.))
+                    .w(s(2.5))
                     .rounded_full()
                     .bg(rgb(theme.text)),
             )

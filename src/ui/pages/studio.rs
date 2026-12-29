@@ -532,7 +532,111 @@ fn render_theme_tab(
                     }),
             );
         }
-        card = card.child(bar).child(
+        let (h, s, v) = crate::design::rgb_to_hsv(active_hex);
+        let on_h = on_action.clone();
+        let on_s = on_action.clone();
+        let on_v = on_action.clone();
+        let hsv_row = |lbl: &'static str, val_text: String, slider_el: gpui::Div| {
+            div()
+                .flex()
+                .items_center()
+                .gap(px(12.))
+                .child(
+                    div()
+                        .w(px(74.))
+                        .text_size(px(11.5))
+                        .text_color(c(t.text_2))
+                        .child(lbl),
+                )
+                .child(div().flex_1().child(slider_el))
+                .child(
+                    div()
+                        .w(px(40.))
+                        .flex()
+                        .justify_end()
+                        .text_size(px(11.))
+                        .text_color(c(t.text_3))
+                        .child(val_text),
+                )
+        };
+        let hsv_panel = div()
+            .flex()
+            .flex_col()
+            .gap(px(6.))
+            .px(px(12.))
+            .py(px(10.))
+            .rounded(px(8.))
+            .bg(c(t.card_solid))
+            .border_1()
+            .border_color(c(t.stroke))
+            .child(hsv_row(
+                "Hue",
+                format!("{}°", h.round() as u16),
+                step_slider(
+                    "hsv-h",
+                    0,
+                    360,
+                    h.round() as u16,
+                    36,
+                    t,
+                    move |nh, w, cx| {
+                        on_h(
+                            Action::SetCustomColor {
+                                slot: active_slot,
+                                hex: crate::design::hsv_to_rgb(nh as f32, s, v),
+                            },
+                            w,
+                            cx,
+                        )
+                    },
+                ),
+            ))
+            .child(hsv_row(
+                "Saturation",
+                format!("{}%", (s * 100.0).round() as u16),
+                step_slider(
+                    "hsv-s",
+                    0,
+                    100,
+                    (s * 100.0).round() as u16,
+                    20,
+                    t,
+                    move |ns, w, cx| {
+                        on_s(
+                            Action::SetCustomColor {
+                                slot: active_slot,
+                                hex: crate::design::hsv_to_rgb(h, ns as f32 / 100.0, v),
+                            },
+                            w,
+                            cx,
+                        )
+                    },
+                ),
+            ))
+            .child(hsv_row(
+                "Brightness",
+                format!("{}%", (v * 100.0).round() as u16),
+                step_slider(
+                    "hsv-v",
+                    0,
+                    100,
+                    (v * 100.0).round() as u16,
+                    20,
+                    t,
+                    move |nv, w, cx| {
+                        on_v(
+                            Action::SetCustomColor {
+                                slot: active_slot,
+                                hex: crate::design::hsv_to_rgb(h, s, nv as f32 / 100.0),
+                            },
+                            w,
+                            cx,
+                        )
+                    },
+                ),
+            ));
+
+        card = card.child(bar).child(hsv_panel).child(
             div()
                 .flex()
                 .flex_col()
@@ -547,7 +651,7 @@ fn render_theme_tab(
                     div()
                         .text_size(px(11.5))
                         .text_color(c(t.text_2))
-                        .child("Select a color slot above, then pick a swatch:"),
+                        .child("Quick swatches:"),
                 )
                 .child(swatches),
         );

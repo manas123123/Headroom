@@ -2,7 +2,7 @@ use crate::{
     design::{FONT_UI, MS_PAGE_ENTER, MS_POPUP_OPEN, ShellTokens, c, dur_ms, rgb_a},
     domain::{HotPosition, Page, PopupMode, ShellPolarity},
     providers::registry,
-    state::{Action, AppState, SideEffect, reduce},
+    state::{Action, AppState, SideEffect, ToastMessage, reduce},
     surfaces::popup::{PopupOpts, render_popup},
     ui::{
         components::{BtnSize, BtnVariant, f_btn},
@@ -20,6 +20,8 @@ use gpui::{
 pub struct HeadroomApp {
     pub state: AppState,
     pub focus_handle: gpui::FocusHandle,
+    pub popup_closing: bool,
+    pub toast_closing: Option<ToastMessage>,
     pub on_sync_tray: Option<Box<dyn Fn(&AppState, &mut gpui::App) + 'static>>,
     pub on_hide_or_quit: Option<Box<dyn Fn(bool, &mut gpui::App) + 'static>>,
 }
@@ -29,12 +31,63 @@ impl HeadroomApp {
         Self {
             state,
             focus_handle: cx.focus_handle(),
+            popup_closing: false,
+            toast_closing: None,
             on_sync_tray: None,
             on_hide_or_quit: None,
         }
     }
 
     pub fn dispatch(&mut self, action: Action, window: &mut Window, cx: &mut Context<Self>) {
+        // Intercept unpinned ClosePopup and DismissToast for smooth reverse exit animations.
+        if !self.state.reduced_motion {
+            match &action {
+                Action::ClosePopup if self.state.popup_open && !self.state.popup_pinned => {
+                    if !self.popup_closing {
+                        self.popup_closing = true;
+                        cx.spawn(async move |this, cx| {
+                            cx.background_executor()
+                                .timer(std::time::Duration::from_millis(160))
+                                .await;
+                            let _ = this.update(cx, |app, cx| {
+                                if app.popup_closing {
+                                    app.popup_closing = false;
+                                    let _ = reduce(&mut app.state, Action::ClosePopup);
+                                    cx.notify();
+                                }
+                            });
+                        })
+                        .detach();
+                        cx.notify();
+                    }
+                    return;
+                }
+                Action::DismissToast if self.state.toast.is_some() => {
+                    if self.toast_closing.is_none() {
+                        self.toast_closing = self.state.toast.take();
+                        cx.spawn(async move |this, cx| {
+                            cx.background_executor()
+                                .timer(std::time::Duration::from_millis(160))
+                                .await;
+                            let _ = this.update(cx, |app, cx| {
+                                app.toast_closing = None;
+                                cx.notify();
+                            });
+                        })
+                        .detach();
+                        cx.notify();
+                    }
+                    return;
+                }
+                Action::TogglePopup | Action::TestNotch => {
+                    self.popup_closing = false;
+                }
+                Action::SendTestToast => {
+                    self.toast_closing = None;
+                }
+                _ => {}
+            }
+        }
         let effect = reduce(&mut self.state, action);
         match effect {
             SideEffect::SyncTrayState => {
@@ -464,6 +517,7 @@ impl Render for HeadroomApp {
 
         // In-window popup / notch preview overlay
         if self.state.popup_open {
+            let pop_closing = self.popup_closing;
             let on_bd = on_action.clone();
             root = root.child(
                 div()
@@ -473,10 +527,17 @@ impl Render for HeadroomApp {
                     .bg(rgb_a(0x000000, 0.28))
                     .on_click(move |_, w, cx| on_bd(Action::ClosePopup, w, cx))
                     .with_animation(
-                        "backdrop-in",
+                        gpui::ElementId::Name(
+                            if pop_closing {
+                                "backdrop-out"
+                            } else {
+                                "backdrop-in"
+                            }
+                            .into(),
+                        ),
                         Animation::new(dur_ms(160, self.state.reduced_motion))
                             .with_easing(ease_out_quint()),
-                        |el, d| el.opacity(d),
+                        move |el, d| el.opacity(if pop_closing { 1.0 - d } else { d }),
                     ),
             );
 
@@ -537,21 +598,30 @@ impl Render for HeadroomApp {
                     div().child(pop_el).with_animation(
                         gpui::ElementId::Name(
                             format!(
-                                "live-pop-in-{:?}-{:?}",
-                                self.state.popup_mode, self.state.popup_anchor
+                                "live-pop-{}-{:?}-{:?}",
+                                if pop_closing { "out" } else { "in" },
+                                self.state.popup_mode,
+                                self.state.popup_anchor
                             )
                             .into(),
                         ),
-                        Animation::new(dur_ms(MS_POPUP_OPEN, self.state.reduced_motion))
-                            .with_easing(ease_out_quint()),
-                        move |el, d| el.opacity(d).mt(px(dy * (1.0 - d))).ml(px(dx * (1.0 - d))),
+                        Animation::new(dur_ms(
+                            if pop_closing { 160 } else { MS_POPUP_OPEN },
+                            self.state.reduced_motion,
+                        ))
+                        .with_easing(ease_out_quint()),
+                        move |el, d| {
+                            let p = if pop_closing { d } else { 1.0 - d };
+                            el.opacity(1.0 - p).mt(px(dy * p)).ml(px(dx * p))
+                        },
                     ),
                 ),
             );
         }
 
         // Floating Toast notification
-        if let Some(toast) = &self.state.toast {
+        let toast_is_closing = self.state.toast.is_none() && self.toast_closing.is_some();
+        if let Some(toast) = self.state.toast.as_ref().or(self.toast_closing.as_ref()) {
             let on_dis = on_action.clone();
             root = root.child(
                 div()
@@ -599,10 +669,23 @@ impl Render for HeadroomApp {
                             ),
                     )
                     .with_animation(
-                        "toast-in",
-                        Animation::new(dur_ms(200, self.state.reduced_motion))
-                            .with_easing(ease_out_quint()),
-                        |el, d| el.opacity(d).mr(px(-18. * (1.0 - d))),
+                        gpui::ElementId::Name(
+                            if toast_is_closing {
+                                "toast-out"
+                            } else {
+                                "toast-in"
+                            }
+                            .into(),
+                        ),
+                        Animation::new(dur_ms(
+                            if toast_is_closing { 160 } else { 200 },
+                            self.state.reduced_motion,
+                        ))
+                        .with_easing(ease_out_quint()),
+                        move |el, d| {
+                            let p = if toast_is_closing { d } else { 1.0 - d };
+                            el.opacity(1.0 - p).mr(px(-18. * p))
+                        },
                     ),
             );
         }
