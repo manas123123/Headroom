@@ -1947,16 +1947,21 @@ fn popup_dimensions(state: &AppState) -> (f32, f32) {
     let count = ids.len().min(4);
     let rows = count.div_ceil(2);
     let scale = state.popup_scale as f32 / 100.0;
-    let base_h = match state.skin {
-        _ if count == 0 => 112.,
-        SkinId::Inline => 48. + count as f32 * 102.,
-        SkinId::CompactRows => 48. + count as f32 * 84.,
-        SkinId::QuotaColumns => 48. + count as f32 * 122.,
-        SkinId::Numerals => 50. + rows as f32 * 166.,
-        SkinId::NumeralsCompact => 50. + rows as f32 * 148.,
-        SkinId::Dots | SkinId::Grid | SkinId::Lines => 50. + rows as f32 * 142.,
-        SkinId::Columns => 50. + rows as f32 * 136.,
-        SkinId::Hatched | SkinId::Balance | SkinId::ProviderColumns => 50. + rows as f32 * 104.,
+    let base_h = if count == 0 {
+        112.
+    } else {
+        let (rows_n, card_h) = match state.skin {
+            SkinId::Inline => (count, 96.),
+            SkinId::CompactRows => (count, 82.),
+            SkinId::QuotaColumns => (count, 114.),
+            SkinId::Dots => (rows, 136.),
+            SkinId::Grid | SkinId::Lines => (rows, 140.),
+            SkinId::Columns => (rows, 132.),
+            SkinId::Numerals => (rows, 160.),
+            SkinId::NumeralsCompact => (rows, 144.),
+            SkinId::Hatched | SkinId::Balance | SkinId::ProviderColumns => (rows, 100.),
+        };
+        54. + rows_n as f32 * card_h + rows_n.saturating_sub(1) as f32 * 7. + 8.
     };
     let pager = if ids.len() > 4 { 22. } else { 0. };
     (state.skin.width() * scale, (base_h + pager) * scale)
@@ -2188,25 +2193,69 @@ mod tests {
 
         s.enabled_order = vec![ProviderId(0)];
         let (_, h1) = popup_dimensions(&s);
-        assert_eq!(h1, 150.);
+        assert_eq!(h1, 54. + 96. + 8.);
 
         s.enabled_order = vec![ProviderId(0), ProviderId(1)];
         let (_, h2) = popup_dimensions(&s);
-        assert_eq!(h2, 252.);
+        assert_eq!(h2, 54. + 2. * 96. + 7. + 8.);
+
+        s.enabled_order = (0..3).map(ProviderId).collect();
+        let (_, h3) = popup_dimensions(&s);
+        assert_eq!(h3, 54. + 3. * 96. + 14. + 8.);
 
         s.enabled_order = (0..4).map(ProviderId).collect();
         let (_, h4) = popup_dimensions(&s);
-        assert_eq!(h4, 456.);
+        assert_eq!(h4, 54. + 4. * 96. + 21. + 8.);
 
         s.enabled_order = (0..5).map(ProviderId).collect();
         let (_, h5) = popup_dimensions(&s);
-        assert_eq!(h5, 456. + 22.);
+        assert_eq!(h5, h4 + 22.);
 
         s.skin = SkinId::Dots;
         s.popup_scale = 125;
         let (wd, hd) = popup_dimensions(&s);
         assert_eq!(wd, SkinId::Dots.width() * 1.25);
-        assert_eq!(hd, (50. + 2. * 142. + 22.) * 1.25);
+        assert_eq!(hd, (54. + 2. * 136. + 7. + 8. + 22.) * 1.25);
+    }
+
+    #[test]
+    fn popup_dimensions_verified_for_all_provider_counts_and_skins() {
+        use crate::domain::ProviderId;
+        for skin in SkinId::ALL {
+            for scale in [100u16, 125u16] {
+                let mut s = AppState::new();
+                s.skin = skin;
+                s.popup_scale = scale;
+                let sf = scale as f32 / 100.0;
+
+                let mut prev_h = 0.0_f32;
+                let mut h_at_4 = 0.0_f32;
+                for count in [0usize, 1, 2, 3, 4, 5, 6, 9] {
+                    s.enabled_order = (0..count).map(ProviderId).collect();
+                    let (w, h) = popup_dimensions(&s);
+                    assert_eq!(w, skin.width() * sf, "skin={skin:?} count={count}");
+                    assert!(h > 100.0, "skin={skin:?} count={count} h={h}");
+                    if count == 0 {
+                        assert_eq!(h, 112.0 * sf);
+                    } else if count <= 4 {
+                        assert!(
+                            h >= prev_h,
+                            "non-monotonic height for {skin:?} count={count}: {h} < {prev_h}"
+                        );
+                        prev_h = h;
+                        if count == 4 {
+                            h_at_4 = h;
+                        }
+                    } else {
+                        // >4 providers caps at 4 cards per page plus exact 22px pager strip
+                        assert!(
+                            (h - (h_at_4 + 22.0 * sf)).abs() < 1e-3,
+                            "pager height mismatch for {skin:?} count={count}"
+                        );
+                    }
+                }
+            }
+        }
     }
 
     #[test]

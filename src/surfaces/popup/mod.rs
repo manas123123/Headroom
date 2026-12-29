@@ -368,6 +368,7 @@ fn render_provider_card(
         .border_color(rgb_a(theme.text, 0.09));
 
     let mut hdr = div()
+        .h(s(16.))
         .flex()
         .items_center()
         .justify_between()
@@ -435,6 +436,7 @@ fn render_provider_card(
                 .id(gpui::ElementId::Name(
                     format!("{}-cr-{}-{wi}", opts.id_prefix, id.0).into(),
                 ))
+                .h(s(16.))
                 .flex()
                 .items_center()
                 .gap(s(6.))
@@ -510,12 +512,18 @@ fn render_provider_card(
                     })
                     .child(
                         div()
+                            .h(s(13.))
+                            .flex()
+                            .items_center()
                             .text_size(s(9.5))
                             .text_color(rgb_a(theme.text, 0.56))
                             .child(if wi == 0 { "5h" } else { "Weekly" }),
                     )
                     .child(
                         div()
+                            .h(s(19.))
+                            .flex()
+                            .items_center()
                             .text_size(s(14.))
                             .font_weight(FontWeight::BOLD)
                             .text_color(rgb(theme.text))
@@ -531,6 +539,9 @@ fn render_provider_card(
                     ))
                     .child(
                         div()
+                            .h(s(12.))
+                            .flex()
+                            .items_center()
                             .text_size(s(9.))
                             .text_color(rgb_a(theme.text, 0.56))
                             .child(q.fmt_reset(state.show_clock)),
@@ -570,6 +581,7 @@ fn render_provider_card(
             })
             .child(
                 div()
+                    .h(s(15.))
                     .flex()
                     .items_center()
                     .justify_between()
