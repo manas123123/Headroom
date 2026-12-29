@@ -40,7 +40,6 @@ pub fn render_overview(
 
     let on_hot = on_action.clone();
     let on_pop = on_action.clone();
-    let on_ref = on_action.clone();
 
     let header = div()
         .flex()
@@ -79,16 +78,6 @@ pub fn render_overview(
                         t,
                     )
                     .on_click(move |_, w, cx| on_pop(Action::TogglePopup, w, cx)),
-                )
-                .child(
-                    f_btn(
-                        "ov-refresh",
-                        "↻ Refresh",
-                        BtnVariant::Accent,
-                        BtnSize::Md,
-                        t,
-                    )
-                    .on_click(move |_, w, cx| on_ref(Action::Refresh, w, cx)),
                 ),
         );
 
