@@ -168,6 +168,13 @@ pub fn render_providers(
             t.text
         }))
         .cursor_pointer()
+        .hover(move |s| {
+            s.border_color(c(if search_focused {
+                t.accent
+            } else {
+                t.stroke_strong
+            }))
+        })
         .on_click(move |_, w, cx| on_sf(Action::SetProviderSearchFocused(!search_focused), w, cx))
         .child(search_text)
         .when(!state.prov_query.is_empty(), |d| {
@@ -257,6 +264,7 @@ pub fn render_providers(
             let cb = on_action.clone();
             grid = grid.child(
                 div()
+                    .id(gpui::ElementId::Name(format!("pavail-{}", id.0).into()))
                     .w_full()
                     .min_w_0()
                     .flex()
@@ -268,6 +276,8 @@ pub fn render_providers(
                     .bg(c(t.card))
                     .border_1()
                     .border_color(c(t.stroke))
+                    .shadow(crate::design::card_shadows(t))
+                    .hover(move |s| s.border_color(c(t.stroke_strong)).bg(c(t.card_hover)))
                     .child(
                         div()
                             .flex()
@@ -470,6 +480,7 @@ fn render_enabled_card(
         .id(gpui::ElementId::Name(format!("pcard-drag-{}", id.0).into()))
         .gap(px(11.))
         .p(px(15.))
+        .hover(move |s| s.border_color(c(t.stroke_strong)).bg(c(t.card_hover)))
         .on_drag(DragProvider(id), move |_, _, _, cx| {
             cx.new(|_| DragProviderGhost {
                 id,
