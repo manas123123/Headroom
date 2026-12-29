@@ -3,6 +3,7 @@ use std::{
     io,
     mem::size_of,
     ptr::{null, null_mut},
+    sync::{Arc, Mutex},
 };
 
 use async_channel::{Receiver, Sender};
@@ -54,11 +55,73 @@ struct FullWindow(WindowHandle<HeadroomApp>);
 impl Global for FullWindow {}
 struct PopupWindow(WindowHandle<TrayPopup>);
 impl Global for PopupWindow {}
+#[derive(Clone, PartialEq, Eq)]
+struct ReadoutKey {
+    tray_only: bool,
+    readout: crate::domain::ReadoutId,
+    theme_id: crate::domain::ThemeId,
+    custom_theme: (u32, u32, u32, u32, u32),
+    show_used: bool,
+    alert_threshold: u8,
+    enabled_order: Vec<crate::domain::ProviderId>,
+}
+
+impl ReadoutKey {
+    fn from_state(s: &AppState) -> Self {
+        let ct = &s.custom_theme;
+        Self {
+            tray_only: s.tray_only,
+            readout: s.readout,
+            theme_id: s.theme_id,
+            custom_theme: (ct.bg, ct.card, ct.accent, ct.text, ct.alert),
+            show_used: s.show_used,
+            alert_threshold: s.alert_threshold,
+            enabled_order: s.enabled_order.clone(),
+        }
+    }
+}
+
 struct ReadoutWindow {
     handle: WindowHandle<TaskbarReadout>,
     hwnd: HWND,
+    last_key: Option<ReadoutKey>,
+    last_rect: Option<(i32, i32, i32, i32, bool)>,
+    last_logical: Option<(f32, f32)>,
 }
 impl Global for ReadoutWindow {}
+
+#[derive(Default)]
+struct HotWatchShared {
+    hot: Option<(HotPosition, bool, u32)>,
+    tray_only: bool,
+    rw_hwnd: isize,
+}
+#[derive(Clone)]
+struct HotWatchState(Arc<Mutex<HotWatchShared>>);
+impl Global for HotWatchState {}
+
+fn sync_hot_watch(cx: &App) {
+    let Some(shared) = cx.try_global::<HotWatchState>().map(|w| w.0.clone()) else {
+        return;
+    };
+    let s = &cx.global::<TrayState>().0;
+    let rw_hwnd = cx
+        .try_global::<ReadoutWindow>()
+        .map_or(0, |r| r.hwnd as isize);
+    if let Ok(mut guard) = shared.lock() {
+        guard.hot = s
+            .hot_enabled
+            .then_some((s.hot_position, s.second_display, s.delay_ms));
+        guard.tray_only = s.tray_only;
+        guard.rw_hwnd = rw_hwnd;
+    }
+}
+
+fn notify_popup_window(cx: &mut App) {
+    if let Some(pop) = cx.try_global::<PopupWindow>().map(|p| p.0) {
+        let _ = pop.update(cx, |_, _, cx| cx.notify());
+    }
+}
 struct TrayEvents(Sender<Event>);
 impl Global for TrayEvents {}
 
@@ -98,18 +161,35 @@ struct Tray {
 
 struct TrayPopup {
     focus_handle: gpui::FocusHandle,
+    hwnd: Option<HWND>,
 }
 
 impl TrayPopup {
-    fn new(_window: &mut Window, cx: &mut Context<Self>) -> Self {
+    fn new(window: &mut Window, cx: &mut Context<Self>) -> Self {
         let focus_handle = cx.focus_handle();
-        cx.observe_global::<TrayState>(|_, cx| cx.notify()).detach();
-        Self { focus_handle }
+        let hwnd = native_handle(window).ok();
+        cx.observe_global::<TrayState>(move |this, cx| {
+            if this
+                .hwnd
+                .is_some_and(|h| unsafe { IsWindowVisible(h) } == 0)
+            {
+                return;
+            }
+            cx.notify();
+        })
+        .detach();
+        Self { focus_handle, hwnd }
     }
 }
 
 impl Render for TrayPopup {
     fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
+        if self
+            .hwnd
+            .is_some_and(|h| unsafe { IsWindowVisible(h) } == 0)
+        {
+            return gpui::div().into_any_element();
+        }
         let state = cx.global::<TrayState>().0.clone();
         let hwnd = native_handle(window).ok();
         let events = cx.try_global::<TrayEvents>().map(|e| e.0.clone());
@@ -141,7 +221,8 @@ impl Render for TrayPopup {
                     }
                     next.popup_menu = false;
                     cx.set_global(TrayState(next));
-                    cx.refresh_windows();
+                    sync_hot_watch(cx);
+                    notify_popup_window(cx);
                     return;
                 }
                 Action::Quit => {
@@ -154,6 +235,7 @@ impl Render for TrayPopup {
                 other => {
                     let effect = reduce(&mut next, other);
                     cx.set_global(TrayState(next));
+                    sync_hot_watch(cx);
                     if effect == SideEffect::QuitApp {
                         if let Some(hwnd) = hwnd {
                             unsafe { ShowWindowAsync(hwnd, SW_HIDE) };
@@ -170,7 +252,7 @@ impl Render for TrayPopup {
                             cx.notify();
                         });
                     }
-                    cx.refresh_windows();
+                    notify_popup_window(cx);
                 }
             }
         };
@@ -262,6 +344,7 @@ impl Render for TrayPopup {
                 }
             })
             .child(animated)
+            .into_any_element()
     }
 }
 
@@ -270,6 +353,24 @@ struct TaskbarReadout;
 impl TaskbarReadout {
     fn new(cx: &mut Context<Self>) -> Self {
         cx.observe_global::<TrayState>(|_, cx| {
+            let key = ReadoutKey::from_state(&cx.global::<TrayState>().0);
+            let unchanged = cx
+                .try_global::<ReadoutWindow>()
+                .is_some_and(|rw| rw.last_key.as_ref() == Some(&key));
+            if unchanged {
+                return;
+            }
+            if let Some(rw) = cx.try_global::<ReadoutWindow>() {
+                let (handle, hwnd, last_rect, last_logical) =
+                    (rw.handle, rw.hwnd, rw.last_rect, rw.last_logical);
+                cx.set_global(ReadoutWindow {
+                    handle,
+                    hwnd,
+                    last_key: Some(key),
+                    last_rect,
+                    last_logical,
+                });
+            }
             sync_readout_window(cx);
             cx.notify();
         })
@@ -324,11 +425,30 @@ fn readout_size(state: &AppState) -> (f32, f32) {
 fn sync_readout_window(cx: &mut App) {
     use windows_sys::Win32::Graphics::Gdi::MonitorFromPoint;
     let state = cx.global::<TrayState>().0.clone();
-    let Some((handle, hwnd)) = cx.try_global::<ReadoutWindow>().map(|r| (r.handle, r.hwnd)) else {
+    let Some((handle, hwnd, last_key, last_rect, last_logical)) =
+        cx.try_global::<ReadoutWindow>().map(|r| {
+            (
+                r.handle,
+                r.hwnd,
+                r.last_key.clone(),
+                r.last_rect,
+                r.last_logical,
+            )
+        })
+    else {
         return;
     };
     if state.tray_only {
-        unsafe { ShowWindowAsync(hwnd, SW_HIDE) };
+        if last_rect.is_some_and(|r| r.4) || last_rect.is_none() {
+            unsafe { ShowWindowAsync(hwnd, SW_HIDE) };
+            cx.set_global(ReadoutWindow {
+                handle,
+                hwnd,
+                last_key,
+                last_rect: Some((0, 0, 0, 0, false)),
+                last_logical,
+            });
+        }
         return;
     }
     let (w, h) = readout_size(&state);
@@ -354,25 +474,38 @@ fn sync_readout_window(cx: &mut App) {
         screen.bottom - ph - (8. * scale).round() as i32
     };
     let left = work.left + (12. * scale).round() as i32;
-    unsafe {
-        let _ = SetWindowPos(
-            hwnd,
-            HWND_TOPMOST,
-            left,
-            top,
-            pw,
-            ph,
-            SWP_NOACTIVATE | SWP_SHOWWINDOW,
-        );
+    let next_rect = (left, top, pw, ph, true);
+    if last_rect != Some(next_rect) {
+        unsafe {
+            let _ = SetWindowPos(
+                hwnd,
+                HWND_TOPMOST,
+                left,
+                top,
+                pw,
+                ph,
+                SWP_NOACTIVATE | SWP_SHOWWINDOW,
+            );
+        }
     }
-    cx.spawn(async move |cx| {
-        let _ = cx.update(|cx| {
-            let _ = handle.update(cx, |_, win, _| {
-                win.resize(size(px(w), px(h)));
+    let need_resize = last_logical != Some((w, h));
+    cx.set_global(ReadoutWindow {
+        handle,
+        hwnd,
+        last_key,
+        last_rect: Some(next_rect),
+        last_logical: Some((w, h)),
+    });
+    if need_resize {
+        cx.spawn(async move |cx| {
+            let _ = cx.update(|cx| {
+                let _ = handle.update(cx, |_, win, _| {
+                    win.resize(size(px(w), px(h)));
+                });
             });
-        });
-    })
-    .detach();
+        })
+        .detach();
+    }
 }
 
 fn create_readout_window(cx: &mut AsyncApp) -> Result<(), Box<dyn Error>> {
@@ -403,8 +536,16 @@ fn create_readout_window(cx: &mut AsyncApp) -> Result<(), Box<dyn Error>> {
     let hwnd = handle.update(cx, |_, window, _| native_handle(window))??;
     disable_dwm_popup_border(hwnd);
     let _ = cx.update(|cx| {
-        cx.set_global(ReadoutWindow { handle, hwnd });
+        let key = ReadoutKey::from_state(&cx.global::<TrayState>().0);
+        cx.set_global(ReadoutWindow {
+            handle,
+            hwnd,
+            last_key: Some(key),
+            last_rect: None,
+            last_logical: None,
+        });
         sync_readout_window(cx);
+        sync_hot_watch(cx);
     });
     Ok(())
 }
@@ -848,6 +989,7 @@ pub fn open_full_window(page: Page, cx: &mut App) -> gpui::Result<()> {
                 let mut app = HeadroomApp::new(initial_state, cx);
                 app.on_sync_tray = Some(Box::new(|next_state, cx| {
                     cx.set_global(TrayState(next_state.clone()));
+                    sync_hot_watch(cx);
                 }));
                 app.on_hide_or_quit = Some(Box::new(move |quit, cx| {
                     if quit {
@@ -1097,6 +1239,9 @@ pub fn run(cx: &mut App) {
     }
     cx.set_global(TrayState(AppState::new()));
     cx.set_global(PopupAnim::default());
+    let watch_shared = Arc::new(Mutex::new(HotWatchShared::default()));
+    cx.set_global(HotWatchState(watch_shared.clone()));
+    sync_hot_watch(cx);
     let (mut tray, events) = match Tray::new() {
         Ok(tray) => tray,
         Err(error) => {
@@ -1108,7 +1253,7 @@ pub fn run(cx: &mut App) {
     cx.set_global(TrayEvents(tray._callbacks.events.clone()));
     let hot_corner = cx.spawn({
         let sender = tray._callbacks.events.clone();
-        async move |cx| watch_hot_corner(cx, sender).await
+        async move |cx| watch_hot_corner(cx, sender, watch_shared).await
     });
     cx.spawn(async move |cx| {
         // GPUI 0.2.2 quits on Windows when its last window is destroyed.
@@ -1475,7 +1620,11 @@ fn corner_target(pos: HotPosition, secondary: bool) -> Option<RECT> {
     }
 }
 
-async fn watch_hot_corner(cx: &mut AsyncApp, sender: Sender<Event>) {
+async fn watch_hot_corner(
+    cx: &mut AsyncApp,
+    sender: Sender<Event>,
+    shared: Arc<Mutex<HotWatchShared>>,
+) {
     use std::time::{Duration, Instant};
     let mut configuration = None;
     let mut target = None;
@@ -1484,33 +1633,29 @@ async fn watch_hot_corner(cx: &mut AsyncApp, sender: Sender<Event>) {
     let mut opened = false;
     let mut last_topmost = Instant::now();
     loop {
-        let Ok((next, tray_only, rw_hwnd)) = cx.update(|cx| {
-            let s = &cx.global::<TrayState>().0;
-            (
-                s.hot_enabled
-                    .then_some((s.hot_position, s.second_display, s.delay_ms)),
-                s.tray_only,
-                cx.try_global::<ReadoutWindow>().map(|r| r.hwnd),
-            )
-        }) else {
-            return;
+        let (next, tray_only, rw_hwnd) = match shared.lock() {
+            Ok(g) => (g.hot, g.tray_only, g.rw_hwnd as HWND),
+            Err(_) => return,
         };
         let now = Instant::now();
         if !tray_only
-            && let Some(hwnd) = rw_hwnd
-            && now.duration_since(last_topmost) >= Duration::from_millis(600)
+            && !rw_hwnd.is_null()
+            && now.duration_since(last_topmost) >= Duration::from_millis(2000)
         {
             last_topmost = now;
-            unsafe {
-                let _ = SetWindowPos(
-                    hwnd,
-                    HWND_TOPMOST,
-                    0,
-                    0,
-                    0,
-                    0,
-                    SWP_NOMOVE | SWP_NOSIZE | SWP_NOACTIVATE | SWP_SHOWWINDOW,
-                );
+            // Only re-assert topmost when another window actually sits in front of the readout.
+            if !unsafe { GetWindow(rw_hwnd, GW_HWNDPREV) }.is_null() {
+                unsafe {
+                    let _ = SetWindowPos(
+                        rw_hwnd,
+                        HWND_TOPMOST,
+                        0,
+                        0,
+                        0,
+                        0,
+                        SWP_NOMOVE | SWP_NOSIZE | SWP_NOACTIVATE | SWP_SHOWWINDOW,
+                    );
+                }
             }
         }
         if next != configuration {

@@ -19,6 +19,9 @@ pub fn step_slider(
     let bounds_paint = bounds_cell.clone();
     let bounds_down = bounds_cell.clone();
     let bounds_move = bounds_cell.clone();
+    let last_val: Rc<Cell<u16>> = Rc::new(Cell::new(value));
+    let last_down = last_val.clone();
+    let last_move = last_val;
 
     let pad_x = 8.0_f32;
     let pick_at = move |x: Pixels, b: Bounds<Pixels>, min: u16, max: u16| -> Option<u16> {
@@ -43,14 +46,19 @@ pub fn step_slider(
             .size_full()
             .cursor_pointer()
             .on_mouse_down(MouseButton::Left, move |ev, w, cx| {
-                if let Some(val) = pick_at(ev.position.x, bounds_down.get(), min, max) {
+                if let Some(val) = pick_at(ev.position.x, bounds_down.get(), min, max)
+                    && val != last_down.get()
+                {
+                    last_down.set(val);
                     cb_down(val, w, cx);
                 }
             })
             .on_mouse_move(move |ev, w, cx| {
                 if ev.pressed_button == Some(MouseButton::Left)
                     && let Some(val) = pick_at(ev.position.x, bounds_move.get(), min, max)
+                    && val != last_move.get()
                 {
+                    last_move.set(val);
                     cb_move(val, w, cx);
                 }
             })
