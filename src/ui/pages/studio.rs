@@ -26,6 +26,8 @@ pub fn render_studio(
     let on_cred = on_action.clone();
     let on_rm = on_action.clone();
     let on_scale = on_action.clone();
+    let on_float = on_action.clone();
+    let on_notch = on_action.clone();
 
     let header = div()
         .flex()
@@ -44,39 +46,115 @@ pub fn render_studio(
             .on_click(move |_, w, cx| on_restore(Action::RestoreStudioDefaults, w, cx)),
         );
 
+    let summary_line = |label: &'static str, val: &'static str| {
+        div()
+            .flex()
+            .items_center()
+            .gap(px(4.))
+            .text_size(px(12.5))
+            .child(div().text_color(c(t.text_2)).child(format!("{label}:")))
+            .child(
+                div()
+                    .font_weight(FontWeight::SEMIBOLD)
+                    .text_color(c(t.text))
+                    .child(val),
+            )
+    };
+
+    let mock_taskbar = div()
+        .w_full()
+        .max_w(px(360.))
+        .px(px(12.))
+        .py(px(8.))
+        .rounded(px(8.))
+        .bg(c(t.card_solid))
+        .border_1()
+        .border_color(c(t.stroke))
+        .flex()
+        .items_center()
+        .justify_between()
+        .child(
+            div()
+                .flex()
+                .items_center()
+                .gap(px(7.))
+                .child(
+                    div()
+                        .size(px(14.))
+                        .rounded(px(3.))
+                        .bg(rgb_a(t.text >> 8, 0.14)),
+                )
+                .child(
+                    div()
+                        .size(px(14.))
+                        .rounded(px(3.))
+                        .bg(rgb_a(t.text >> 8, 0.14)),
+                )
+                .child(
+                    div()
+                        .size(px(14.))
+                        .rounded(px(3.))
+                        .bg(rgb_a(t.text >> 8, 0.14)),
+                ),
+        )
+        .child(
+            div()
+                .flex()
+                .items_center()
+                .gap(px(10.))
+                .child(
+                    div()
+                        .px(px(8.))
+                        .py(px(4.))
+                        .rounded(px(6.))
+                        .bg(rgb(th.bg))
+                        .child(render_readout(state, state.readout, false)),
+                )
+                .child(
+                    div()
+                        .text_size(px(10.5))
+                        .text_color(c(t.text_3))
+                        .child("3:42 PM"),
+                ),
+        );
+
     let stage = f_card(t).p(px(16.)).gap(px(14.)).child(
         div()
             .flex()
-            .gap(px(16.))
+            .gap(px(18.))
             .w_full()
             .child(
                 zebra_well(t)
                     .flex_1()
-                    .min_h(px(210.))
-                    .p(px(16.))
+                    .min_w_0()
+                    .min_h(px(280.))
+                    .p(px(20.))
                     .flex()
+                    .flex_col()
                     .items_center()
-                    .justify_center()
+                    .justify_between()
+                    .gap(px(16.))
                     .overflow_hidden()
                     .child(render_popup(
                         state,
                         PopupOpts {
                             skin: state.skin,
-                            live: false,
+                            live: true,
                             interactive: false,
                             fillets: None,
                             external_fillets: false,
                             scaled: true,
                             id_prefix: "st-live",
-                            max_width: Some(320.),
+                            max_width: Some(330.),
                             fill_window: false,
                         },
                         on_action.clone(),
-                    )),
+                    ))
+                    .child(mock_taskbar),
             )
             .child(
                 div()
-                    .w(px(270.))
+                    .w(px(280.))
                     .flex_none()
                     .flex()
                     .flex_col()
@@ -86,55 +164,33 @@ pub fn render_studio(
                         div()
                             .flex()
                             .flex_col()
-                            .gap(px(6.))
-                            .child(
-                                div()
-                                    .text_size(px(12.))
-                                    .text_color(c(t.text_2))
-                                    .child(format!(
-                                        "Theme: {} · Skin: {}",
-                                        state.theme_id.name(),
-                                        state.skin.name()
-                                    )),
-                            )
-                            .child(
-                                div()
-                                    .flex()
-                                    .items_center()
-                                    .justify_between()
-                                    .p(px(10.))
-                                    .rounded(px(7.))
-                                    .bg(c(t.card_solid))
-                                    .border_1()
-                                    .border_color(c(t.stroke))
-                                    .child(
-                                        div()
-                                            .px(px(8.))
-                                            .py(px(4.))
-                                            .rounded(px(5.))
-                                            .bg(rgb(th.bg))
-                                            .child(render_readout(state, state.readout, true)),
-                                    )
-                                    .child(
-                                        div()
-                                            .text_size(px(10.))
-                                            .text_color(c(t.text_3))
-                                            .child("3:42 PM"),
-                                    ),
-                            ),
+                            .gap(px(5.))
+                            .child(summary_line("Theme", state.theme_id.name()))
+                            .child(summary_line("Skin", state.skin.name()))
+                            .child(summary_line("Readout", state.readout.name())),
                     )
                     .child(
                         div()
                             .flex()
                             .flex_col()
-                            .gap(px(6.))
+                            .gap(px(8.))
+                            .p(px(12.))
+                            .rounded(px(8.))
+                            .bg(c(t.card_solid))
+                            .border_1()
+                            .border_color(c(t.stroke))
                             .child(
                                 div()
                                     .flex()
                                     .items_center()
                                     .justify_between()
                                     .text_size(px(12.))
-                                    .child(div().text_color(c(t.text_2)).child("Popup size"))
+                                    .child(
+                                        div()
+                                            .font_weight(FontWeight::SEMIBOLD)
+                                            .text_color(c(t.text))
+                                            .child("Popup size"),
+                                    )
                                     .child(
                                         div()
                                             .flex()
@@ -143,7 +199,7 @@ pub fn render_studio(
                                             .child(
                                                 div()
                                                     .font_weight(FontWeight::SEMIBOLD)
-                                                    .text_color(c(t.text))
+                                                    .text_color(c(t.accent))
                                                     .child(format!("{}%", state.popup_scale)),
                                             )
                                             .child(
@@ -174,10 +230,7 @@ pub fn render_studio(
                         div()
                             .flex()
                             .flex_col()
-                            .gap(px(8.))
-                            .pt(px(8.))
-                            .border_t_1()
-                            .border_color(c(t.stroke))
+                            .gap(px(9.))
                             .child(
                                 div()
                                     .flex()
@@ -219,6 +272,34 @@ pub fn render_studio(
                                             },
                                         ),
                                     ),
+                            ),
+                    )
+                    .child(
+                        div()
+                            .flex()
+                            .flex_col()
+                            .gap(px(8.))
+                            .child(
+                                f_btn(
+                                    "st-float-pop",
+                                    "Float popup",
+                                    BtnVariant::Accent,
+                                    BtnSize::Md,
+                                    t,
+                                )
+                                .w_full()
+                                .on_click(move |_, w, cx| on_float(Action::TogglePopup, w, cx)),
+                            )
+                            .child(
+                                f_btn(
+                                    "st-test-notch",
+                                    "Test notch",
+                                    BtnVariant::Default,
+                                    BtnSize::Md,
+                                    t,
+                                )
+                                .w_full()
+                                .on_click(move |_, w, cx| on_notch(Action::TestNotch, w, cx)),
                             ),
                     ),
             ),
