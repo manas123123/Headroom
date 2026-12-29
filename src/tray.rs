@@ -102,6 +102,7 @@ struct HotWatchShared {
     hot: Option<(HotPosition, bool, u32)>,
     tray_only: bool,
     rw_hwnd: isize,
+    popup_hwnd: isize,
 }
 #[derive(Clone)]
 struct HotWatchState(Arc<Mutex<HotWatchShared>>);
@@ -1064,9 +1065,6 @@ fn popup_placement(
         1.
     };
     let bounds = match corner_pos {
-        Some(
-            pos @ (HotPosition::BottomLeft | HotPosition::BottomCenter | HotPosition::BottomRight),
-        ) => hot_corner_placement(pos, info.rcWork, scale, width, height),
         Some(pos) => hot_corner_placement(pos, info.rcMonitor, scale, width, height),
         None => place_in_work_area(anchor, info.rcWork, scale, width, height),
     };
@@ -1380,7 +1378,14 @@ fn create_popup(cx: &mut AsyncApp) -> Result<HWND, Box<dyn Error>> {
     })??;
     let hwnd = handle.update(cx, |_, window, _| native_handle(window))??;
     disable_dwm_popup_border(hwnd);
-    let _ = cx.update(|cx| cx.set_global(PopupWindow(handle)));
+    let _ = cx.update(|cx| {
+        cx.set_global(PopupWindow(handle));
+        if let Some(shared) = cx.try_global::<HotWatchState>().map(|w| w.0.clone())
+            && let Ok(mut guard) = shared.lock()
+        {
+            guard.popup_hwnd = hwnd as isize;
+        }
+    });
     Ok(hwnd)
 }
 
@@ -2049,12 +2054,14 @@ async fn watch_hot_corner(
     let mut opened = false;
     let mut last_topmost = Instant::now();
     loop {
-        let (next, tray_only, rw_hwnd) = match shared.lock() {
-            Ok(g) => (g.hot, g.tray_only, g.rw_hwnd as HWND),
+        let (next, tray_only, rw_hwnd, popup_hwnd) = match shared.lock() {
+            Ok(g) => (g.hot, g.tray_only, g.rw_hwnd as HWND, g.popup_hwnd as HWND),
             Err(_) => return,
         };
         let now = Instant::now();
+        let popup_visible = !popup_hwnd.is_null() && unsafe { IsWindowVisible(popup_hwnd) } != 0;
         if !tray_only
+            && !popup_visible
             && !rw_hwnd.is_null()
             && now.duration_since(last_topmost) >= Duration::from_millis(2000)
         {
