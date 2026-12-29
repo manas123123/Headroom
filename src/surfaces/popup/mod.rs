@@ -662,18 +662,18 @@ fn render_pin_icon(color: gpui::Rgba, filled: bool, scale: f32) -> impl IntoElem
         if let Some(existing) = map.get(&(key_rgb, filled)) {
             return existing.clone();
         }
-        let r = (key_rgb >> 24) & 0xff;
-        let g = (key_rgb >> 16) & 0xff;
-        let b = (key_rgb >> 8) & 0xff;
-        let a = (key_rgb & 0xff) as f32 / 255.0;
-        let col = format!("rgba({r},{g},{b},{a:.3})");
+        let (hex, a) = crate::ui::components::svg_hex_alpha(key_rgb);
         let body = if filled {
-            format!(r#"<path d="M7.68 3.36H16.32V5.76L14.4 6.96L14.88 12L18.24 14.4H5.76L9.12 12L9.6 6.96L7.68 5.76Z" fill="{col}"/>"#)
+            format!(
+                r#"<path d="M7.68 3.36H16.32V5.76L14.4 6.96L14.88 12L18.24 14.4H5.76L9.12 12L9.6 6.96L7.68 5.76Z" fill="{hex}" fill-opacity="{a:.3}"/>"#
+            )
         } else {
-            format!(r#"<path d="M7.68 3.36H16.32V5.76L14.4 6.96L14.88 12L18.24 14.4H5.76L9.12 12L9.6 6.96L7.68 5.76Z" fill="none" stroke="{col}" stroke-width="1.8" stroke-linejoin="round"/>"#)
+            format!(
+                r#"<path d="M7.68 3.36H16.32V5.76L14.4 6.96L14.88 12L18.24 14.4H5.76L9.12 12L9.6 6.96L7.68 5.76Z" fill="none" stroke="{hex}" stroke-opacity="{a:.3}" stroke-width="1.8" stroke-linejoin="round"/>"#
+            )
         };
         let svg = format!(
-            r#"<svg width="48" height="48" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">{body}<line x1="12" y1="14.4" x2="12" y2="21.6" stroke="{col}" stroke-width="1.9" stroke-linecap="round"/></svg>"#
+            r#"<svg width="32" height="32" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">{body}<line x1="12" y1="14.4" x2="12" y2="21.6" stroke="{hex}" stroke-opacity="{a:.3}" stroke-width="1.9" stroke-linecap="round"/></svg>"#
         );
         let built = Arc::new(Image::from_bytes(ImageFormat::Svg, svg.into_bytes()));
         map.insert((key_rgb, filled), built.clone());

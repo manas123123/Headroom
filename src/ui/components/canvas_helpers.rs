@@ -183,14 +183,6 @@ struct RingKey {
     fill_rgba: u32,
 }
 
-fn css_rgba(c: u32) -> String {
-    let r = (c >> 24) & 0xff;
-    let g = (c >> 16) & 0xff;
-    let b = (c >> 8) & 0xff;
-    let a = (c & 0xff) as f32 / 255.0;
-    format!("rgba({r},{g},{b},{a:.3})")
-}
-
 /// Renders a crisp ring gauge as a cached SVG sprite (avoids 4x MSAA path passes).
 pub fn ring_gauge_el(
     fraction: f32,
@@ -252,9 +244,9 @@ pub fn external_arrow_icon(color_rgba: u32, size_px: f32) -> AnyElement {
         if let Some(existing) = map.get(&color_rgba) {
             return existing.clone();
         }
-        let col = css_rgba(color_rgba);
+        let (hex, alpha) = svg_hex_alpha(color_rgba);
         let svg = format!(
-            r#"<svg width="48" height="48" viewBox="0 0 16 16" xmlns="http://www.w3.org/2000/svg"><path d="M4.5 11.5L11.5 4.5M6.25 4.5H11.5V9.75" fill="none" stroke="{col}" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"/></svg>"#
+            r#"<svg width="32" height="32" viewBox="0 0 16 16" xmlns="http://www.w3.org/2000/svg"><path d="M4.5 11.5L11.5 4.5M6.25 4.5H11.5V9.75" fill="none" stroke="{hex}" stroke-opacity="{alpha:.3}" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"/></svg>"#
         );
         let built = Arc::new(Image::from_bytes(ImageFormat::Svg, svg.into_bytes()));
         map.insert(color_rgba, built.clone());
