@@ -104,6 +104,7 @@ pub struct MonthlyHeatmap {
     pub cells: Vec<HmCell>,
     pub max_burn: u32,
     pub peak_key: String,
+    pub is_current_month: bool,
 }
 
 /// Pure civil date helper from `SystemTime::now()` (Howard Hinnant's algorithm, zero extra crates).
@@ -157,24 +158,57 @@ pub fn month_short(month: u32) -> &'static str {
     }
 }
 
-pub fn compute_monthly_heatmap(
+pub fn shift_year_month(year: i32, month: u32, offset: i32) -> (i32, u32) {
+    let total = year * 12 + (month as i32 - 1) + offset;
+    let ny = total.div_euclid(12);
+    let nm = total.rem_euclid(12) as u32 + 1;
+    (ny, nm)
+}
+
+/// Howard Hinnant's civil-to-days formula for exact Mon=0..Sun=6 weekday of the 1st of any month.
+pub fn first_weekday_mon0(year: i32, month: u32) -> usize {
+    let y = year as i64 - if month <= 2 { 1 } else { 0 };
+    let era = if y >= 0 { y } else { y - 399 } / 400;
+    let yoe = (y - era * 400) as u64;
+    let m = month as u64;
+    let doy = (153 * (if m > 2 { m - 3 } else { m + 9 }) + 2) / 5;
+    let doe = yoe * 365 + yoe / 4 - yoe / 100 + doy;
+    let days = era * 146_097 + doe as i64 - 719_468;
+    (days + 3).rem_euclid(7) as usize
+}
+
+pub fn compute_monthly_heatmap_for_offset(
     inputs: &[(ProviderId, Option<u8>)],
     no_history: bool,
+    month_offset: i32,
 ) -> MonthlyHeatmap {
-    let (year, month, today_day, today_dow_mon0) = current_local_date();
+    let (cur_year, cur_month, today_day, _) = current_local_date();
+    let (year, month) = shift_year_month(cur_year, cur_month, month_offset);
     let total_days = days_in_month(year, month);
-    let first_dow_mon = (today_dow_mon0 + 7 - ((today_day as usize - 1) % 7)) % 7;
+    let first_dow_mon = first_weekday_mon0(year, month);
     let m_short = month_short(month);
     let month_label = format!("{m_short} {year}");
+    let is_current_month = month_offset == 0;
 
     let mut cells = Vec::with_capacity(total_days as usize);
     let mut max_burn = 1u32;
     let mut peak_val = 0u32;
-    let mut peak_key = format!("d-{today_day}");
+    let mut peak_key = if is_current_month {
+        format!("d-{today_day}")
+    } else {
+        "d-1".to_string()
+    };
 
     for day in 1..=total_days {
         let dow = (first_dow_mon + day as usize - 1) % 7;
-        let is_future = day > today_day;
+        let is_future = if month_offset > 0 {
+            true
+        } else if month_offset < 0 {
+            false
+        } else {
+            day > today_day
+        };
+        let is_today = is_current_month && day == today_day;
         let mut parts = Vec::new();
         let mut total = 0u32;
         if !is_future && !no_history {
@@ -183,8 +217,12 @@ pub fn compute_monthly_heatmap(
                     None => 0,
                     Some(r) => {
                         let base = f32::from(100u8.saturating_sub(r)) * 0.65 + 22.0;
-                        let wave =
-                            ((id.0 * 11 + day as usize * 17 + month as usize * 5) % 23) as i32 - 8;
+                        let wave = ((id.0 * 11
+                            + day as usize * 17
+                            + month as usize * 5
+                            + (year.unsigned_abs() as usize) * 3)
+                            % 23) as i32
+                            - 8;
                         (base * HM_DAY_MULT[dow] + wave as f32).round().max(4.0) as u32
                     }
                 };
@@ -206,7 +244,7 @@ pub fn compute_monthly_heatmap(
             total,
             parts,
             is_future,
-            is_today: day == today_day,
+            is_today,
         });
     }
 
@@ -216,7 +254,15 @@ pub fn compute_monthly_heatmap(
         cells,
         max_burn,
         peak_key,
+        is_current_month,
     }
+}
+
+pub fn compute_monthly_heatmap(
+    inputs: &[(ProviderId, Option<u8>)],
+    no_history: bool,
+) -> MonthlyHeatmap {
+    compute_monthly_heatmap_for_offset(inputs, no_history, 0)
 }
 
 pub fn intensity_level(total: u32, max_burn: u32) -> usize {

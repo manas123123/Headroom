@@ -57,6 +57,7 @@ pub struct AppState {
     pub ins_selected_cell: Option<String>,
     pub ins_bd_hover: Option<usize>,
     pub ins_hm_mode: HeatmapMode,
+    pub ins_hm_month_offset: i32,
     pub ins_customize_open: bool,
     pub ins_cards: [bool; 6],
 
@@ -142,6 +143,7 @@ impl AppState {
             ins_selected_cell: None,
             ins_bd_hover: None,
             ins_hm_mode: HeatmapMode::Weekly,
+            ins_hm_month_offset: 0,
             ins_customize_open: false,
             ins_cards: [true; 6],
 

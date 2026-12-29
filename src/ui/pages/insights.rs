@@ -2,7 +2,9 @@ use crate::{
     analytics::{
         burndown::{HIST_STEPS, compute_track, compute_velocity},
         daily_burn::compute_daily_burn,
-        heatmap::{HM_DAYS, compute_monthly_heatmap, compute_weekly_heatmap, intensity_level},
+        heatmap::{
+            HM_DAYS, compute_monthly_heatmap_for_offset, compute_weekly_heatmap, intensity_level,
+        },
         outcomes::{WindowOutcomeState, compute_outcomes},
         resets::make_reset_row,
         routing::routing_points,
@@ -1559,7 +1561,7 @@ fn render_heatmap_card(
         .map(|&id| (id, state.quota(id, win, false).remaining))
         .collect();
     let w_hm = compute_weekly_heatmap(&inputs, no_history);
-    let m_hm = compute_monthly_heatmap(&inputs, no_history);
+    let m_hm = compute_monthly_heatmap_for_offset(&inputs, no_history, state.ins_hm_month_offset);
 
     let on_wk = on_action.clone();
     let on_mo = on_action.clone();
@@ -1636,19 +1638,59 @@ fn render_heatmap_card(
 
     let active_info: String;
     if state.ins_hm_mode == HeatmapMode::Monthly {
+        let on_prev_m = on_action.clone();
+        let on_next_m = on_action.clone();
+        let on_today_m = on_action.clone();
         let mut cal = div().flex().flex_col().gap(px(5.));
         cal = cal.child(
             div()
                 .flex()
+                .flex_wrap()
+                .items_center()
                 .justify_between()
+                .gap(px(8.))
                 .text_size(px(11.))
                 .child(
                     div()
-                        .font_weight(FontWeight::SEMIBOLD)
-                        .text_color(c(t.text_2))
-                        .child(m_hm.month_label.clone()),
+                        .flex()
+                        .items_center()
+                        .gap(px(6.))
+                        .child(
+                            f_btn("hm-mo-prev", "‹", BtnVariant::Default, BtnSize::Sm, t).on_click(
+                                move |_, w, cx| on_prev_m(Action::InsightsStepHmMonth(-1), w, cx),
+                            ),
+                        )
+                        .child(
+                            div()
+                                .min_w(px(68.))
+                                .flex()
+                                .justify_center()
+                                .font_weight(FontWeight::SEMIBOLD)
+                                .text_color(c(t.text))
+                                .child(m_hm.month_label.clone()),
+                        )
+                        .child(
+                            f_btn("hm-mo-next", "›", BtnVariant::Default, BtnSize::Sm, t).on_click(
+                                move |_, w, cx| on_next_m(Action::InsightsStepHmMonth(1), w, cx),
+                            ),
+                        ),
                 )
-                .child(div().text_color(c(t.text_3)).child("Today highlighted")),
+                .child(if m_hm.is_current_month {
+                    div()
+                        .text_color(c(t.text_3))
+                        .child("Today highlighted")
+                        .into_any_element()
+                } else {
+                    f_btn(
+                        "hm-mo-today",
+                        "Current month",
+                        BtnVariant::Ghost,
+                        BtnSize::Sm,
+                        t,
+                    )
+                    .on_click(move |_, w, cx| on_today_m(Action::InsightsResetHmMonth, w, cx))
+                    .into_any_element()
+                }),
         );
         let mut hdr = div().flex().gap(px(5.));
         for d in HM_DAYS {
@@ -1676,7 +1718,7 @@ fn render_heatmap_card(
             let mut row = div().flex().gap(px(5.));
             for slot in week {
                 match slot {
-                    None => row = row.child(div().flex_1().h(px(28.))),
+                    None => row = row.child(div().flex_1().h(px(30.))),
                     Some(idx) => {
                         let cell = &m_hm.cells[*idx];
                         let lvl = intensity_level(cell.total, m_hm.max_burn);
@@ -1692,7 +1734,7 @@ fn render_heatmap_card(
                             div()
                                 .id(gpui::ElementId::Name(format!("hm-mo-{}", cell.key).into()))
                                 .flex_1()
-                                .h(px(28.))
+                                .h(px(30.))
                                 .rounded(px(5.))
                                 .bg(bg)
                                 .border_1()
@@ -1701,6 +1743,7 @@ fn render_heatmap_card(
                                 } else {
                                     c(0x0000_0000)
                                 })
+                                .hover(move |s| s.border_color(rgb_a(t.text >> 8, 0.55)))
                                 .when(cell.is_future, |d| d.opacity(0.32))
                                 .flex()
                                 .items_center()
@@ -1785,11 +1828,12 @@ fn render_heatmap_card(
                     div()
                         .id(gpui::ElementId::Name(format!("hm-wk-{}", cell.key).into()))
                         .flex_1()
-                        .h(px(16.))
-                        .rounded(px(3.))
+                        .h(px(20.))
+                        .rounded(px(4.))
                         .bg(bg)
                         .border_1()
                         .border_color(if is_sel { c(t.text) } else { c(0x0000_0000) })
+                        .hover(move |s| s.border_color(rgb_a(t.text >> 8, 0.55)))
                         .cursor_pointer()
                         .on_click(move |_, w, cx| {
                             cb(Action::InsightsPickHmCell(key.clone()), w, cx)

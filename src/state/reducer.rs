@@ -25,6 +25,10 @@ pub fn reduce(state: &mut AppState, action: Action) -> SideEffect {
             state.open_src_menu = None;
             state.prov_search_focused = false;
             state.ins_bd_hover = None;
+            if page != Page::Insights {
+                state.ins_hm_month_offset = 0;
+                state.ins_selected_cell = None;
+            }
         }
         Action::ToggleSidebar => state.sidebar_collapsed = !state.sidebar_collapsed,
         Action::ToggleShell => {
@@ -112,6 +116,14 @@ pub fn reduce(state: &mut AppState, action: Action) -> SideEffect {
         }
         Action::InsightsSetHmMode(mode) => {
             state.ins_hm_mode = mode;
+            state.ins_selected_cell = None;
+        }
+        Action::InsightsStepHmMonth(delta) => {
+            state.ins_hm_month_offset = (state.ins_hm_month_offset + delta).clamp(-24, 12);
+            state.ins_selected_cell = None;
+        }
+        Action::InsightsResetHmMonth => {
+            state.ins_hm_month_offset = 0;
             state.ins_selected_cell = None;
         }
         Action::InsightsToggleCustomize => state.ins_customize_open = !state.ins_customize_open,
@@ -472,6 +484,30 @@ mod tests {
         let hm = compute_monthly_heatmap(&[(ProviderId(0), Some(68))], false);
         assert!((28..=31).contains(&hm.cells.len()));
         assert!(hm.first_dow_mon < 7);
+    }
+
+    #[test]
+    fn heatmap_month_offset_and_reset_on_navigation() {
+        use crate::analytics::heatmap::{compute_monthly_heatmap_for_offset, shift_year_month};
+        assert_eq!(shift_year_month(2026, 1, -1), (2025, 12));
+        assert_eq!(shift_year_month(2026, 12, 1), (2027, 1));
+
+        let mut s = AppState::new();
+        reduce(&mut s, Action::Navigate(Page::Insights));
+        reduce(&mut s, Action::InsightsStepHmMonth(-3));
+        assert_eq!(s.ins_hm_month_offset, -3);
+        let past = compute_monthly_heatmap_for_offset(&[(ProviderId(0), Some(68))], false, -3);
+        assert!(!past.is_current_month);
+        assert!(past.cells.iter().all(|c| !c.is_future && !c.is_today));
+
+        let future = compute_monthly_heatmap_for_offset(&[(ProviderId(0), Some(68))], false, 2);
+        assert!(!future.is_current_month);
+        assert!(future.cells.iter().all(|c| c.is_future && !c.is_today));
+
+        // Navigating away from Insights automatically resets month offset back to 0.
+        reduce(&mut s, Action::Navigate(Page::Overview));
+        assert_eq!(s.ins_hm_month_offset, 0);
+        assert!(s.ins_selected_cell.is_none());
     }
 
     #[test]

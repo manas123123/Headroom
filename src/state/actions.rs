@@ -30,6 +30,8 @@ pub enum Action {
     InsightsHoverBurndownEnter(usize),
     InsightsHoverBurndownLeave(usize),
     InsightsSetHmMode(HeatmapMode),
+    InsightsStepHmMonth(i32),
+    InsightsResetHmMonth,
     InsightsToggleCustomize,
     InsightsToggleCard(InsightsCardId),
     InsightsShowAllCards,
