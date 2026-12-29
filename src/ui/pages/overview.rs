@@ -857,14 +857,26 @@ fn mini_monitor_preview(
     pos: crate::domain::HotPosition,
     t: ShellTokens,
 ) -> AnyElement {
+    let screen_bg = if t.is_light() {
+        c(t.mica)
+    } else {
+        rgb(0x1617_1a)
+    };
     let mut mon = div()
         .relative()
+        .overflow_hidden()
         .w(px(148.))
         .h(px(86.))
         .rounded(px(7.))
         .border_1()
         .border_color(c(t.stroke_strong))
-        .bg(c(t.mica));
+        .bg(screen_bg)
+        .shadow(vec![gpui::BoxShadow {
+            color: rgb_a(0x0000_00, 0.36).into(),
+            offset: gpui::point(px(0.), px(4.)),
+            blur_radius: px(10.),
+            spread_radius: px(0.),
+        }]);
     if !enabled {
         return mon
             .flex()
@@ -875,20 +887,64 @@ fn mini_monitor_preview(
             .child("Disabled")
             .into_any_element();
     }
-    let notch = div().absolute().bg(c(t.accent)).rounded(px(4.));
+    let notch = div()
+        .absolute()
+        .bg(c(t.accent))
+        .shadow(vec![gpui::BoxShadow {
+            color: rgb_a(t.accent >> 8, 0.55).into(),
+            offset: gpui::point(px(0.), px(0.)),
+            blur_radius: px(10.),
+            spread_radius: px(1.),
+        }]);
     let notch = match pos {
-        crate::domain::HotPosition::TopLeft => notch.top_0().left_0().w(px(24.)).h(px(14.)),
-        crate::domain::HotPosition::TopCenter => notch.top_0().left(px(57.)).w(px(34.)).h(px(10.)),
-        crate::domain::HotPosition::TopRight => notch.top_0().right_0().w(px(24.)).h(px(14.)),
-        crate::domain::HotPosition::MiddleLeft => notch.left_0().top(px(29.)).w(px(10.)).h(px(28.)),
-        crate::domain::HotPosition::MiddleRight => {
-            notch.right_0().top(px(29.)).w(px(10.)).h(px(28.))
-        }
-        crate::domain::HotPosition::BottomLeft => notch.bottom_0().left_0().w(px(24.)).h(px(14.)),
-        crate::domain::HotPosition::BottomCenter => {
-            notch.bottom_0().left(px(57.)).w(px(34.)).h(px(10.))
-        }
-        crate::domain::HotPosition::BottomRight => notch.bottom_0().right_0().w(px(24.)).h(px(14.)),
+        crate::domain::HotPosition::TopLeft => notch
+            .top_0()
+            .left_0()
+            .w(px(24.))
+            .h(px(14.))
+            .rounded_br(px(6.)),
+        crate::domain::HotPosition::TopCenter => notch
+            .top_0()
+            .left(px(55.))
+            .w(px(38.))
+            .h(px(11.))
+            .rounded_b(px(5.)),
+        crate::domain::HotPosition::TopRight => notch
+            .top_0()
+            .right_0()
+            .w(px(24.))
+            .h(px(14.))
+            .rounded_bl(px(6.)),
+        crate::domain::HotPosition::MiddleLeft => notch
+            .left_0()
+            .top(px(28.))
+            .w(px(11.))
+            .h(px(30.))
+            .rounded_r(px(5.)),
+        crate::domain::HotPosition::MiddleRight => notch
+            .right_0()
+            .top(px(28.))
+            .w(px(11.))
+            .h(px(30.))
+            .rounded_l(px(5.)),
+        crate::domain::HotPosition::BottomLeft => notch
+            .bottom_0()
+            .left_0()
+            .w(px(24.))
+            .h(px(14.))
+            .rounded_tr(px(6.)),
+        crate::domain::HotPosition::BottomCenter => notch
+            .bottom_0()
+            .left(px(55.))
+            .w(px(38.))
+            .h(px(11.))
+            .rounded_t(px(5.)),
+        crate::domain::HotPosition::BottomRight => notch
+            .bottom_0()
+            .right_0()
+            .w(px(24.))
+            .h(px(14.))
+            .rounded_tl(px(6.)),
     };
     mon = mon.child(notch);
     mon.into_any_element()
