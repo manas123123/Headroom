@@ -326,6 +326,9 @@ impl Render for HeadroomApp {
                             .on_click(move |_, w, cx| {
                                 let _ = &on_max;
                                 let _ = cx;
+                                #[cfg(windows)]
+                                crate::tray::toggle_maximize(w);
+                                #[cfg(not(windows))]
                                 w.zoom_window();
                             })
                             .child(

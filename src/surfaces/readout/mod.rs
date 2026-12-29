@@ -1,176 +1,50 @@
 use crate::{
     design::{readout_tone, rgb_a},
     domain::{ProviderId, ReadoutId},
-    providers::registry,
     state::AppState,
     ui::components::{paint_ring_gauge, rgba_from_rgb},
 };
-use gpui::{AnyElement, FontWeight, PathBuilder, canvas, div, point, prelude::*, px, rgb};
+use gpui::{
+    AnyElement, FontWeight, Image, ImageFormat, ObjectFit, canvas, div, img, prelude::*, px, rgb,
+};
+use std::sync::{Arc, OnceLock};
+
+fn provider_logo_image(id: ProviderId) -> Arc<Image> {
+    macro_rules! cached_logo {
+        ($path:literal, $fmt:expr) => {{
+            static IMG: OnceLock<Arc<Image>> = OnceLock::new();
+            IMG.get_or_init(|| Arc::new(Image::from_bytes($fmt, include_bytes!($path).to_vec())))
+                .clone()
+        }};
+    }
+    match id.0 {
+        0 => cached_logo!("../../../assets/providers/codex.png", ImageFormat::Png),
+        1 => cached_logo!(
+            "../../../assets/providers/antigravity.png",
+            ImageFormat::Png
+        ),
+        2 => cached_logo!("../../../assets/providers/gemini-web.svg", ImageFormat::Svg),
+        3 => cached_logo!("../../../assets/providers/ai-studio.png", ImageFormat::Png),
+        4 => cached_logo!("../../../assets/providers/claude.svg", ImageFormat::Svg),
+        5 => cached_logo!("../../../assets/providers/cursor.svg", ImageFormat::Svg),
+        6 => cached_logo!("../../../assets/providers/copilot.svg", ImageFormat::Svg),
+        7 => cached_logo!("../../../assets/providers/windsurf.png", ImageFormat::Png),
+        _ => cached_logo!("../../../assets/providers/openrouter.svg", ImageFormat::Svg),
+    }
+}
 
 pub fn provider_mark(id: ProviderId, size_px: f32) -> AnyElement {
-    let meta = registry::get(id).meta;
-    let color = rgb(meta.brand_hex);
-    let icon_sz = (size_px * 0.58).max(8.0);
-    let icon = canvas(
-        |_, _, _| (),
-        move |b, _, w, _| {
-            let pt = |x: f32, y: f32| {
-                point(
-                    b.origin.x + b.size.width * x,
-                    b.origin.y + b.size.height * y,
-                )
-            };
-            let stroke_w = px((icon_sz * 0.11).max(1.0));
-            match id.0 {
-                // OpenAI Codex: hexagonal rosette
-                0 => {
-                    let mut pb = PathBuilder::stroke(stroke_w);
-                    for i in 0..=6 {
-                        let a =
-                            -std::f32::consts::FRAC_PI_2 + std::f32::consts::TAU * (i as f32 / 6.0);
-                        let p = pt(0.5 + 0.36 * a.cos(), 0.5 + 0.36 * a.sin());
-                        if i == 0 {
-                            pb.move_to(p);
-                        } else {
-                            pb.line_to(p);
-                        }
-                    }
-                    if let Ok(path) = pb.build() {
-                        w.paint_path(path, color);
-                    }
-                    let mut inner = PathBuilder::stroke(stroke_w);
-                    for i in 0..=6 {
-                        let a = std::f32::consts::TAU * (i as f32 / 6.0);
-                        let p = pt(0.5 + 0.17 * a.cos(), 0.5 + 0.17 * a.sin());
-                        if i == 0 {
-                            inner.move_to(p);
-                        } else {
-                            inner.line_to(p);
-                        }
-                    }
-                    if let Ok(path) = inner.build() {
-                        w.paint_path(path, color);
-                    }
-                }
-                // Gemini family (Antigravity, Web, AI Studio): 4-point sparkle
-                1 | 2 | 3 => {
-                    let mut pb = PathBuilder::fill();
-                    pb.move_to(pt(0.5, 0.08));
-                    pb.line_to(pt(0.62, 0.38));
-                    pb.line_to(pt(0.92, 0.5));
-                    pb.line_to(pt(0.62, 0.62));
-                    pb.line_to(pt(0.5, 0.92));
-                    pb.line_to(pt(0.38, 0.62));
-                    pb.line_to(pt(0.08, 0.5));
-                    pb.line_to(pt(0.38, 0.38));
-                    pb.close();
-                    if let Ok(path) = pb.build() {
-                        w.paint_path(path, color);
-                    }
-                }
-                // Claude Code: 8-ray sunburst
-                4 => {
-                    for i in 0..8 {
-                        let a = std::f32::consts::TAU * (i as f32 / 8.0);
-                        let mut ray = PathBuilder::stroke(stroke_w);
-                        ray.move_to(pt(0.5 + 0.10 * a.cos(), 0.5 + 0.10 * a.sin()));
-                        ray.line_to(pt(0.5 + 0.42 * a.cos(), 0.5 + 0.42 * a.sin()));
-                        if let Ok(path) = ray.build() {
-                            w.paint_path(path, color);
-                        }
-                    }
-                }
-                // Cursor: sharp isometric cube arrow
-                5 => {
-                    let mut pb = PathBuilder::fill();
-                    pb.move_to(pt(0.5, 0.10));
-                    pb.line_to(pt(0.86, 0.32));
-                    pb.line_to(pt(0.86, 0.70));
-                    pb.line_to(pt(0.5, 0.92));
-                    pb.line_to(pt(0.14, 0.70));
-                    pb.line_to(pt(0.14, 0.32));
-                    pb.close();
-                    if let Ok(path) = pb.build() {
-                        w.paint_path(path, rgb_a(meta.brand_hex, 0.28));
-                    }
-                    let mut ptr = PathBuilder::fill();
-                    ptr.move_to(pt(0.5, 0.16));
-                    ptr.line_to(pt(0.82, 0.36));
-                    ptr.line_to(pt(0.5, 0.54));
-                    ptr.line_to(pt(0.18, 0.36));
-                    ptr.close();
-                    if let Ok(path) = ptr.build() {
-                        w.paint_path(path, color);
-                    }
-                }
-                // GitHub Copilot: stylized visor
-                6 => {
-                    let mut pb = PathBuilder::stroke(stroke_w);
-                    pb.move_to(pt(0.14, 0.60));
-                    pb.line_to(pt(0.24, 0.30));
-                    pb.line_to(pt(0.76, 0.30));
-                    pb.line_to(pt(0.86, 0.60));
-                    pb.line_to(pt(0.70, 0.76));
-                    pb.line_to(pt(0.30, 0.76));
-                    pb.close();
-                    if let Ok(path) = pb.build() {
-                        w.paint_path(path, color);
-                    }
-                    for ex in [0.38, 0.62] {
-                        let mut eye = PathBuilder::stroke(px((icon_sz * 0.13).max(1.2)));
-                        eye.move_to(pt(ex, 0.48));
-                        eye.line_to(pt(ex, 0.59));
-                        if let Ok(path) = eye.build() {
-                            w.paint_path(path, color);
-                        }
-                    }
-                }
-                // Windsurf: twin angled waves
-                7 => {
-                    for off in [0.0_f32, 0.26_f32] {
-                        let mut wv = PathBuilder::stroke(stroke_w);
-                        wv.move_to(pt(0.14, 0.44 + off));
-                        wv.line_to(pt(0.38, 0.24 + off));
-                        wv.line_to(pt(0.62, 0.46 + off));
-                        wv.line_to(pt(0.86, 0.26 + off));
-                        if let Ok(path) = wv.build() {
-                            w.paint_path(path, color);
-                        }
-                    }
-                }
-                // OpenRouter: branching arrows
-                _ => {
-                    let mut br = PathBuilder::stroke(stroke_w);
-                    br.move_to(pt(0.16, 0.50));
-                    br.line_to(pt(0.46, 0.50));
-                    br.line_to(pt(0.78, 0.24));
-                    if let Ok(path) = br.build() {
-                        w.paint_path(path, color);
-                    }
-                    let mut br2 = PathBuilder::stroke(stroke_w);
-                    br2.move_to(pt(0.46, 0.50));
-                    br2.line_to(pt(0.78, 0.76));
-                    if let Ok(path) = br2.build() {
-                        w.paint_path(path, color);
-                    }
-                }
-            }
-        },
-    )
-    .size(px(icon_sz))
-    .flex_none();
-
     div()
         .size(px(size_px))
-        .rounded(px((size_px * 0.28).max(3.)))
-        .bg(rgb_a(meta.brand_hex, 0.16))
-        .border_1()
-        .border_color(rgb_a(meta.brand_hex, 0.42))
         .flex()
         .flex_none()
         .items_center()
         .justify_center()
-        .child(icon)
+        .child(
+            img(provider_logo_image(id))
+                .size(px(size_px))
+                .object_fit(ObjectFit::Contain),
+        )
         .into_any_element()
 }
 
@@ -306,16 +180,28 @@ pub fn render_readout(state: &AppState, id: ReadoutId, sample: bool) -> AnyEleme
     };
     let vis = &ids[..ids.len().min(2)];
     let overflow = ids.len().saturating_sub(2);
-    let mut flat: [Option<u8>; 4] = [None; 4];
-    for (i, &pid) in vis.iter().enumerate() {
-        flat[i * 2] = state.quota(pid, 0, sample).remaining;
-        flat[i * 2 + 1] = state.quota(pid, 1, sample).remaining;
+    if vis.is_empty() {
+        return div()
+            .text_size(px(10.))
+            .text_color(rgb_a(theme.text, 0.55))
+            .child("—")
+            .into_any_element();
     }
+    let pairs: Vec<(Option<u8>, Option<u8>)> = vis
+        .iter()
+        .map(|&pid| {
+            (
+                state.quota(pid, 0, sample).remaining,
+                state.quota(pid, 1, sample).remaining,
+            )
+        })
+        .collect();
+    let slots: Vec<Option<u8>> = pairs.iter().flat_map(|&(a, b)| [a, b]).collect();
 
     let mut wrap = div().flex().items_center().gap(px(4.));
     match id {
         ReadoutId::Rings => {
-            for val in flat {
+            for val in slots {
                 let frac = val.unwrap_or(0) as f32 / 100.0;
                 let fill = match val {
                     None => rgba_from_rgb(theme.text, 0.14),
@@ -344,17 +230,14 @@ pub fn render_readout(state: &AppState, id: ReadoutId, sample: bool) -> AnyEleme
                     }
                 ),
             };
-            let txt = if ids.len() > 1 {
-                format!(
-                    "{}/{} · {}/{}",
-                    fmt(flat[0]),
-                    fmt(flat[1]),
-                    fmt(flat[2]),
-                    fmt(flat[3])
-                )
-            } else {
-                format!("{}/{}", fmt(flat[0]), fmt(flat[1]))
-            };
+            let txt = pairs
+                .iter()
+                .map(|&(a, b)| match b {
+                    Some(_) => format!("{}/{}", fmt(a), fmt(b)),
+                    None => fmt(a),
+                })
+                .collect::<Vec<_>>()
+                .join(" · ");
             wrap = wrap.child(
                 div()
                     .text_size(px(10.))
@@ -365,7 +248,7 @@ pub fn render_readout(state: &AppState, id: ReadoutId, sample: bool) -> AnyEleme
         }
         ReadoutId::Ticks => {
             let mut ticks = div().flex().items_end().gap(px(2.)).h(px(13.));
-            for val in flat {
+            for val in slots {
                 let h = val.map_or(2.0, |v| (f32::from(v) / 100.0 * 13.0).max(2.0));
                 let col = match val {
                     Some(v) if v <= state.alert_threshold => theme.alert,
@@ -376,20 +259,19 @@ pub fn render_readout(state: &AppState, id: ReadoutId, sample: bool) -> AnyEleme
             wrap = wrap.child(ticks);
         }
         _ => {
-            let mut grid = div().flex().flex_col().gap(px(2.));
-            for row in 0..2 {
-                let mut r_el = div().flex().gap(px(2.));
-                for col in 0..2 {
-                    let val = flat[row * 2 + col];
+            let mut grid = div().flex().gap(px(2.));
+            for &(a, b) in &pairs {
+                let mut col_el = div().flex().flex_col().gap(px(2.));
+                for val in [a, b] {
                     let alpha = val.map_or(1.0, |v| (f32::from(v) / 100.0).max(0.28));
                     let col_rgb = match val {
                         None => rgb_a(theme.text, 0.14),
                         Some(v) if v <= state.alert_threshold => rgb_a(theme.alert, alpha),
                         Some(_) => rgb_a(theme.accent, alpha),
                     };
-                    r_el = r_el.child(div().size(px(6.)).rounded(px(1.)).bg(col_rgb));
+                    col_el = col_el.child(div().size(px(6.)).rounded(px(1.)).bg(col_rgb));
                 }
-                grid = grid.child(r_el);
+                grid = grid.child(col_el);
             }
             wrap = wrap.child(grid);
         }

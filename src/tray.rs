@@ -308,14 +308,17 @@ impl Render for TaskbarReadout {
 
 fn readout_size(state: &AppState) -> (f32, f32) {
     let total = state.active_providers().len();
-    let n = total.clamp(1, 3) as f32;
-    let overflow_w = if total > 3 { 32. } else { 0. };
+    let max_vis = if state.readout.is_logo_style() { 3 } else { 2 };
+    let n = total.clamp(1, max_vis) as f32;
+    let overflow_w = if total > max_vis { 32. } else { 0. };
     let w = if state.readout.is_logo_style() {
         28. + n * 68. + overflow_w
+    } else if state.readout == crate::domain::ReadoutId::Numbers {
+        28. + n * 56. + overflow_w
     } else {
-        28. + n * 58. + overflow_w
+        28. + n * 38. + overflow_w
     };
-    (w.max(96.), 32.)
+    (w.max(64.), 32.)
 }
 
 fn sync_readout_window(cx: &mut App) {
@@ -626,6 +629,9 @@ fn popup_placement(
         1.
     };
     let bounds = match corner_pos {
+        Some(
+            pos @ (HotPosition::BottomLeft | HotPosition::BottomCenter | HotPosition::BottomRight),
+        ) => hot_corner_placement(pos, info.rcWork, scale, width, height),
         Some(pos) => hot_corner_placement(pos, info.rcMonitor, scale, width, height),
         None => place_in_work_area(anchor, info.rcWork, scale, width, height),
     };
@@ -692,6 +698,39 @@ fn native_handle(window: &Window) -> io::Result<HWND> {
     match handle.as_raw() {
         RawWindowHandle::Win32(raw) => Ok(raw.hwnd.get() as HWND),
         _ => Err(io::Error::other("The popup has no Windows handle.")),
+    }
+}
+
+fn load_app_icon() -> HICON {
+    let logo = include_bytes!("../assets/headroom-tray.png");
+    unsafe { CreateIconFromResourceEx(logo.as_ptr(), logo.len() as u32, 1, 0x0003_0000, 0, 0, 0) }
+}
+
+pub fn set_window_icon(window: &Window) {
+    use std::sync::OnceLock;
+    static APP_ICON: OnceLock<isize> = OnceLock::new();
+    let icon = *APP_ICON.get_or_init(|| load_app_icon() as isize) as HICON;
+    if icon.is_null() {
+        return;
+    }
+    if let Ok(hwnd) = native_handle(window) {
+        unsafe {
+            SendMessageW(hwnd, WM_SETICON, ICON_BIG as WPARAM, icon as LPARAM);
+            SendMessageW(hwnd, WM_SETICON, ICON_SMALL as WPARAM, icon as LPARAM);
+        }
+    }
+}
+
+pub fn toggle_maximize(window: &Window) {
+    if let Ok(hwnd) = native_handle(window) {
+        unsafe {
+            let cmd = if IsZoomed(hwnd) != 0 {
+                SW_RESTORE
+            } else {
+                SW_MAXIMIZE
+            };
+            ShowWindowAsync(hwnd, cmd);
+        }
     }
 }
 
@@ -774,6 +813,7 @@ pub fn open_full_window(page: Page, cx: &mut App) -> gpui::Result<()> {
         },
         |window, cx| {
             window.set_window_title("Headroom");
+            set_window_icon(window);
             let events_quit = events.clone();
             let hwnd_opt = native_handle(window).ok();
             cx.new(|cx| {

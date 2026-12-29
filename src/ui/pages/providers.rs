@@ -329,7 +329,7 @@ fn render_enabled_card(
     let mut foot_right = div().flex().items_center().gap(px(4.)).child(
         f_btn(
             gpui::ElementId::Name(format!("pguide-{}", id.0).into()),
-            "Guide",
+            "Guide ↗",
             BtnVariant::Ghost,
             BtnSize::Sm,
             t,

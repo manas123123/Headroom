@@ -38,6 +38,8 @@ fn main() {
             },
             |window, cx| {
                 window.set_window_title("Headroom");
+                #[cfg(windows)]
+                tray::set_window_icon(window);
                 cx.new(|cx| HeadroomApp::new(AppState::new(), cx))
             },
         )
