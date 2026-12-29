@@ -721,6 +721,34 @@ pub fn set_window_icon(window: &Window) {
     }
 }
 
+#[derive(Clone, Copy, Debug)]
+pub enum TopResizeEdge {
+    Top,
+    TopLeft,
+    TopRight,
+}
+
+pub fn begin_top_resize(window: &Window, edge: TopResizeEdge) {
+    #[link(name = "user32")]
+    unsafe extern "system" {
+        fn ReleaseCapture() -> i32;
+    }
+    let wmsz = match edge {
+        TopResizeEdge::Top => WMSZ_TOP,
+        TopResizeEdge::TopLeft => WMSZ_TOPLEFT,
+        TopResizeEdge::TopRight => WMSZ_TOPRIGHT,
+    };
+    if let Ok(hwnd) = native_handle(window) {
+        unsafe {
+            if IsZoomed(hwnd) != 0 {
+                return;
+            }
+            ReleaseCapture();
+            PostMessageW(hwnd, WM_SYSCOMMAND, (SC_SIZE + wmsz) as WPARAM, 0);
+        }
+    }
+}
+
 pub fn toggle_maximize(window: &Window) {
     if let Ok(hwnd) = native_handle(window) {
         unsafe {

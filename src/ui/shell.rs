@@ -163,7 +163,7 @@ impl HeadroomApp {
 }
 
 impl Render for HeadroomApp {
-    fn render(&mut self, _window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
+    fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         let t = ShellTokens::for_polarity(self.state.shell);
         let entity = cx.entity();
         let on_action = move |act: Action, w: &mut Window, cx: &mut gpui::App| {
@@ -667,6 +667,53 @@ impl Render for HeadroomApp {
                             let p = if toast_is_closing { d } else { 1.0 - d };
                             el.opacity(1.0 - p).mr(px(-18. * p))
                         },
+                    ),
+            );
+        }
+
+        #[cfg(windows)]
+        if !window.is_maximized() {
+            use crate::tray::{TopResizeEdge, begin_top_resize};
+            root = root.child(
+                div()
+                    .absolute()
+                    .top_0()
+                    .left_0()
+                    .right_0()
+                    .h(px(6.))
+                    .flex()
+                    .child(
+                        div()
+                            .id("resize-tl")
+                            .w(px(12.))
+                            .h_full()
+                            .cursor(gpui::CursorStyle::ResizeUpLeftDownRight)
+                            .on_mouse_down(gpui::MouseButton::Left, |_, w, cx| {
+                                cx.stop_propagation();
+                                begin_top_resize(w, TopResizeEdge::TopLeft);
+                            }),
+                    )
+                    .child(
+                        div()
+                            .id("resize-t")
+                            .flex_1()
+                            .h_full()
+                            .cursor(gpui::CursorStyle::ResizeUpDown)
+                            .on_mouse_down(gpui::MouseButton::Left, |_, w, cx| {
+                                cx.stop_propagation();
+                                begin_top_resize(w, TopResizeEdge::Top);
+                            }),
+                    )
+                    .child(
+                        div()
+                            .id("resize-tr")
+                            .w(px(12.))
+                            .h_full()
+                            .cursor(gpui::CursorStyle::ResizeUpRightDownLeft)
+                            .on_mouse_down(gpui::MouseButton::Left, |_, w, cx| {
+                                cx.stop_propagation();
+                                begin_top_resize(w, TopResizeEdge::TopRight);
+                            }),
                     ),
             );
         }
