@@ -514,16 +514,27 @@ pub fn render_insights(
     }
 
     for pair in grid_cards.chunks_mut(2) {
-        let mut row = div().flex().gap(px(14.)).w_full();
-        for card in pair.iter_mut() {
+        if pair.len() == 2 {
+            let mut row = div().grid().grid_cols(2).gap(px(14.)).w_full();
+            for card in pair.iter_mut() {
+                let dummy = div().into_any_element();
+                let el = std::mem::replace(card, dummy);
+                row = row.child(
+                    div()
+                        .w_full()
+                        .h_full()
+                        .min_w_0()
+                        .flex()
+                        .flex_col()
+                        .child(el),
+                );
+            }
+            page = page.child(row);
+        } else if let Some(card) = pair.first_mut() {
             let dummy = div().into_any_element();
             let el = std::mem::replace(card, dummy);
-            row = row.child(div().flex_1().min_w_0().child(el));
+            page = page.child(div().w_full().min_w_0().child(el));
         }
-        if pair.len() == 1 {
-            row = row.child(div().flex_1());
-        }
-        page = page.child(row);
     }
 
     page.into_any_element()
@@ -581,6 +592,7 @@ fn render_burndown_card(
     let now_ratio = 0.70f32;
 
     f_card(t)
+        .w_full()
         .child(
             div()
                 .flex()
@@ -1219,9 +1231,12 @@ fn render_outcomes_card(
     }
 
     let mut card = f_card(t)
+        .w_full()
+        .h_full()
         .child(
             div()
                 .flex()
+                .flex_wrap()
                 .items_center()
                 .justify_between()
                 .gap(px(8.))
@@ -1392,11 +1407,15 @@ fn render_daily_card(
     }
 
     let mut card = f_card(t)
+        .w_full()
+        .h_full()
         .child(
             div()
                 .flex()
+                .flex_wrap()
                 .items_center()
                 .justify_between()
+                .gap(px(8.))
                 .child(
                     div()
                         .font_weight(FontWeight::SEMIBOLD)
@@ -1545,7 +1564,7 @@ fn render_heatmap_card(
     let on_wk = on_action.clone();
     let on_mo = on_action.clone();
 
-    let mut card = f_card(t).child(
+    let mut card = f_card(t).w_full().h_full().child(
         div()
             .flex()
             .flex_wrap()
@@ -1909,11 +1928,15 @@ fn render_routing_card(
     }
 
     f_card(t)
+        .w_full()
+        .h_full()
         .child(
             div()
                 .flex()
+                .flex_wrap()
                 .items_center()
                 .justify_between()
+                .gap(px(8.))
                 .child(
                     div()
                         .font_weight(FontWeight::SEMIBOLD)
@@ -2048,14 +2071,17 @@ fn render_resets_card(
         };
         list = list.child(
             div()
+                .w_full()
                 .flex()
                 .flex_col()
                 .gap(px(5.))
                 .child(
                     div()
+                        .w_full()
                         .flex()
                         .items_center()
                         .justify_between()
+                        .gap(px(10.))
                         .text_size(px(12.))
                         .child(
                             div()
@@ -2113,8 +2139,11 @@ fn render_resets_card(
                 )
                 .child(
                     div()
+                        .w_full()
                         .flex()
+                        .flex_wrap()
                         .justify_between()
+                        .gap(px(12.))
                         .text_size(px(10.5))
                         .text_color(c(t.text_3))
                         .child(format!("{elapsed}% elapsed · {} left", r.q.fmt_pct(false)))
@@ -2124,11 +2153,16 @@ fn render_resets_card(
     }
 
     f_card(t)
+        .w_full()
+        .h_full()
         .child(
             div()
+                .w_full()
                 .flex()
+                .flex_wrap()
                 .items_center()
                 .justify_between()
+                .gap(px(12.))
                 .child(
                     div()
                         .font_weight(FontWeight::SEMIBOLD)
