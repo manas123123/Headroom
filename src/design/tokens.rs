@@ -24,11 +24,11 @@ pub struct ShellTokens {
 
 impl ShellTokens {
     pub const DARK: Self = Self {
-        mica: 0x1a1b_1eff,
-        layer: 0x2021_26eb,
-        card: 0x2b2c_33ff,
-        card_hover: 0x3435_3dff,
-        card_solid: 0x2021_26ff,
+        mica: 0x1e1f_22ff,
+        layer: 0xffff_ff0a,
+        card: 0x2c2d_33ff,
+        card_hover: 0x3536_3dff,
+        card_solid: 0x2122_26ff,
         stroke: 0xffff_ff1a,
         stroke_strong: 0xffff_ff2b,
         text: 0xffff_ffff,

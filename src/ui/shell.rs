@@ -759,7 +759,7 @@ impl Render for HeadroomApp {
             let image = if light {
                 LIGHT_BG
                     .get_or_init(|| {
-                        let svg = r#"<svg width="1280" height="720" viewBox="0 0 1280 720" preserveAspectRatio="none" xmlns="http://www.w3.org/2000/svg"><defs><radialGradient id="g1" cx="8%" cy="0%" r="68%"><stop offset="0%" stop-color="rgba(0,103,192,0.06)"/><stop offset="100%" stop-color="rgba(0,103,192,0)"/></radialGradient><radialGradient id="g2" cx="92%" cy="92%" r="62%"><stop offset="0%" stop-color="rgba(0,103,192,0.04)"/><stop offset="100%" stop-color="rgba(0,103,192,0)"/></radialGradient></defs><rect width="1280" height="720" fill="url(#g1)"/><rect width="1280" height="720" fill="url(#g2)"/></svg>"#;
+                        let svg = r##"<svg width="1280" height="720" viewBox="0 0 1280 720" preserveAspectRatio="none" xmlns="http://www.w3.org/2000/svg"><defs><radialGradient id="g1" cx="8%" cy="0%" r="68%"><stop offset="0%" stop-color="#0067c0" stop-opacity="0.07"/><stop offset="100%" stop-color="#0067c0" stop-opacity="0"/></radialGradient><radialGradient id="g2" cx="92%" cy="92%" r="62%"><stop offset="0%" stop-color="#0067c0" stop-opacity="0.045"/><stop offset="100%" stop-color="#0067c0" stop-opacity="0"/></radialGradient></defs><rect width="1280" height="720" fill="url(#g1)"/><rect width="1280" height="720" fill="url(#g2)"/></svg>"##;
                         Arc::new(gpui::Image::from_bytes(
                             gpui::ImageFormat::Svg,
                             svg.as_bytes().to_vec(),
@@ -769,7 +769,7 @@ impl Render for HeadroomApp {
             } else {
                 DARK_BG
                     .get_or_init(|| {
-                        let svg = r#"<svg width="1280" height="720" viewBox="0 0 1280 720" preserveAspectRatio="none" xmlns="http://www.w3.org/2000/svg"><defs><radialGradient id="g1" cx="8%" cy="0%" r="68%"><stop offset="0%" stop-color="rgba(96,205,255,0.095)"/><stop offset="100%" stop-color="rgba(96,205,255,0)"/></radialGradient><radialGradient id="g2" cx="92%" cy="92%" r="62%"><stop offset="0%" stop-color="rgba(96,205,255,0.055)"/><stop offset="100%" stop-color="rgba(96,205,255,0)"/></radialGradient></defs><rect width="1280" height="720" fill="url(#g1)"/><rect width="1280" height="720" fill="url(#g2)"/></svg>"#;
+                        let svg = r##"<svg width="1280" height="720" viewBox="0 0 1280 720" preserveAspectRatio="none" xmlns="http://www.w3.org/2000/svg"><defs><radialGradient id="g1" cx="8%" cy="0%" r="68%"><stop offset="0%" stop-color="#60cdff" stop-opacity="0.11"/><stop offset="100%" stop-color="#60cdff" stop-opacity="0"/></radialGradient><radialGradient id="g2" cx="92%" cy="92%" r="62%"><stop offset="0%" stop-color="#60cdff" stop-opacity="0.065"/><stop offset="100%" stop-color="#60cdff" stop-opacity="0"/></radialGradient></defs><rect width="1280" height="720" fill="url(#g1)"/><rect width="1280" height="720" fill="url(#g2)"/></svg>"##;
                         Arc::new(gpui::Image::from_bytes(
                             gpui::ImageFormat::Svg,
                             svg.as_bytes().to_vec(),
