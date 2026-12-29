@@ -63,6 +63,7 @@ pub fn render_studio(
                         PopupOpts {
                             skin: state.skin,
                             live: false,
+                            interactive: false,
                             fillets: None,
                             external_fillets: false,
                             scaled: true,
@@ -751,6 +752,7 @@ fn render_skins_tab(
                                 PopupOpts {
                                     skin: sk,
                                     live: false,
+                                    interactive: false,
                                     fillets: None,
                                     external_fillets: false,
                                     scaled: false,

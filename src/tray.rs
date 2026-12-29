@@ -300,6 +300,7 @@ impl Render for TrayPopup {
                 PopupOpts {
                     skin: state.skin,
                     live: true,
+                    interactive: true,
                     fillets: Some(pos),
                     external_fillets: true,
                     scaled: true,
@@ -391,6 +392,7 @@ impl Render for TrayPopup {
                 PopupOpts {
                     skin: state.skin,
                     live: true,
+                    interactive: true,
                     fillets: None,
                     external_fillets: false,
                     scaled: true,

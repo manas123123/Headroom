@@ -291,6 +291,7 @@ pub fn render_overview(
                             PopupOpts {
                                 skin: state.skin,
                                 live: true,
+                                interactive: false,
                                 fillets: None,
                                 external_fillets: false,
                                 scaled: false,

@@ -810,6 +810,7 @@ impl Render for HeadroomApp {
                 PopupOpts {
                     skin: self.state.skin,
                     live: true,
+                    interactive: true,
                     fillets,
                     external_fillets: false,
                     scaled: true,

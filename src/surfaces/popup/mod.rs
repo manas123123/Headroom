@@ -18,6 +18,7 @@ use gpui::{
 pub struct PopupOpts<'a> {
     pub skin: SkinId,
     pub live: bool,
+    pub interactive: bool,
     pub fillets: Option<HotPosition>,
     pub external_fillets: bool,
     pub scaled: bool,
@@ -110,7 +111,7 @@ pub fn render_popup(
         })
         .when(opts.fill_window && opts.fillets.is_some(), |d| d.w_full())
         .when(!opts.fill_window, |d| d.w(s(base_w)))
-        .when(opts.live && total_pages > 1, |d| {
+        .when(opts.live && opts.interactive && total_pages > 1, |d| {
             let cb = on_action.clone();
             d.on_scroll_wheel(move |ev, w, cx| {
                 let dy = ev.delta.pixel_delta(px(20.)).y;
@@ -153,6 +154,7 @@ pub fn render_popup(
         let on_ref = on_action.clone();
         let on_menu = on_action.clone();
         let pinned = state.popup_pinned;
+        let interactive = opts.interactive;
         let prefix = opts.id_prefix;
         root = root.child(
             div()
@@ -180,14 +182,18 @@ pub fn render_popup(
                                 .items_center()
                                 .justify_center()
                                 .text_size(s(11.))
-                                .cursor_pointer()
                                 .when(pinned, |d| {
                                     d.bg(rgb_a(theme.accent, 0.22))
                                         .text_color(rgb(theme.accent))
                                 })
                                 .when(!pinned, |d| d.text_color(rgb_a(theme.text, 0.65)))
-                                .hover(move |st| st.bg(rgb_a(theme.text, 0.12)))
-                                .on_click(move |_, w, cx| on_pin(Action::TogglePopupPin, w, cx))
+                                .when(interactive, |d| {
+                                    d.cursor_pointer()
+                                        .hover(move |st| st.bg(rgb_a(theme.text, 0.12)))
+                                        .on_click(move |_, w, cx| {
+                                            on_pin(Action::TogglePopupPin, w, cx)
+                                        })
+                                })
                                 .child(render_pin_icon(
                                     if pinned {
                                         rgb(theme.accent)
@@ -208,9 +214,11 @@ pub fn render_popup(
                                 .justify_center()
                                 .text_size(s(12.))
                                 .text_color(rgb_a(theme.text, 0.65))
-                                .cursor_pointer()
-                                .hover(move |st| st.bg(rgb_a(theme.text, 0.12)))
-                                .on_click(move |_, w, cx| on_ref(Action::Refresh, w, cx))
+                                .when(interactive, |d| {
+                                    d.cursor_pointer()
+                                        .hover(move |st| st.bg(rgb_a(theme.text, 0.12)))
+                                        .on_click(move |_, w, cx| on_ref(Action::Refresh, w, cx))
+                                })
                                 .child("↻"),
                         )
                         .child(
@@ -223,9 +231,13 @@ pub fn render_popup(
                                 .justify_center()
                                 .text_size(s(12.))
                                 .text_color(rgb_a(theme.text, 0.65))
-                                .cursor_pointer()
-                                .hover(move |st| st.bg(rgb_a(theme.text, 0.12)))
-                                .on_click(move |_, w, cx| on_menu(Action::TogglePopupMenu, w, cx))
+                                .when(interactive, |d| {
+                                    d.cursor_pointer()
+                                        .hover(move |st| st.bg(rgb_a(theme.text, 0.12)))
+                                        .on_click(move |_, w, cx| {
+                                            on_menu(Action::TogglePopupMenu, w, cx)
+                                        })
+                                })
                                 .child("⋯"),
                         ),
                 ),
@@ -261,14 +273,16 @@ pub fn render_popup(
                     } else {
                         rgb_a(theme.text, 0.28)
                     })
-                    .cursor_pointer()
-                    .on_click(move |_, w, cx| cb(Action::SetPopupPage(i), w, cx)),
+                    .when(opts.interactive, |d| {
+                        d.cursor_pointer()
+                            .on_click(move |_, w, cx| cb(Action::SetPopupPage(i), w, cx))
+                    }),
             );
         }
         root = root.child(pager);
     }
 
-    if opts.live && state.popup_menu {
+    if opts.live && opts.interactive && state.popup_menu {
         let prefix = opts.id_prefix;
         let menu_items: [(&str, Action, bool); 4] = [
             ("Open Headroom", Action::Navigate(Page::Overview), false),
@@ -424,7 +438,7 @@ fn render_provider_card(
                 .items_center()
                 .gap(s(6.))
                 .text_size(s(10.))
-                .when(opts.live, |d| {
+                .when(opts.live && opts.interactive, |d| {
                     d.cursor_pointer().on_click(move |_, w, cx| {
                         cb(
                             Action::FocusInInsights {
@@ -481,7 +495,7 @@ fn render_provider_card(
                     .p(s(6.))
                     .rounded(s(6.))
                     .bg(rgb_a(theme.text, 0.05))
-                    .when(opts.live, |d| {
+                    .when(opts.live && opts.interactive, |d| {
                         d.cursor_pointer().on_click(move |_, w, cx| {
                             cb(
                                 Action::FocusInInsights {
@@ -541,7 +555,7 @@ fn render_provider_card(
             .flex_col()
             .gap(s(4.))
             .w_full()
-            .when(opts.live, |d| {
+            .when(opts.live && opts.interactive, |d| {
                 d.cursor_pointer().on_click(move |_, w, cx| {
                     cb(
                         Action::FocusInInsights {
