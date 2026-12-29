@@ -258,6 +258,7 @@ pub fn compute_monthly_heatmap_for_offset(
     }
 }
 
+#[allow(dead_code)]
 pub fn compute_monthly_heatmap(
     inputs: &[(ProviderId, Option<u8>)],
     no_history: bool,
