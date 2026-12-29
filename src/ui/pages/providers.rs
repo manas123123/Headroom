@@ -10,8 +10,57 @@ use crate::{
     },
 };
 use gpui::{
-    Animation, AnimationExt, AnyElement, FontWeight, div, ease_out_quint, prelude::*, px, relative,
+    Animation, AnimationExt, AnyElement, Context, FontWeight, Render, Window, div, ease_out_quint,
+    prelude::*, px, relative,
 };
+
+#[derive(Clone, Copy, Debug)]
+struct DragProvider(ProviderId);
+
+struct DragProviderGhost {
+    id: ProviderId,
+    name: &'static str,
+    t: ShellTokens,
+}
+
+impl Render for DragProviderGhost {
+    fn render(&mut self, _window: &mut Window, _cx: &mut Context<Self>) -> impl IntoElement {
+        div()
+            .flex()
+            .items_center()
+            .gap(px(10.))
+            .px(px(12.))
+            .py(px(9.))
+            .rounded(px(8.))
+            .bg(c(self.t.card))
+            .border_1()
+            .border_color(c(self.t.accent))
+            .shadow_lg()
+            .opacity(0.92)
+            .child(provider_mark(self.id, 24.))
+            .child(
+                div()
+                    .text_size(px(12.5))
+                    .font_weight(FontWeight::SEMIBOLD)
+                    .text_color(c(self.t.text))
+                    .child(self.name),
+            )
+    }
+}
+
+fn drag_grip(t: ShellTokens) -> gpui::Div {
+    let dot = || div().size(px(2.5)).rounded_full().bg(c(t.text_3));
+    div()
+        .flex()
+        .flex_col()
+        .gap(px(2.5))
+        .px(px(2.))
+        .flex_none()
+        .cursor_grab()
+        .child(div().flex().gap(px(2.5)).child(dot()).child(dot()))
+        .child(div().flex().gap(px(2.5)).child(dot()).child(dot()))
+        .child(div().flex().gap(px(2.5)).child(dot()).child(dot()))
+}
 
 pub fn render_providers(
     state: &AppState,
@@ -175,13 +224,7 @@ pub fn render_providers(
                     div()
                         .flex_1()
                         .min_w_0()
-                        .child(render_enabled_card(
-                            state,
-                            id,
-                            enabled.len() > 1,
-                            t,
-                            on_action,
-                        ))
+                        .child(render_enabled_card(state, id, t, on_action))
                         .with_animation(
                             gpui::ElementId::Name(format!("pen-anim-{}", id.0).into()),
                             Animation::new(dur_ms(MS_PAGE_ENTER, state.reduced_motion))
@@ -272,7 +315,6 @@ pub fn render_providers(
 fn render_enabled_card(
     state: &AppState,
     id: ProviderId,
-    can_reorder: bool,
     t: ShellTokens,
     on_action: &(impl Fn(Action, &mut gpui::Window, &mut gpui::App) + 'static + Clone),
 ) -> AnyElement {
@@ -292,12 +334,11 @@ fn render_enabled_card(
     };
 
     let on_tog = on_action.clone();
-    let on_up = on_action.clone();
-    let on_dn = on_action.clone();
     let on_src = on_action.clone();
     let on_guide = on_action.clone();
     let on_dash = on_action.clone();
     let on_act = on_action.clone();
+    let on_drop_cb = on_action.clone();
     let menu_open = state.open_src_menu == Some(id);
 
     let mut foot_right = div().flex().items_center().gap(px(4.)).child(
@@ -359,6 +400,8 @@ fn render_enabled_card(
             .bg(c(t.card))
             .border_1()
             .border_color(c(t.stroke_strong))
+            .shadow_lg()
+            .occlude()
             .flex()
             .flex_col()
             .gap(px(1.));
@@ -389,12 +432,39 @@ fn render_enabled_card(
                     }),
             );
         }
-        src_area = src_area.child(menu);
+        src_area = src_area.child(menu.with_animation(
+            gpui::ElementId::Name(format!("psrc-bloom-{}", id.0).into()),
+            Animation::new(dur_ms(150, state.reduced_motion)).with_easing(ease_out_quint()),
+            |el, d| el.opacity(d).mt(px(-4. * (1.0 - d))),
+        ));
     }
 
     f_card(t)
+        .id(gpui::ElementId::Name(format!("pcard-drag-{}", id.0).into()))
         .gap(px(11.))
         .p(px(15.))
+        .on_drag(DragProvider(id), move |_, _, _, cx| {
+            cx.new(|_| DragProviderGhost {
+                id,
+                name: meta.name,
+                t,
+            })
+        })
+        .drag_over::<DragProvider>(move |style, _, _, _| {
+            style.border_color(c(t.accent)).bg(c(t.card_hover))
+        })
+        .on_drop(move |drag: &DragProvider, w, cx| {
+            if drag.0 != id {
+                on_drop_cb(
+                    Action::ReorderProvider {
+                        from: drag.0,
+                        to: id,
+                    },
+                    w,
+                    cx,
+                );
+            }
+        })
         .child(
             div()
                 .flex()
@@ -405,8 +475,9 @@ fn render_enabled_card(
                     div()
                         .flex()
                         .items_center()
-                        .gap(px(10.))
+                        .gap(px(8.))
                         .min_w_0()
+                        .child(drag_grip(t))
                         .child(provider_mark(id, 30.))
                         .child(
                             div()
@@ -426,45 +497,13 @@ fn render_enabled_card(
                         ),
                 )
                 .child(
-                    div()
-                        .flex()
-                        .items_center()
-                        .gap(px(6.))
-                        .when(can_reorder, |d| {
-                            d.child(
-                                f_btn(
-                                    gpui::ElementId::Name(format!("pup-{}", id.0).into()),
-                                    "←",
-                                    BtnVariant::Ghost,
-                                    BtnSize::Sm,
-                                    t,
-                                )
-                                .on_click(move |_, w, cx| {
-                                    on_up(Action::MoveProvider { id, delta: -1 }, w, cx)
-                                }),
-                            )
-                            .child(
-                                f_btn(
-                                    gpui::ElementId::Name(format!("pdn-{}", id.0).into()),
-                                    "→",
-                                    BtnVariant::Ghost,
-                                    BtnSize::Sm,
-                                    t,
-                                )
-                                .on_click(move |_, w, cx| {
-                                    on_dn(Action::MoveProvider { id, delta: 1 }, w, cx)
-                                }),
-                            )
-                        })
-                        .child(
-                            toggle_switch(
-                                gpui::ElementId::Name(format!("ptog-on-{}", id.0).into()),
-                                true,
-                                state.reduced_motion,
-                                t,
-                            )
-                            .on_click(move |_, w, cx| on_tog(Action::ToggleProvider(id), w, cx)),
-                        ),
+                    toggle_switch(
+                        gpui::ElementId::Name(format!("ptog-on-{}", id.0).into()),
+                        true,
+                        state.reduced_motion,
+                        t,
+                    )
+                    .on_click(move |_, w, cx| on_tog(Action::ToggleProvider(id), w, cx)),
                 ),
         )
         .child(

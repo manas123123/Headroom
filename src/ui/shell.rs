@@ -360,6 +360,12 @@ impl Render for HeadroomApp {
                     .child(
                         f_btn("notice-dismiss", "✕", BtnVariant::Ghost, BtnSize::Sm, t)
                             .on_click(move |_, w, cx| on_dis(Action::DismissNotice, w, cx)),
+                    )
+                    .with_animation(
+                        "notice-in",
+                        Animation::new(dur_ms(180, self.state.reduced_motion))
+                            .with_easing(ease_out_quint()),
+                        |el, d| el.opacity(d).mt(px(-6. * (1.0 - d))),
                     ),
             );
         }
@@ -465,7 +471,13 @@ impl Render for HeadroomApp {
                     .absolute()
                     .inset_0()
                     .bg(rgb_a(0x000000, 0.28))
-                    .on_click(move |_, w, cx| on_bd(Action::ClosePopup, w, cx)),
+                    .on_click(move |_, w, cx| on_bd(Action::ClosePopup, w, cx))
+                    .with_animation(
+                        "backdrop-in",
+                        Animation::new(dur_ms(160, self.state.reduced_motion))
+                            .with_easing(ease_out_quint()),
+                        |el, d| el.opacity(d),
+                    ),
             );
 
             let fillets = if self.state.popup_mode == PopupMode::Notch {
@@ -507,11 +519,19 @@ impl Render for HeadroomApp {
                 }
                 (PopupMode::Notch, HotPosition::BottomRight) => host.bottom_0().right_0(),
             };
-            let is_top = matches!(
-                self.state.popup_anchor,
-                HotPosition::TopLeft | HotPosition::TopCenter | HotPosition::TopRight
-            );
-            let slide_sign = if is_top { -14.0 } else { 14.0 };
+            let (dx, dy) = match (self.state.popup_mode, self.state.popup_anchor) {
+                (
+                    PopupMode::Notch,
+                    HotPosition::TopLeft | HotPosition::TopCenter | HotPosition::TopRight,
+                ) => (0.0, -16.0),
+                (PopupMode::Notch, HotPosition::MiddleLeft) => (-16.0, 0.0),
+                (PopupMode::Notch, HotPosition::MiddleRight) => (16.0, 0.0),
+                (
+                    PopupMode::Notch,
+                    HotPosition::BottomLeft | HotPosition::BottomCenter | HotPosition::BottomRight,
+                ) => (0.0, 16.0),
+                (PopupMode::Tray, _) => (0.0, 12.0),
+            };
             root = root.child(
                 host.child(
                     div().child(pop_el).with_animation(
@@ -524,7 +544,7 @@ impl Render for HeadroomApp {
                         ),
                         Animation::new(dur_ms(MS_POPUP_OPEN, self.state.reduced_motion))
                             .with_easing(ease_out_quint()),
-                        move |el, d| el.opacity(d).mt(px(slide_sign * (1.0 - d))),
+                        move |el, d| el.opacity(d).mt(px(dy * (1.0 - d))).ml(px(dx * (1.0 - d))),
                     ),
                 ),
             );
@@ -577,6 +597,12 @@ impl Render for HeadroomApp {
                                 f_btn("toast-close", "✕", BtnVariant::Ghost, BtnSize::Sm, t)
                                     .on_click(move |_, w, cx| on_dis(Action::DismissToast, w, cx)),
                             ),
+                    )
+                    .with_animation(
+                        "toast-in",
+                        Animation::new(dur_ms(200, self.state.reduced_motion))
+                            .with_easing(ease_out_quint()),
+                        |el, d| el.opacity(d).mr(px(-18. * (1.0 - d))),
                     ),
             );
         }

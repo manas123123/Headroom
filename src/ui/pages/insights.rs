@@ -276,7 +276,13 @@ pub fn render_insights(
                             }),
                         ),
                 )
-                .child(picker_chips),
+                .child(picker_chips)
+                .with_animation(
+                    "ins-picker-bloom",
+                    Animation::new(crate::design::dur_ms(150, state.reduced_motion))
+                        .with_easing(ease_out_quint()),
+                    |el, d| el.opacity(d).mt(px(-4. * (1.0 - d))),
+                ),
         );
     }
 

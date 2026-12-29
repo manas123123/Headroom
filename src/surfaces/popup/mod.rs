@@ -8,7 +8,10 @@ use crate::{
     state::{Action, AppState},
     surfaces::popup::{fillets::notch_fillets, skins::render_skin_vis},
 };
-use gpui::{AnyElement, FontWeight, PathBuilder, canvas, div, point, prelude::*, px, rgb};
+use gpui::{
+    Animation, AnimationExt, AnyElement, FontWeight, PathBuilder, canvas, div, ease_out_quint,
+    point, prelude::*, px, rgb,
+};
 
 pub struct PopupOpts<'a> {
     pub skin: SkinId,
@@ -292,7 +295,14 @@ pub fn render_popup(
                     .child(label),
             );
         }
-        root = root.child(menu);
+        root = root.child(
+            menu.with_animation(
+                gpui::ElementId::Name(format!("{prefix}-menu-bloom").into()),
+                Animation::new(crate::design::dur_ms(150, state.reduced_motion))
+                    .with_easing(ease_out_quint()),
+                move |el, d| el.opacity(d).mt(px(-4. * scale * (1.0 - d))),
+            ),
+        );
     }
 
     root.into_any_element()

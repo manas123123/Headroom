@@ -11,7 +11,9 @@ use crate::{
         step_slider, toggle_switch, zebra_well,
     },
 };
-use gpui::{AnyElement, FontWeight, div, prelude::*, px, rgb};
+use gpui::{
+    Animation, AnimationExt, AnyElement, FontWeight, div, ease_out_quint, prelude::*, px, rgb,
+};
 
 pub fn render_studio(
     state: &AppState,
@@ -274,7 +276,14 @@ pub fn render_studio(
         .child(header)
         .child(stage)
         .child(pivot)
-        .child(tab_body)
+        .child(
+            div().child(tab_body).with_animation(
+                gpui::ElementId::Name(format!("studio-tab-{:?}", state.studio_tab).into()),
+                Animation::new(crate::design::dur_ms(180, state.reduced_motion))
+                    .with_easing(ease_out_quint()),
+                |el, d| el.opacity(d).mt(px(-5. * (1.0 - d))),
+            ),
+        )
         .into_any_element()
 }
 
