@@ -563,9 +563,12 @@ struct PacerEntry {
     orig_proc: WNDPROC,
     last_paint_ms: u64,
     active_until_ms: u64,
+    hover_until_ms: u64,
     last_mouse_lparam: LPARAM,
     last_size_lparam: LPARAM,
     in_size_move: bool,
+    size_changed_in_loop: bool,
+    client_pixels: u32,
     is_readout: bool,
 }
 
@@ -621,9 +624,12 @@ fn install_hwnd_frame_pacer(hwnd: HWND, is_readout: bool) {
                 orig_proc,
                 last_paint_ms: 0,
                 active_until_ms: pacer_now_ms().saturating_add(220),
+                hover_until_ms: 0,
                 last_mouse_lparam: -1,
                 last_size_lparam: -1,
                 in_size_move: false,
+                size_changed_in_loop: false,
+                client_pixels: 0,
                 is_readout,
             },
         );
@@ -638,6 +644,9 @@ unsafe extern "system" fn frame_pacer_proc(
 ) -> LRESULT {
     const WM_GPUI_FORCE_UPDATE_WINDOW: u32 = WM_USER + 5;
     const WM_MOUSELEAVE: u32 = 0x02A3;
+    const WM_TIMER_MSG: u32 = 0x0113;
+    const SIZE_MOVE_LOOP_TIMER_ID: usize = 1;
+    const MK_LBUTTON_FLAG: usize = 0x0001;
     let key = hwnd as isize;
     let now = pacer_now_ms();
 
@@ -654,7 +663,7 @@ unsafe extern "system" fn frame_pacer_proc(
         return unsafe { DefWindowProcW(hwnd, msg, wparam, lparam) };
     }
 
-    let (orig_proc, drop_paint) = {
+    let (orig_proc, drop_paint, drop_msg) = {
         let Ok(mut guard) = pacer_map().lock() else {
             return unsafe { DefWindowProcW(hwnd, msg, wparam, lparam) };
         };
@@ -663,44 +672,75 @@ unsafe extern "system" fn frame_pacer_proc(
         };
         let orig = entry.orig_proc;
         let mut drop_paint = false;
+        let mut drop_msg = false;
         match msg {
             WM_MOUSEMOVE | WM_NCMOUSEMOVE => {
-                // Short 60ms active window gives instant 60fps hover feedback without feeding
-                // GPUI's 1000ms ProMotion re-present flood on 300 Hz displays.
                 if lparam != entry.last_mouse_lparam {
                     entry.last_mouse_lparam = lparam;
-                    entry.active_until_ms = entry.active_until_ms.max(now.saturating_add(60));
+                    if msg == WM_MOUSEMOVE && (wparam & MK_LBUTTON_FLAG) != 0 {
+                        // Active slider drag or card drag-reorder gets full active cadence.
+                        entry.active_until_ms = entry.active_until_ms.max(now.saturating_add(60));
+                    } else {
+                        // Plain cursor hover uses lighter hover-only cadence on the main shell.
+                        entry.hover_until_ms = entry.hover_until_ms.max(now.saturating_add(50));
+                    }
                 }
             }
             WM_MOUSELEAVE | WM_NCMOUSELEAVE => {
-                entry.active_until_ms = entry.active_until_ms.max(now.saturating_add(60));
+                entry.hover_until_ms = entry.hover_until_ms.max(now.saturating_add(50));
+                entry.last_paint_ms = 0;
             }
             WM_LBUTTONDOWN | WM_LBUTTONUP | WM_RBUTTONDOWN | WM_RBUTTONUP | WM_MBUTTONDOWN
             | WM_MBUTTONUP | WM_NCLBUTTONDOWN | WM_NCLBUTTONUP | WM_KEYDOWN | WM_KEYUP
             | WM_CHAR => {
-                // Instant state changes only need 2-3 frames unless dispatch() marks an animation.
-                entry.active_until_ms = entry.active_until_ms.max(now.saturating_add(90));
+                // Zero-latency paint on clicks and keystrokes.
+                entry.last_paint_ms = 0;
+                entry.active_until_ms = entry.active_until_ms.max(now.saturating_add(80));
             }
             WM_ENTERSIZEMOVE => {
                 // Pure window drags need zero GPUI re-renders — DWM moves the existing swapchain.
                 entry.in_size_move = true;
+                entry.size_changed_in_loop = false;
             }
             WM_EXITSIZEMOVE => {
                 entry.in_size_move = false;
+                entry.size_changed_in_loop = false;
+                entry.last_paint_ms = 0;
                 entry.active_until_ms = entry.active_until_ms.max(now.saturating_add(60));
             }
             WM_MOVE => {
                 // Moving a window never changes client pixels.
             }
             WM_SIZE => {
+                let w = (lparam & 0xFFFF) as u32;
+                let h = ((lparam >> 16) & 0xFFFF) as u32;
+                entry.client_pixels = w.saturating_mul(h);
                 if lparam != entry.last_size_lparam {
                     entry.last_size_lparam = lparam;
+                    if entry.in_size_move {
+                        entry.size_changed_in_loop = true;
+                    }
                     entry.active_until_ms = entry.active_until_ms.max(now.saturating_add(60));
                 }
             }
+            WM_TIMER_MSG if wparam == SIZE_MOVE_LOOP_TIMER_ID => {
+                // GPUI's size/move loop timer fires every 10ms and calls handle_paint_msg directly,
+                // bypassing WM_PAINT. Suppress it completely during pure drags and cap live resize.
+                if entry.in_size_move && !entry.size_changed_in_loop {
+                    drop_msg = true;
+                } else if entry.in_size_move && entry.size_changed_in_loop {
+                    if now.saturating_sub(entry.last_paint_ms) < 50 {
+                        drop_msg = true;
+                    } else {
+                        entry.last_paint_ms = now;
+                    }
+                }
+            }
             WM_GPUI_FORCE_UPDATE_WINDOW => {
-                if !entry.in_size_move {
-                    entry.active_until_ms = entry.active_until_ms.max(now.saturating_add(120));
+                if entry.in_size_move && !entry.size_changed_in_loop {
+                    drop_msg = true;
+                } else {
+                    entry.active_until_ms = entry.active_until_ms.max(now.saturating_add(100));
                 }
             }
             WM_MOUSEWHEEL | WM_MOUSEHWHEEL | WM_ACTIVATE | WM_SETFOCUS | WM_KILLFOCUS
@@ -709,17 +749,20 @@ unsafe extern "system" fn frame_pacer_proc(
             }
             WM_PAINT => {
                 let global_active = UI_ACTIVE_UNTIL_MS.load(Ordering::Relaxed);
-                let local_active = now <= entry.active_until_ms;
-                let is_active = local_active || now <= global_active;
+                let is_active = now <= entry.active_until_ms || now <= global_active;
+                let is_hover = now <= entry.hover_until_ms;
+                let is_large = entry.client_pixels > 400_000;
                 let _ = entry.is_readout;
-                if entry.in_size_move && !local_active {
+                if entry.in_size_move && !entry.size_changed_in_loop {
                     // Suppress redundant GPUI paints while dragging the window across the desktop.
                     drop_paint = true;
                 } else {
                     let min_gap_ms = if entry.in_size_move {
-                        33
+                        50
                     } else if is_active {
-                        16
+                        if is_large { 33 } else { 16 }
+                    } else if is_hover {
+                        if is_large { 55 } else { 25 }
                     } else {
                         1000
                     };
@@ -732,9 +775,12 @@ unsafe extern "system" fn frame_pacer_proc(
             }
             _ => {}
         }
-        (orig, drop_paint)
+        (orig, drop_paint, drop_msg)
     };
 
+    if drop_msg {
+        return 0;
+    }
     if drop_paint {
         unsafe { ValidateRect(hwnd, null()) };
         return 0;
