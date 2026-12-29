@@ -5,7 +5,10 @@ use crate::{
     providers::{COL_OFFSETS, LINE_OFFSETS},
     ui::components::{paint_polyline, rgba_from_rgb},
 };
-use gpui::{AnyElement, FontWeight, canvas, div, pattern_slash, prelude::*, px, relative, rgb};
+use gpui::{
+    AnyElement, Bounds, FontWeight, PathBuilder, canvas, div, fill, pattern_slash, point,
+    prelude::*, px, relative, rgb, size,
+};
 
 pub fn render_skin_vis(
     skin: SkinId,
@@ -37,58 +40,175 @@ pub fn render_skin_vis(
 
     match skin {
         SkinId::Dots => {
-            let mut rows = div().flex().flex_col().gap(s(3.));
-            for row in 0..2 {
-                let mut line = div().flex().gap(s(3.)).w_full();
-                for col in 0..10 {
-                    let frac = dot_fraction(val, row * 10 + col);
-                    line = line.child(
-                        div()
-                            .flex_1()
-                            .h(s(7.))
-                            .rounded_full()
-                            .bg(rgb_a(theme.text, 0.14))
-                            .overflow_hidden()
-                            .child(div().h_full().w(relative(frac)).bg(rgb(bar_rgb))),
-                    );
-                }
-                rows = rows.child(line);
-            }
-            rows.into_any_element()
+            let track_col = rgb_a(theme.text, 0.15);
+            let fill_col = rgb(bar_rgb);
+            canvas(
+                |_, _, _| (),
+                move |b, _, w, _| {
+                    let bw = f32::from(b.size.width);
+                    let bh = f32::from(b.size.height);
+                    let gap = 3.2 * scale;
+                    let diam = ((bw - gap * 9.0) / 10.0).min((bh - gap) / 2.0).max(2.0);
+                    let r = diam * 0.5;
+                    let total_w = diam * 10.0 + gap * 9.0;
+                    let total_h = diam * 2.0 + gap;
+                    let ox = f32::from(b.origin.x) + (bw - total_w) * 0.5;
+                    let oy = f32::from(b.origin.y) + (bh - total_h) * 0.5;
+                    for row in 0..2 {
+                        for col in 0..10 {
+                            let idx = row * 10 + col;
+                            let frac = dot_fraction(val, idx);
+                            let cx = ox + col as f32 * (diam + gap) + r;
+                            let cy = oy + row as f32 * (diam + gap) + r;
+                            // Empty circular dot track
+                            w.paint_quad(
+                                fill(
+                                    Bounds::new(
+                                        point(px(cx - r), px(cy - r)),
+                                        size(px(diam), px(diam)),
+                                    ),
+                                    track_col,
+                                )
+                                .corner_radii(px(r)),
+                            );
+                            if frac >= 0.999 {
+                                w.paint_quad(
+                                    fill(
+                                        Bounds::new(
+                                            point(px(cx - r), px(cy - r)),
+                                            size(px(diam), px(diam)),
+                                        ),
+                                        fill_col,
+                                    )
+                                    .corner_radii(px(r)),
+                                );
+                            } else if frac > 0.001 {
+                                // Exact circular chord clip from left edge to x_cut
+                                let x_rel = (2.0 * frac - 1.0).clamp(-1.0, 1.0);
+                                let half_angle = x_rel.acos(); // 0 at right, PI at left
+                                let steps = 16;
+                                let mut pb = PathBuilder::fill();
+                                for i in 0..=steps {
+                                    let ang = half_angle
+                                        + (std::f32::consts::TAU - 2.0 * half_angle)
+                                            * (i as f32 / steps as f32);
+                                    let p = point(px(cx + r * ang.cos()), px(cy - r * ang.sin()));
+                                    if i == 0 {
+                                        pb.move_to(p);
+                                    } else {
+                                        pb.line_to(p);
+                                    }
+                                }
+                                pb.close();
+                                if let Ok(path) = pb.build() {
+                                    w.paint_path(path, fill_col);
+                                }
+                            }
+                        }
+                    }
+                },
+            )
+            .w_full()
+            .h(s(22.))
+            .into_any_element()
         }
         SkinId::Numerals | SkinId::NumeralsCompact => {
             let sz = if skin == SkinId::NumeralsCompact {
                 22.
             } else {
-                29.
+                30.
+            };
+            let pct_sz = if skin == SkinId::NumeralsCompact {
+                12.
+            } else {
+                15.
+            };
+            let num_color = if rem <= alert_threshold {
+                theme.alert
+            } else {
+                theme.text
             };
             div()
-                .text_size(s(sz))
-                .font_weight(FontWeight::BOLD)
-                .text_color(rgb(if rem <= alert_threshold {
-                    theme.alert
-                } else {
-                    theme.text
-                }))
-                .line_height(px(sz * scale))
-                .child(format!("{val}%"))
+                .flex()
+                .flex_col()
+                .gap(s(4.))
+                .w_full()
+                .child(
+                    div()
+                        .flex()
+                        .items_baseline()
+                        .gap(s(1.5))
+                        .child(
+                            div()
+                                .text_size(s(sz))
+                                .font_weight(FontWeight::BOLD)
+                                .text_color(rgb(num_color))
+                                .line_height(px(sz * scale))
+                                .child(format!("{val}")),
+                        )
+                        .child(
+                            div()
+                                .text_size(s(pct_sz))
+                                .font_weight(FontWeight::SEMIBOLD)
+                                .text_color(rgb_a(num_color, 0.52))
+                                .child("%"),
+                        ),
+                )
+                .child(
+                    div()
+                        .w_full()
+                        .h(s(2.5))
+                        .rounded_full()
+                        .bg(rgb_a(theme.text, 0.14))
+                        .child(
+                            div()
+                                .h_full()
+                                .w(relative(val as f32 / 100.0))
+                                .rounded_full()
+                                .bg(rgb(bar_rgb)),
+                        ),
+                )
                 .into_any_element()
         }
         SkinId::Grid => {
-            let mut grid = div().flex().flex_col().gap(s(1.5)).w_full();
-            for r in 0..4 {
-                let mut row_el = div().flex().gap(s(1.5)).w_full();
-                for c in 0..25 {
-                    let on = grid_filled(val, r, c);
-                    row_el = row_el.child(div().flex_1().h(s(4.5)).rounded(s(1.)).bg(if on {
-                        rgb(bar_rgb)
-                    } else {
-                        rgb_a(theme.text, 0.12)
-                    }));
-                }
-                grid = grid.child(row_el);
-            }
-            grid.into_any_element()
+            let track_col = rgb_a(theme.text, 0.12);
+            let fill_col = rgb(bar_rgb);
+            canvas(
+                |_, _, _| (),
+                move |b, _, w, _| {
+                    let bw = f32::from(b.size.width);
+                    let bh = f32::from(b.size.height);
+                    let gap = 1.6 * scale;
+                    let cell = ((bw - gap * 24.0) / 25.0)
+                        .min((bh - gap * 3.0) / 4.0)
+                        .max(1.5);
+                    let total_w = cell * 25.0 + gap * 24.0;
+                    let total_h = cell * 4.0 + gap * 3.0;
+                    let ox = f32::from(b.origin.x) + (bw - total_w) * 0.5;
+                    let oy = f32::from(b.origin.y) + (bh - total_h) * 0.5;
+                    for r in 0..4 {
+                        for c in 0..25 {
+                            let on = grid_filled(val, r, c);
+                            w.paint_quad(
+                                fill(
+                                    Bounds::new(
+                                        point(
+                                            px(ox + c as f32 * (cell + gap)),
+                                            px(oy + r as f32 * (cell + gap)),
+                                        ),
+                                        size(px(cell), px(cell)),
+                                    ),
+                                    if on { fill_col } else { track_col },
+                                )
+                                .corner_radii(px(1.0 * scale)),
+                            );
+                        }
+                    }
+                },
+            )
+            .w_full()
+            .h(s(22.))
+            .into_any_element()
         }
         SkinId::Lines => {
             let stroke_col = rgba_from_rgb(bar_rgb, 1.0);

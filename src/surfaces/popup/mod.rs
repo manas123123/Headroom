@@ -102,7 +102,12 @@ pub fn render_popup(
         .flex()
         .flex_col()
         .gap(s(8.))
-        .when(opts.fill_window, |d| d.w_full().h_full().overflow_hidden())
+        .when(opts.fill_window && opts.fillets.is_none(), |d| {
+            d.w_full().h_full().overflow_hidden()
+        })
+        .when(opts.fill_window && opts.fillets.is_some(), |d| {
+            d.w_full().h_full()
+        })
         .when(!opts.fill_window, |d| d.w(s(base_w)))
         .when(opts.live && total_pages > 1, |d| {
             let cb = on_action.clone();
@@ -116,16 +121,23 @@ pub fn render_popup(
             })
         })
         .p(s(11.))
-        .rounded(if opts.fillets.is_some() {
-            s(18.)
-        } else {
-            s(14.)
+        .when_some(opts.fillets, |d, pos| match pos {
+            HotPosition::TopCenter => d.rounded_b(s(18.)),
+            HotPosition::BottomCenter => d.rounded_t(s(18.)),
+            HotPosition::MiddleLeft => d.rounded_r(s(18.)),
+            HotPosition::MiddleRight => d.rounded_l(s(18.)),
+            HotPosition::TopLeft => d.rounded_br(s(18.)),
+            HotPosition::TopRight => d.rounded_bl(s(18.)),
+            HotPosition::BottomLeft => d.rounded_tr(s(18.)),
+            HotPosition::BottomRight => d.rounded_tl(s(18.)),
+        })
+        .when(opts.fillets.is_none(), |d| {
+            d.rounded(s(14.))
+                .border_1()
+                .border_color(rgb_a(theme.text, 0.14))
         })
         .bg(rgb(theme.bg))
-        .text_color(rgb(theme.text))
-        .when(opts.fillets.is_none(), |d| {
-            d.border_1().border_color(rgb_a(theme.text, 0.14))
-        });
+        .text_color(rgb(theme.text));
 
     if let Some(pos) = opts.fillets {
         for fillet in notch_fillets(pos, theme.bg) {
@@ -528,11 +540,16 @@ fn render_provider_card(
                             .when(!reset_str.is_empty(), |d| {
                                 d.child(div().text_color(rgb_a(theme.text, 0.56)).child(reset_str))
                             })
-                            .child(
-                                div()
-                                    .font_weight(FontWeight::BOLD)
-                                    .text_color(rgb(theme.text))
-                                    .child(q.fmt_pct(state.show_used)),
+                            .when(
+                                !matches!(opts.skin, SkinId::Numerals | SkinId::NumeralsCompact),
+                                |d| {
+                                    d.child(
+                                        div()
+                                            .font_weight(FontWeight::BOLD)
+                                            .text_color(rgb(theme.text))
+                                            .child(q.fmt_pct(state.show_used)),
+                                    )
+                                },
                             ),
                     ),
             )

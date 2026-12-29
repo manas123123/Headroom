@@ -171,8 +171,15 @@ impl Render for TrayPopup {
             }
         };
 
+        let is_notch = state.popup_mode == PopupMode::Notch;
+        let fillets = is_notch.then_some(state.popup_anchor);
+        let (fl, ft, fr, fb) = fillets.map_or((0., 0., 0., 0.), fillet_insets);
         gpui::div()
             .size_full()
+            .pl(px(fl))
+            .pt(px(ft))
+            .pr(px(fr))
+            .pb(px(fb))
             .font_family(FONT_UI)
             .track_focus(&self.focus_handle)
             .on_key_down(|ev, w, cx| {
@@ -189,7 +196,7 @@ impl Render for TrayPopup {
                 PopupOpts {
                     skin: state.skin,
                     live: true,
-                    fillets: None,
+                    fillets,
                     scaled: true,
                     id_prefix: "tray-pop",
                     max_width: None,
@@ -575,6 +582,7 @@ fn create_popup(cx: &mut AsyncApp) -> Result<HWND, Box<dyn Error>> {
                     origin: point(px(0.), px(0.)),
                     size: size(px(SkinId::Inline.width()), px(POPUP_HEIGHT)),
                 })),
+                window_background: gpui::WindowBackgroundAppearance::Transparent,
                 titlebar: None,
                 show: false,
                 focus: false,
@@ -626,7 +634,12 @@ fn show_popup(
         // Account for any non-client frame delta so the GPUI client area gets the full size.
         let mut win_rect = RECT::default();
         let mut client_rect = RECT::default();
-        if GetWindowRect(hwnd, &mut win_rect) != 0 && GetClientRect(hwnd, &mut client_rect) != 0 {
+        if corner_pos.is_some() {
+            // Clear any window region so the transparent Hot Corner window shows inverted concave fillets unclipped.
+            SetWindowRgn(hwnd, null_mut(), 1);
+        } else if GetWindowRect(hwnd, &mut win_rect) != 0
+            && GetClientRect(hwnd, &mut client_rect) != 0
+        {
             let nc_w = (win_rect.right - win_rect.left) - (client_rect.right - client_rect.left);
             let nc_h = (win_rect.bottom - win_rect.top) - (client_rect.bottom - client_rect.top);
             if nc_w > 0 || nc_h > 0 {
@@ -809,8 +822,9 @@ pub fn run(cx: &mut App) {
                                     None
                                 };
                                 let dims = popup_dimensions(&s);
+                                let (fl, ft, fr, fb) = cp.map_or((0., 0., 0., 0.), fillet_insets);
                                 cx.set_global(TrayState(s));
-                                (dims.0, dims.1, cp)
+                                (dims.0 + fl + fr, dims.1 + ft + fb, cp)
                             }) else {
                                 break;
                             };
@@ -929,6 +943,19 @@ pub fn run(cx: &mut App) {
         let _ = cx.update(|cx| cx.quit());
     })
     .detach();
+}
+
+fn fillet_insets(pos: HotPosition) -> (f32, f32, f32, f32) {
+    match pos {
+        HotPosition::TopCenter => (18., 0., 18., 0.),
+        HotPosition::BottomCenter => (18., 0., 18., 0.),
+        HotPosition::MiddleLeft => (0., 18., 0., 18.),
+        HotPosition::MiddleRight => (0., 18., 0., 18.),
+        HotPosition::TopLeft => (0., 0., 18., 18.),
+        HotPosition::TopRight => (18., 0., 0., 18.),
+        HotPosition::BottomLeft => (0., 18., 18., 0.),
+        HotPosition::BottomRight => (18., 18., 0., 0.),
+    }
 }
 
 fn popup_dimensions(state: &AppState) -> (f32, f32) {

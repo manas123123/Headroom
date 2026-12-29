@@ -216,95 +216,79 @@ pub fn render_providers(
 
     if !enabled.is_empty() {
         page = page.child(section_lbl("Enabled", t));
-        let mut grid = div().flex().flex_col().gap(px(12.));
-        for pair in enabled.chunks(2) {
-            let mut row = div().flex().gap(px(12.)).w_full();
-            for &id in pair {
-                row = row.child(
-                    div()
-                        .flex_1()
-                        .min_w_0()
-                        .child(render_enabled_card(state, id, t, on_action))
-                        .with_animation(
-                            gpui::ElementId::Name(format!("pen-anim-{}", id.0).into()),
-                            Animation::new(dur_ms(MS_PAGE_ENTER, state.reduced_motion))
-                                .with_easing(ease_out_quint()),
-                            |el, d| el.opacity(0.2 + 0.8 * d).mt(px(5. * (1.0 - d))),
-                        ),
-                );
-            }
-            if pair.len() == 1 {
-                row = row.child(div().flex_1());
-            }
-            grid = grid.child(row);
+        let mut grid = div().grid().grid_cols(2).gap(px(12.)).w_full();
+        for &id in &enabled {
+            grid = grid.child(
+                div()
+                    .min_w_0()
+                    .child(render_enabled_card(state, id, t, on_action))
+                    .with_animation(
+                        gpui::ElementId::Name(format!("pen-anim-{}", id.0).into()),
+                        Animation::new(dur_ms(MS_PAGE_ENTER, state.reduced_motion))
+                            .with_easing(ease_out_quint()),
+                        |el, d| el.opacity(0.2 + 0.8 * d).mt(px(5. * (1.0 - d))),
+                    ),
+            );
         }
         page = page.child(grid);
     }
 
     if !available.is_empty() {
         page = page.child(section_lbl("Available", t));
-        let mut grid = div().flex().flex_col().gap(px(10.));
-        for chunk in available.chunks(3) {
-            let mut row = div().flex().gap(px(10.)).w_full();
-            for &id in chunk {
-                let meta = registry::get(id).meta;
-                let cb = on_action.clone();
-                row = row.child(
-                    div()
-                        .flex_1()
-                        .min_w_0()
-                        .flex()
-                        .items_center()
-                        .justify_between()
-                        .gap(px(10.))
-                        .p(px(14.))
-                        .rounded(px(8.))
-                        .bg(c(t.card))
-                        .border_1()
-                        .border_color(c(t.stroke))
-                        .child(
-                            div()
-                                .flex()
-                                .items_center()
-                                .gap(px(10.))
-                                .min_w_0()
-                                .child(provider_mark(id, 30.))
-                                .child(
-                                    div()
-                                        .flex()
-                                        .flex_col()
-                                        .min_w_0()
-                                        .child(
-                                            div()
-                                                .text_size(px(13.))
-                                                .font_weight(FontWeight::SEMIBOLD)
-                                                .text_color(c(t.text))
-                                                .truncate()
-                                                .child(meta.name),
-                                        )
-                                        .child(
-                                            div()
-                                                .text_size(px(11.))
-                                                .text_color(c(t.text_3))
-                                                .child(meta.category.label()),
-                                        ),
-                                ),
+        let mut grid = div().grid().grid_cols(3).gap(px(10.)).w_full();
+        for &id in &available {
+            let meta = registry::get(id).meta;
+            let cb = on_action.clone();
+            grid = grid.child(
+                div()
+                    .min_w_0()
+                    .flex()
+                    .items_center()
+                    .justify_between()
+                    .gap(px(10.))
+                    .p(px(14.))
+                    .rounded(px(8.))
+                    .bg(c(t.card))
+                    .border_1()
+                    .border_color(c(t.stroke))
+                    .child(
+                        div()
+                            .flex()
+                            .items_center()
+                            .gap(px(10.))
+                            .min_w_0()
+                            .child(provider_mark(id, 30.))
+                            .child(
+                                div()
+                                    .flex()
+                                    .flex_col()
+                                    .min_w_0()
+                                    .child(
+                                        div()
+                                            .text_size(px(13.))
+                                            .font_weight(FontWeight::SEMIBOLD)
+                                            .text_color(c(t.text))
+                                            .truncate()
+                                            .child(meta.name),
+                                    )
+                                    .child(
+                                        div()
+                                            .text_size(px(11.))
+                                            .text_color(c(t.text_3))
+                                            .child(meta.category.label()),
+                                    ),
+                            ),
+                    )
+                    .child(
+                        toggle_switch(
+                            gpui::ElementId::Name(format!("ptog-off-{}", id.0).into()),
+                            false,
+                            state.reduced_motion,
+                            t,
                         )
-                        .child(
-                            toggle_switch(
-                                gpui::ElementId::Name(format!("ptog-off-{}", id.0).into()),
-                                false,
-                                state.reduced_motion,
-                                t,
-                            )
-                            .on_click(move |_, w, cx| cb(Action::ToggleProvider(id), w, cx)),
-                        ),
-                );
-            }
-            for _ in chunk.len()..3 {
-                row = row.child(div().flex_1());
-            }
-            grid = grid.child(row);
+                        .on_click(move |_, w, cx| cb(Action::ToggleProvider(id), w, cx)),
+                    ),
+            );
         }
         page = page.child(grid);
     }
