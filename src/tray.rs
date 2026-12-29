@@ -49,6 +49,8 @@ impl Global for TrayState {}
 struct PopupAnim {
     seq: u64,
     closing: bool,
+    target_w: f32,
+    target_h: f32,
 }
 impl Global for PopupAnim {}
 struct FullWindow(WindowHandle<HeadroomApp>);
@@ -261,49 +263,151 @@ impl Render for TrayPopup {
         let fillets = is_notch.then_some(state.popup_anchor);
         let (fl, ft, fr, fb) = fillets.map_or((0., 0., 0., 0.), fillet_insets);
         let anim = cx.try_global::<PopupAnim>().copied().unwrap_or_default();
-        let (dx, dy) = match (state.popup_mode, state.popup_anchor) {
-            (
-                PopupMode::Notch,
-                HotPosition::TopLeft | HotPosition::TopCenter | HotPosition::TopRight,
-            ) => (0.0, -18.0),
-            (PopupMode::Notch, HotPosition::MiddleLeft) => (-18.0, 0.0),
-            (PopupMode::Notch, HotPosition::MiddleRight) => (18.0, 0.0),
-            (
-                PopupMode::Notch,
-                HotPosition::BottomLeft | HotPosition::BottomCenter | HotPosition::BottomRight,
-            ) => (0.0, 18.0),
-            (PopupMode::Tray, _) => (0.0, 12.0),
+        let (fallback_w, fallback_h) = popup_dimensions(&state);
+        let target_w = if anim.target_w > 0.0 {
+            anim.target_w
+        } else {
+            fallback_w
         };
-        let pop_el = render_popup(
-            &state,
-            PopupOpts {
-                skin: state.skin,
-                live: true,
-                fillets,
-                scaled: true,
-                id_prefix: "tray-pop",
-                max_width: None,
-                fill_window: true,
-            },
-            on_action,
-        );
+        let target_h = if anim.target_h > 0.0 {
+            anim.target_h
+        } else {
+            fallback_h
+        };
         let closing = anim.closing;
-        let anim_ms = if closing { 180 } else { 260 };
-        let animated = gpui::div().w_full().child(pop_el).with_animation(
-            gpui::ElementId::Name(
-                format!(
-                    "tray-pop-{}-{}",
-                    if closing { "out" } else { "in" },
-                    anim.seq
+        let theme = state.active_theme();
+        let scale = state.popup_scale as f32 / 100.0;
+        let corner_r = px(18.0 * scale);
+
+        let animated = if let Some(pos) = fillets {
+            let pop_el = render_popup(
+                &state,
+                PopupOpts {
+                    skin: state.skin,
+                    live: true,
+                    fillets: Some(pos),
+                    external_fillets: true,
+                    scaled: true,
+                    id_prefix: "tray-pop",
+                    max_width: None,
+                    fill_window: false,
+                },
+                on_action,
+            );
+            let (sx0, sy0) = match pos {
+                HotPosition::TopCenter | HotPosition::BottomCenter => (0.72_f32, 0.52_f32),
+                HotPosition::MiddleLeft | HotPosition::MiddleRight => (0.52_f32, 0.72_f32),
+                HotPosition::TopLeft
+                | HotPosition::TopRight
+                | HotPosition::BottomLeft
+                | HotPosition::BottomRight => (0.68_f32, 0.68_f32),
+            };
+            let mut clip_box = gpui::div()
+                .size_full()
+                .overflow_hidden()
+                .bg(rgb(theme.bg))
+                .flex()
+                .flex_col()
+                .when(
+                    matches!(
+                        pos,
+                        HotPosition::BottomLeft
+                            | HotPosition::BottomCenter
+                            | HotPosition::BottomRight
+                    ),
+                    |d| d.justify_end(),
                 )
-                .into(),
-            ),
-            Animation::new(dur_ms(anim_ms, state.reduced_motion)).with_easing(ease_out_quint()),
-            move |el, d| {
-                let p = if closing { d } else { 1.0 - d };
-                el.opacity(1.0 - p).mt(px(dy * p)).ml(px(dx * p))
-            },
-        );
+                .when(
+                    matches!(pos, HotPosition::MiddleLeft | HotPosition::MiddleRight),
+                    |d| d.justify_center(),
+                )
+                .when(
+                    matches!(
+                        pos,
+                        HotPosition::TopRight | HotPosition::MiddleRight | HotPosition::BottomRight
+                    ),
+                    |d| d.items_end(),
+                )
+                .when(
+                    matches!(pos, HotPosition::TopCenter | HotPosition::BottomCenter),
+                    |d| d.items_center(),
+                );
+            clip_box = match pos {
+                HotPosition::TopCenter => clip_box.rounded_b(corner_r),
+                HotPosition::BottomCenter => clip_box.rounded_t(corner_r),
+                HotPosition::MiddleLeft => clip_box.rounded_r(corner_r),
+                HotPosition::MiddleRight => clip_box.rounded_l(corner_r),
+                HotPosition::TopLeft => clip_box.rounded_br(corner_r),
+                HotPosition::TopRight => clip_box.rounded_bl(corner_r),
+                HotPosition::BottomLeft => clip_box.rounded_tr(corner_r),
+                HotPosition::BottomRight => clip_box.rounded_tl(corner_r),
+            };
+            clip_box = clip_box.child(pop_el);
+
+            let mut morph_box = gpui::div().relative().child(clip_box);
+            for fillet in crate::surfaces::popup::fillets::notch_fillets(pos, theme.bg) {
+                morph_box = morph_box.child(fillet);
+            }
+            let anim_ms = if closing { 200 } else { 320 };
+            morph_box
+                .with_animation(
+                    gpui::ElementId::Name(
+                        format!(
+                            "tray-pop-{}-{}",
+                            if closing { "out" } else { "in" },
+                            anim.seq
+                        )
+                        .into(),
+                    ),
+                    Animation::new(dur_ms(anim_ms, state.reduced_motion))
+                        .with_easing(ease_out_quint()),
+                    move |el, d| {
+                        let t = if closing { 1.0 - d } else { d };
+                        let cur_w = target_w * (sx0 + (1.0 - sx0) * t);
+                        let cur_h = target_h * (sy0 + (1.0 - sy0) * t);
+                        let alpha = (t / 0.45).clamp(0.0, 1.0);
+                        el.w(px(cur_w)).h(px(cur_h)).opacity(alpha)
+                    },
+                )
+                .into_any_element()
+        } else {
+            let pop_el = render_popup(
+                &state,
+                PopupOpts {
+                    skin: state.skin,
+                    live: true,
+                    fillets: None,
+                    external_fillets: false,
+                    scaled: true,
+                    id_prefix: "tray-pop",
+                    max_width: None,
+                    fill_window: true,
+                },
+                on_action,
+            );
+            let anim_ms = if closing { 170 } else { 240 };
+            gpui::div()
+                .size_full()
+                .child(pop_el)
+                .with_animation(
+                    gpui::ElementId::Name(
+                        format!(
+                            "tray-pop-{}-{}",
+                            if closing { "out" } else { "in" },
+                            anim.seq
+                        )
+                        .into(),
+                    ),
+                    Animation::new(dur_ms(anim_ms, state.reduced_motion))
+                        .with_easing(ease_out_quint()),
+                    move |el, d| {
+                        let p = if closing { d } else { 1.0 - d };
+                        el.opacity(1.0 - p).mt(px(10.0 * p))
+                    },
+                )
+                .into_any_element()
+        };
+
         gpui::div()
             .size_full()
             .flex()
@@ -325,6 +429,22 @@ impl Render for TrayPopup {
                     Some(HotPosition::MiddleLeft | HotPosition::MiddleRight)
                 ),
                 |d| d.justify_center(),
+            )
+            .when(
+                matches!(
+                    fillets,
+                    Some(
+                        HotPosition::TopRight | HotPosition::MiddleRight | HotPosition::BottomRight
+                    )
+                ),
+                |d| d.items_end(),
+            )
+            .when(
+                matches!(
+                    fillets,
+                    Some(HotPosition::TopCenter | HotPosition::BottomCenter)
+                ),
+                |d| d.items_center(),
             )
             .pl(px(fl))
             .pt(px(ft))
@@ -910,7 +1030,13 @@ pub fn hide_popup(window: &Window) {
 }
 
 fn hide_popup_animated(hwnd: HWND, cx: &mut App) {
-    let reduced = cx.global::<TrayState>().0.reduced_motion;
+    let state = &cx.global::<TrayState>().0;
+    let reduced = state.reduced_motion;
+    let wait_ms = if state.popup_mode == PopupMode::Notch {
+        210
+    } else {
+        180
+    };
     if reduced {
         unsafe { ShowWindowAsync(hwnd, SW_HIDE) };
         return;
@@ -920,13 +1046,18 @@ fn hide_popup_animated(hwnd: HWND, cx: &mut App) {
         return;
     }
     let seq = prev.seq.wrapping_add(1);
-    cx.set_global(PopupAnim { seq, closing: true });
+    cx.set_global(PopupAnim {
+        seq,
+        closing: true,
+        target_w: prev.target_w,
+        target_h: prev.target_h,
+    });
     if let Some(pop) = cx.try_global::<PopupWindow>().map(|p| p.0) {
         let _ = pop.update(cx, |_, _, cx| cx.notify());
     }
     cx.spawn(async move |cx| {
         cx.background_executor()
-            .timer(std::time::Duration::from_millis(180))
+            .timer(std::time::Duration::from_millis(wait_ms))
             .await;
         let still_closing = cx
             .update(|cx| {
@@ -1351,6 +1482,8 @@ pub fn run(cx: &mut App) {
                                 cx.set_global(PopupAnim {
                                     seq: next_seq,
                                     closing: false,
+                                    target_w: dims.0,
+                                    target_h: dims.1,
                                 });
                                 cx.set_global(TrayState(s));
                                 (dims.0 + fl + fr, dims.1 + ft + fb, cp)
@@ -1412,6 +1545,8 @@ pub fn run(cx: &mut App) {
                                                 cx.set_global(PopupAnim {
                                                     seq: cur.seq.wrapping_add(1),
                                                     closing: false,
+                                                    target_w: cur.target_w,
+                                                    target_h: cur.target_h,
                                                 });
                                                 if let Some(pop) =
                                                     cx.try_global::<PopupWindow>().map(|p| p.0)

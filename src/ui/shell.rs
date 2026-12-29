@@ -542,6 +542,7 @@ impl Render for HeadroomApp {
                     skin: self.state.skin,
                     live: true,
                     fillets,
+                    external_fillets: false,
                     scaled: true,
                     id_prefix: "live-pop",
                     max_width: None,

@@ -17,6 +17,7 @@ pub struct PopupOpts<'a> {
     pub skin: SkinId,
     pub live: bool,
     pub fillets: Option<HotPosition>,
+    pub external_fillets: bool,
     pub scaled: bool,
     pub id_prefix: &'a str,
     pub max_width: Option<f32>,
@@ -137,7 +138,9 @@ pub fn render_popup(
         .bg(rgb(theme.bg))
         .text_color(rgb(theme.text));
 
-    if let Some(pos) = opts.fillets {
+    if let Some(pos) = opts.fillets
+        && !opts.external_fillets
+    {
         for fillet in notch_fillets(pos, theme.bg) {
             root = root.child(fillet);
         }

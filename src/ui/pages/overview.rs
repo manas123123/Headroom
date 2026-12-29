@@ -305,6 +305,7 @@ pub fn render_overview(
                                 skin: state.skin,
                                 live: true,
                                 fillets: None,
+                                external_fillets: false,
                                 scaled: false,
                                 id_prefix: "ov-prev",
                                 max_width: Some(292.),
