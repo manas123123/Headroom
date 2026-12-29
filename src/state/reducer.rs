@@ -12,6 +12,7 @@ pub enum SideEffect {
     SyncTrayState,
     CopyInsightsJson,
     ShowDesktopNotch,
+    ShowDesktopFloat,
 }
 
 pub fn reduce(state: &mut AppState, action: Action) -> SideEffect {
@@ -328,6 +329,7 @@ pub fn reduce(state: &mut AppState, action: Action) -> SideEffect {
             };
             state.popup_open = !state.popup_open;
             state.popup_menu = false;
+            return SideEffect::ShowDesktopFloat;
         }
         Action::TestNotch => {
             state.popup_mode = PopupMode::Notch;

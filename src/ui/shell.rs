@@ -144,6 +144,15 @@ impl HeadroomApp {
                     f(PopupMode::Notch, cx);
                 }
             }
+            SideEffect::ShowDesktopFloat => {
+                if let Some(f) = &self.on_desktop_popup {
+                    self.state.popup_open = false;
+                    if let Some(sync) = &self.on_sync_tray {
+                        sync(&self.state, cx);
+                    }
+                    f(PopupMode::Tray, cx);
+                }
+            }
             SideEffect::None => {}
         }
         cx.notify();

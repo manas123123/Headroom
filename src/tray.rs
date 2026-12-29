@@ -141,6 +141,7 @@ enum Event {
     ShowTray(RECT, HWND),
     HotCorner(RECT),
     ShowDesktopNotch,
+    ShowDesktopFloat,
     Open(Page),
     Menu(POINT),
     ExplorerStarted,
@@ -1125,10 +1126,12 @@ pub fn open_full_window(page: Page, cx: &mut App) -> gpui::Result<()> {
                     sync_hot_watch(cx);
                 }));
                 app.on_desktop_popup = Some(Box::new(move |mode, _| {
-                    if mode == PopupMode::Notch
-                        && let Some(tx) = &events_pop
-                    {
-                        let _ = tx.try_send(Event::ShowDesktopNotch);
+                    if let Some(tx) = &events_pop {
+                        let ev = match mode {
+                            PopupMode::Notch => Event::ShowDesktopNotch,
+                            PopupMode::Tray => Event::ShowDesktopFloat,
+                        };
+                        let _ = tx.try_send(ev);
                     }
                 }));
                 app.on_hide_or_quit = Some(Box::new(move |quit, cx| {
@@ -1450,8 +1453,18 @@ pub fn run(cx: &mut App) {
                         }
                     }));
                 }
-                Event::ShowTray(_, _) | Event::HotCorner(_) | Event::ShowDesktopNotch => {
+                Event::ShowTray(_, _)
+                | Event::HotCorner(_)
+                | Event::ShowDesktopNotch
+                | Event::ShowDesktopFloat => {
                     hover_pending = None;
+                    if matches!(event, Event::ShowDesktopFloat)
+                        && let Some(window) = popup
+                        && unsafe { IsWindowVisible(window) } != 0
+                    {
+                        let _ = cx.update(|cx| hide_popup_animated(window, cx));
+                        continue;
+                    }
                     let (anchor, from_corner, from_button, icon_surface) = match event {
                         Event::ShowTray(bounds, surface) => (bounds, false, false, surface),
                         Event::HotCorner(bounds) => (bounds, true, false, unsafe {
@@ -1470,6 +1483,57 @@ pub fn run(cx: &mut App) {
                                 })
                                 .unwrap_or_default();
                             (bounds, true, true, null_mut())
+                        }
+                        Event::ShowDesktopFloat => {
+                            let rw_rect = cx
+                                .update(|cx| {
+                                    let tray_only = cx.global::<TrayState>().0.tray_only;
+                                    if tray_only {
+                                        return None;
+                                    }
+                                    cx.try_global::<ReadoutWindow>().and_then(|rw| {
+                                        let mut rect = RECT::default();
+                                        (unsafe { GetWindowRect(rw.hwnd, &mut rect) } != 0)
+                                            .then_some(rect)
+                                    })
+                                })
+                                .ok()
+                                .flatten();
+                            let bounds = if let Some(rect) = rw_rect {
+                                rect
+                            } else {
+                                let icon_r = tray.icon_rect(POINT { x: 0, y: 0 });
+                                if icon_r.right - icon_r.left > 1
+                                    || icon_r.left != 0
+                                    || icon_r.top != 0
+                                {
+                                    icon_r
+                                } else {
+                                    use windows_sys::Win32::Graphics::Gdi::{
+                                        MONITOR_DEFAULTTOPRIMARY, MonitorFromPoint,
+                                    };
+                                    let mon = unsafe {
+                                        MonitorFromPoint(POINT::default(), MONITOR_DEFAULTTOPRIMARY)
+                                    };
+                                    let mut info = MONITORINFO {
+                                        cbSize: size_of::<MONITORINFO>() as u32,
+                                        ..Default::default()
+                                    };
+                                    if !mon.is_null()
+                                        && unsafe { GetMonitorInfoW(mon, &mut info) } != 0
+                                    {
+                                        RECT {
+                                            left: info.rcWork.right - 1,
+                                            top: info.rcWork.bottom,
+                                            right: info.rcWork.right,
+                                            bottom: info.rcWork.bottom + 1,
+                                        }
+                                    } else {
+                                        icon_r
+                                    }
+                                }
+                            };
+                            (bounds, false, true, null_mut())
                         }
                         _ => unreachable!(),
                     };
