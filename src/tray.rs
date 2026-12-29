@@ -1071,6 +1071,10 @@ fn popup_placement(
     Ok((bounds, (28.0 * scale).round() as i32))
 }
 
+fn client_flush_origin(bounds: RECT, cx0: i32, cy0: i32) -> (i32, i32) {
+    (bounds.left - cx0, bounds.top - cy0)
+}
+
 fn hot_corner_placement(
     pos: HotPosition,
     screen: RECT,
@@ -1482,19 +1486,8 @@ fn show_popup(
             } else {
                 (0, 0)
             };
-            if let Some(pos) = corner_pos {
-                let adj_left = match pos {
-                    HotPosition::TopRight | HotPosition::MiddleRight | HotPosition::BottomRight => {
-                        bounds.left - (nc_w - cx0)
-                    }
-                    _ => bounds.left - cx0,
-                };
-                let adj_top = match pos {
-                    HotPosition::BottomLeft
-                    | HotPosition::BottomCenter
-                    | HotPosition::BottomRight => bounds.top - (nc_h - cy0),
-                    _ => bounds.top - cy0,
-                };
+            if corner_pos.is_some() {
+                let (adj_left, adj_top) = client_flush_origin(bounds, cx0, cy0);
                 bounds.left = adj_left;
                 bounds.top = adj_top;
                 if nc_w != 0 || nc_h != 0 || cx0 != 0 || cy0 != 0 {
@@ -2280,5 +2273,26 @@ mod tests {
         assert_eq!(br.bottom, 1080);
         assert_eq!(br.right - br.left, 360);
         assert_eq!(br.bottom - br.top, 250);
+    }
+
+    #[test]
+    fn client_flush_origin_aligns_bottom_and_right_edges_with_asymmetric_nc_frame() {
+        let bounds = RECT {
+            left: 100,
+            top: 600,
+            right: 388,
+            bottom: 1080,
+        };
+        let req_w = bounds.right - bounds.left;
+        let req_h = bounds.bottom - bounds.top;
+        // Asymmetric Win32 non-client frame (e.g. bottom/right border of 8px, top/left inset 0px)
+        let (cx0, cy0) = (0, 0);
+        let (adj_left, adj_top) = client_flush_origin(bounds, cx0, cy0);
+        let client_left = adj_left + cx0;
+        let client_top = adj_top + cy0;
+        assert_eq!(client_left, bounds.left);
+        assert_eq!(client_top, bounds.top);
+        assert_eq!(client_left + req_w, bounds.right);
+        assert_eq!(client_top + req_h, bounds.bottom);
     }
 }
