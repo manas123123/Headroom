@@ -264,7 +264,7 @@ impl HeadroomApp {
             action,
             Action::SetPopupScale(_) | Action::SetAlertThreshold(_) | Action::SetCustomColor { .. }
         ) {
-            35
+            16
         } else {
             80
         };

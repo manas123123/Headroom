@@ -564,7 +564,6 @@ struct PacerEntry {
     last_paint_ms: u64,
     active_until_ms: u64,
     hover_until_ms: u64,
-    drag_until_ms: u64,
     last_mouse_lparam: LPARAM,
     last_size_lparam: LPARAM,
     in_size_move: bool,
@@ -632,7 +631,6 @@ fn install_hwnd_frame_pacer(hwnd: HWND, is_readout: bool) {
                 last_paint_ms: 0,
                 active_until_ms: pacer_now_ms().saturating_add(220),
                 hover_until_ms: 0,
-                drag_until_ms: 0,
                 last_mouse_lparam: -1,
                 last_size_lparam: -1,
                 in_size_move: false,
@@ -701,7 +699,6 @@ unsafe extern "system" fn frame_pacer_proc(
             }
             WM_LBUTTONUP => {
                 DRAG_ACTIVE_UNTIL_MS.store(0, Ordering::Relaxed);
-                entry.drag_until_ms = 0;
                 entry.last_paint_ms = 0;
                 entry.active_until_ms = entry.active_until_ms.max(now.saturating_add(80));
             }
@@ -1421,7 +1418,6 @@ pub fn open_full_window(page: Page, cx: &mut App) -> gpui::Result<()> {
                 app.on_sync_tray = Some(Box::new(|next_state, cx| {
                     cx.set_global(TrayState(next_state.clone()));
                     sync_hot_watch(cx);
-                    mark_ui_active();
                 }));
                 app.on_desktop_popup = Some(Box::new(move |mode, _| {
                     if let Some(tx) = &events_pop {
