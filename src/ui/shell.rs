@@ -659,9 +659,19 @@ impl Render for HeadroomApp {
         // Active page body
         let sidebar_w = if collapsed { 58. } else { 232. };
         let content_width = (f32::from(window.viewport_size().width) - sidebar_w - 64.).max(320.);
+        let scale_factor = window.scale_factor();
         let page_el = match self.state.page {
-            Page::Overview => render_overview(&self.state, t, &on_action),
-            Page::Insights => render_insights(&self.state, t, &self.closing, &on_action),
+            Page::Overview => {
+                render_overview(&self.state, t, content_width, scale_factor, &on_action)
+            }
+            Page::Insights => render_insights(
+                &self.state,
+                t,
+                &self.closing,
+                content_width,
+                scale_factor,
+                &on_action,
+            ),
             Page::Providers => {
                 render_providers(&self.state, t, &self.closing, content_width, &on_action)
             }

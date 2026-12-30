@@ -64,6 +64,12 @@ pub fn render_popup(
         .max_width
         .map_or(opts.skin.width(), |mw| opts.skin.width().min(mw));
     let two_col = !opts.skin.stacked() && ids.len() >= 2 && opts.skin != SkinId::CompactRows;
+    let card_inner_w = if two_col {
+        ((base_w - 22.0 - 7.0) * 0.5 - 18.0) * scale
+    } else {
+        (base_w - 22.0 - 18.0) * scale
+    }
+    .max(48.0);
 
     let mut cards_wrap = div()
         .w_full()
@@ -80,7 +86,13 @@ pub fn render_popup(
             .gap(s(7.));
         for &id in ids {
             grid = grid.child(div().w_full().min_w_0().child(render_provider_card(
-                state, id, &opts, scale, true, &on_action,
+                state,
+                id,
+                &opts,
+                scale,
+                true,
+                card_inner_w,
+                &on_action,
             )));
         }
         cards_wrap = grid;
@@ -100,7 +112,13 @@ pub fn render_popup(
     } else {
         for &id in ids {
             cards_wrap = cards_wrap.child(render_provider_card(
-                state, id, &opts, scale, false, &on_action,
+                state,
+                id,
+                &opts,
+                scale,
+                false,
+                card_inner_w,
+                &on_action,
             ));
         }
     }
@@ -347,6 +365,7 @@ fn render_provider_card(
     opts: &PopupOpts<'_>,
     scale: f32,
     two_col: bool,
+    card_inner_w: f32,
     on_action: &(impl Fn(Action, &mut gpui::Window, &mut gpui::App) + 'static + Clone),
 ) -> AnyElement {
     let s = |v: f32| px(v * scale);
@@ -476,6 +495,7 @@ fn render_provider_card(
                     state.show_used,
                     state.alert_threshold,
                     scale,
+                    card_inner_w,
                 )))
                 .child(
                     div()
@@ -546,6 +566,7 @@ fn render_provider_card(
                         state.show_used,
                         state.alert_threshold,
                         scale,
+                        card_inner_w,
                     ))
                     .child(
                         div()
@@ -639,6 +660,7 @@ fn render_provider_card(
                 state.show_used,
                 state.alert_threshold,
                 scale,
+                card_inner_w,
             ));
         if opts.skin == SkinId::Inline {
             btn = btn.gap(s(3.));

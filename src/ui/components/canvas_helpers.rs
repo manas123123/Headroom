@@ -277,18 +277,27 @@ fn hash_f32_q(hash: &mut u64, v: f32) {
 }
 
 /// Builds a resvg-safe SVG for the Overview history line chart (5 grid lines + provider series).
-pub fn history_chart_svg(series: &[(u32, Vec<(f32, f32)>)], grid_col: u32) -> String {
+pub fn history_chart_svg(
+    series: &[(u32, Vec<(f32, f32)>)],
+    grid_col: u32,
+    width_px: f32,
+    height_px: f32,
+    dpr: f32,
+) -> String {
     use std::fmt::Write as _;
-    let w = 600.0_f32;
-    let h = 138.0_f32;
+    let w = width_px.clamp(120.0, 3200.0).round();
+    let h = height_px.clamp(40.0, 800.0).round();
+    let scale = dpr.clamp(1.0, 3.0);
+    let pw = (w * scale).round() as u32;
+    let ph = (h * scale).round() as u32;
     let (grid_hex, grid_a) = svg_hex_alpha(grid_col);
     let mut svg = String::with_capacity(512 + series.len() * 160);
     let _ = write!(
         svg,
-        r#"<svg width="600" height="138" viewBox="0 0 600 138" preserveAspectRatio="none" xmlns="http://www.w3.org/2000/svg">"#
+        r#"<svg width="{pw}" height="{ph}" viewBox="0 0 {w:.0} {h:.0}" xmlns="http://www.w3.org/2000/svg">"#
     );
     for step in 0..=4 {
-        let y = (step as f32 / 4.0) * h;
+        let y = ((step as f32 / 4.0) * h).clamp(0.5, (h - 0.5).max(0.5));
         let _ = write!(
             svg,
             r#"<line x1="0" y1="{y:.2}" x2="{w:.0}" y2="{y:.2}" stroke="{grid_hex}" stroke-opacity="{grid_a:.3}" stroke-width="1"/>"#
@@ -307,7 +316,9 @@ pub fn history_chart_svg(series: &[(u32, Vec<(f32, f32)>)], grid_col: u32) -> St
             if i > 0 {
                 svg.push(' ');
             }
-            let _ = write!(svg, "{:.2},{:.2}", x * w, y * h);
+            let px_x = (x.clamp(0.0, 1.0) * w).clamp(1.0, (w - 1.0).max(1.0));
+            let px_y = (y.clamp(0.0, 1.0) * h).clamp(1.5, (h - 1.5).max(1.5));
+            let _ = write!(svg, "{px_x:.2},{px_y:.2}");
         }
         svg.push_str(r#""/>"#);
     }
@@ -315,12 +326,25 @@ pub fn history_chart_svg(series: &[(u32, Vec<(f32, f32)>)], grid_col: u32) -> St
     svg
 }
 
-/// Renders the Overview history line chart as a cached SVG sprite (zero 4x MSAA path passes).
-pub fn history_chart_svg_el(series: &[(u32, Vec<(f32, f32)>)], grid_col: u32) -> AnyElement {
+/// Renders the Overview history line chart as a cached HiDPI SVG sprite (zero 4x MSAA paths).
+pub fn history_chart_svg_el(
+    series: &[(u32, Vec<(f32, f32)>)],
+    grid_col: u32,
+    width_px: f32,
+    height_px: f32,
+    dpr: f32,
+) -> AnyElement {
     thread_local! {
         static HIST_CACHE: RefCell<HashMap<u64, Arc<Image>>> = RefCell::new(HashMap::new());
     }
+    let w = width_px.clamp(120.0, 3200.0).round();
+    let h = height_px.clamp(40.0, 800.0).round();
+    let scale = dpr.clamp(1.0, 3.0);
+    let pw = (w * scale).round() as u32;
+    let ph = (h * scale).round() as u32;
     let mut key = 0xcbf29ce484222325_u64;
+    fnv1a_step(&mut key, &pw.to_le_bytes());
+    fnv1a_step(&mut key, &ph.to_le_bytes());
     fnv1a_step(&mut key, &grid_col.to_le_bytes());
     for (col, pts) in series {
         fnv1a_step(&mut key, &col.to_le_bytes());
@@ -338,13 +362,14 @@ pub fn history_chart_svg_el(series: &[(u32, Vec<(f32, f32)>)], grid_col: u32) ->
         if map.len() >= 32 {
             map.clear();
         }
-        let svg = history_chart_svg(series, grid_col);
+        let svg = history_chart_svg(series, grid_col, w, h, scale);
         let built = Arc::new(Image::from_bytes(ImageFormat::Svg, svg.into_bytes()));
         map.insert(key, built.clone());
         built
     });
     img(image)
-        .size_full()
+        .w_full()
+        .h_full()
         .object_fit(gpui::ObjectFit::Fill)
         .into_any_element()
 }
@@ -367,10 +392,16 @@ pub fn burndown_chart_svg(
     ideal_col: u32,
     now_col: u32,
     dot_ring_col: u32,
+    width_px: f32,
+    height_px: f32,
+    dpr: f32,
 ) -> String {
     use std::fmt::Write as _;
-    let w = 760.0_f32;
-    let h = 176.0_f32;
+    let w = width_px.clamp(120.0, 3200.0).round();
+    let h = height_px.clamp(60.0, 800.0).round();
+    let scale = dpr.clamp(1.0, 3.0);
+    let pw = (w * scale).round() as u32;
+    let ph = (h * scale).round() as u32;
     let (grid_hex, grid_a) = svg_hex_alpha(grid_col);
     let (band_hex, band_a) = svg_hex_alpha(err_band);
     let (err_hex, err_a) = svg_hex_alpha(err_col);
@@ -381,10 +412,10 @@ pub fn burndown_chart_svg(
     let mut svg = String::with_capacity(1024 + tracks.len() * 280);
     let _ = write!(
         svg,
-        r#"<svg width="760" height="176" viewBox="0 0 760 176" preserveAspectRatio="none" xmlns="http://www.w3.org/2000/svg">"#
+        r#"<svg width="{pw}" height="{ph}" viewBox="0 0 {w:.0} {h:.0}" xmlns="http://www.w3.org/2000/svg">"#
     );
     for s in 0..=4 {
-        let y = (s as f32 / 4.0) * h;
+        let y = ((s as f32 / 4.0) * h).clamp(0.5, (h - 0.5).max(0.5));
         let _ = write!(
             svg,
             r#"<line x1="0" y1="{y:.2}" x2="{w:.0}" y2="{y:.2}" stroke="{grid_hex}" stroke-opacity="{grid_a:.3}" stroke-width="1"/>"#
@@ -413,6 +444,8 @@ pub fn burndown_chart_svg(
         r#"<line x1="{nx:.2}" y1="0" x2="{nx:.2}" y2="{h:.0}" stroke="{now_hex}" stroke-opacity="{now_a:.3}" stroke-width="1.2"/>"#
     );
     // Series fills, polylines, forecasts, and endpoint dots
+    let max_x = (w - 4.0).max(4.0);
+    let max_y = (h - 4.0).max(4.0);
     for tr in tracks {
         if tr.points.len() < 2 {
             continue;
@@ -423,13 +456,20 @@ pub fn burndown_chart_svg(
         let _ = write!(
             svg,
             r#"<polygon fill="{hex}" fill-opacity="{fill_a:.3}" points="{:.2},{h:.2} "#,
-            tr.points[0].0 * w
+            tr.points[0].0.clamp(0.0, 1.0) * w
         );
         for &(x, y) in &tr.points {
-            let _ = write!(svg, "{:.2},{:.2} ", x * w, y * h);
+            let _ = write!(
+                svg,
+                "{:.2},{:.2} ",
+                x.clamp(0.0, 1.0) * w,
+                y.clamp(0.0, 1.0) * h
+            );
         }
         let last = tr.points[tr.points.len() - 1];
-        let _ = write!(svg, r#"{:.2},{h:.2}"/>"#, last.0 * w);
+        let lx = last.0.clamp(0.0, 1.0) * w;
+        let ly = last.1.clamp(0.0, 1.0) * h;
+        let _ = write!(svg, r#"{lx:.2},{h:.2}"/>"#);
         // Solid actual polyline
         let _ = write!(
             svg,
@@ -439,15 +479,18 @@ pub fn burndown_chart_svg(
             if i > 0 {
                 svg.push(' ');
             }
-            let _ = write!(svg, "{:.2},{:.2}", x * w, y * h);
+            let _ = write!(
+                svg,
+                "{:.2},{:.2}",
+                x.clamp(0.0, 1.0) * w,
+                y.clamp(0.0, 1.0) * h
+            );
         }
         svg.push_str(r#""/>"#);
-        // Forecast dashed line + projected endpoint marker
+        // Forecast dashed line + projected endpoint marker clamped inside plot bounds
         if let Some((fx, fy)) = tr.forecast_end {
-            let lx = last.0 * w;
-            let ly = last.1 * h;
-            let fpx = fx * w;
-            let fpy = fy * h;
+            let fpx = (fx.clamp(0.0, 1.0) * w).clamp(4.0, max_x);
+            let fpy = (fy.clamp(0.0, 1.0) * h).clamp(4.0, max_y);
             let proj_a = (alpha * 0.85).clamp(0.0, 1.0);
             let _ = write!(
                 svg,
@@ -460,8 +503,8 @@ pub fn burndown_chart_svg(
             );
         }
         // Now dot with outer card-solid ring
-        let npx = last.0 * w;
-        let npy = last.1 * h;
+        let npx = lx.clamp(4.0, max_x);
+        let npy = ly.clamp(4.0, max_y);
         let _ = write!(
             svg,
             r#"<circle cx="{npx:.2}" cy="{npy:.2}" r="5.5" fill="{ring_hex}" fill-opacity="{ring_a:.3}"/>"#
@@ -475,7 +518,7 @@ pub fn burndown_chart_svg(
     svg
 }
 
-/// Renders the Insights Burn-Down Forecast chart as a cached SVG sprite (zero 4x MSAA paths).
+/// Renders the Insights Burn-Down Forecast chart as a cached HiDPI SVG sprite (zero 4x MSAA paths).
 #[allow(clippy::too_many_arguments)]
 pub fn burndown_chart_svg_el(
     tracks: &[BurnDownSeriesSvg],
@@ -487,11 +530,21 @@ pub fn burndown_chart_svg_el(
     ideal_col: u32,
     now_col: u32,
     dot_ring_col: u32,
+    width_px: f32,
+    height_px: f32,
+    dpr: f32,
 ) -> AnyElement {
     thread_local! {
         static BD_CACHE: RefCell<HashMap<u64, Arc<Image>>> = RefCell::new(HashMap::new());
     }
+    let w = width_px.clamp(120.0, 3200.0).round();
+    let h = height_px.clamp(60.0, 800.0).round();
+    let scale = dpr.clamp(1.0, 3.0);
+    let pw = (w * scale).round() as u32;
+    let ph = (h * scale).round() as u32;
     let mut key = 0xcbf29ce484222325_u64;
+    fnv1a_step(&mut key, &pw.to_le_bytes());
+    fnv1a_step(&mut key, &ph.to_le_bytes());
     hash_f32_q(&mut key, alert_y);
     hash_f32_q(&mut key, now_ratio);
     for col in [
@@ -538,27 +591,41 @@ pub fn burndown_chart_svg_el(
             ideal_col,
             now_col,
             dot_ring_col,
+            w,
+            h,
+            scale,
         );
         let built = Arc::new(Image::from_bytes(ImageFormat::Svg, svg.into_bytes()));
         map.insert(key, built.clone());
         built
     });
     img(image)
-        .size_full()
+        .w_full()
+        .h_full()
         .object_fit(gpui::ObjectFit::Fill)
         .into_any_element()
 }
 
 /// Builds a resvg-safe SVG for `SkinId::Lines` sparklines.
-pub fn sparkline_svg(pts: &[(f32, f32)], stroke_rgba: u32, stroke_px: f32) -> String {
+pub fn sparkline_svg(
+    pts: &[(f32, f32)],
+    stroke_rgba: u32,
+    stroke_px: f32,
+    width_px: f32,
+    height_px: f32,
+    dpr: f32,
+) -> String {
     use std::fmt::Write as _;
-    let w = 180.0_f32;
-    let h = 26.0_f32;
+    let w = width_px.clamp(40.0, 800.0).round();
+    let h = height_px.clamp(12.0, 120.0).round();
+    let scale = dpr.clamp(1.0, 3.0);
+    let pw = (w * scale).round() as u32;
+    let ph = (h * scale).round() as u32;
     let (hex, alpha) = svg_hex_alpha(stroke_rgba);
     let mut svg = String::with_capacity(256 + pts.len() * 14);
     let _ = write!(
         svg,
-        r#"<svg width="180" height="26" viewBox="0 0 180 26" preserveAspectRatio="none" xmlns="http://www.w3.org/2000/svg">"#
+        r#"<svg width="{pw}" height="{ph}" viewBox="0 0 {w:.0} {h:.0}" xmlns="http://www.w3.org/2000/svg">"#
     );
     if pts.len() >= 2 {
         let _ = write!(
@@ -569,7 +636,9 @@ pub fn sparkline_svg(pts: &[(f32, f32)], stroke_rgba: u32, stroke_px: f32) -> St
             if i > 0 {
                 svg.push(' ');
             }
-            let _ = write!(svg, "{:.2},{:.2}", x * w, y * h);
+            let px_x = (x.clamp(0.0, 1.0) * w).clamp(1.0, (w - 1.0).max(1.0));
+            let px_y = (y.clamp(0.0, 1.0) * h).clamp(1.5, (h - 1.5).max(1.5));
+            let _ = write!(svg, "{px_x:.2},{px_y:.2}");
         }
         svg.push_str(r#""/>"#);
     }
@@ -577,12 +646,26 @@ pub fn sparkline_svg(pts: &[(f32, f32)], stroke_rgba: u32, stroke_px: f32) -> St
     svg
 }
 
-/// Renders a `SkinId::Lines` sparkline as a cached SVG sprite (zero 4x MSAA path passes).
-pub fn sparkline_svg_el(pts: &[(f32, f32)], stroke_rgba: u32, stroke_px: f32) -> AnyElement {
+/// Renders a `SkinId::Lines` sparkline as a cached HiDPI SVG sprite (zero 4x MSAA path passes).
+pub fn sparkline_svg_el(
+    pts: &[(f32, f32)],
+    stroke_rgba: u32,
+    stroke_px: f32,
+    width_px: f32,
+    height_px: f32,
+    dpr: f32,
+) -> AnyElement {
     thread_local! {
         static SPARK_CACHE: RefCell<HashMap<u64, Arc<Image>>> = RefCell::new(HashMap::new());
     }
+    let w = width_px.clamp(40.0, 800.0).round();
+    let h = height_px.clamp(12.0, 120.0).round();
+    let scale = dpr.clamp(1.0, 3.0);
+    let pw = (w * scale).round() as u32;
+    let ph = (h * scale).round() as u32;
     let mut key = 0xcbf29ce484222325_u64;
+    fnv1a_step(&mut key, &pw.to_le_bytes());
+    fnv1a_step(&mut key, &ph.to_le_bytes());
     fnv1a_step(&mut key, &stroke_rgba.to_le_bytes());
     hash_f32_q(&mut key, stroke_px);
     fnv1a_step(&mut key, &(pts.len() as u32).to_le_bytes());
@@ -598,13 +681,14 @@ pub fn sparkline_svg_el(pts: &[(f32, f32)], stroke_rgba: u32, stroke_px: f32) ->
         if map.len() >= 64 {
             map.clear();
         }
-        let svg = sparkline_svg(pts, stroke_rgba, stroke_px);
+        let svg = sparkline_svg(pts, stroke_rgba, stroke_px, w, h, scale);
         let built = Arc::new(Image::from_bytes(ImageFormat::Svg, svg.into_bytes()));
         map.insert(key, built.clone());
         built
     });
     img(image)
-        .size_full()
+        .w_full()
+        .h_full()
         .object_fit(gpui::ObjectFit::Fill)
         .into_any_element()
 }
@@ -694,15 +778,16 @@ mod tests {
     #[test]
     fn history_chart_svg_is_resvg_safe_for_0_1_and_4_providers() {
         let grid = rgba_from_rgb(0xffffff, 0.08);
-        assert_resvg_safe(&history_chart_svg(&[], grid));
+        assert_resvg_safe(&history_chart_svg(&[], grid, 600.0, 138.0, 1.0));
 
         let one = vec![(
             rgba_from_rgb(0x60cdff, 1.0),
             vec![(0.0, 0.2), (0.5, 0.5), (1.0, 0.7)],
         )];
-        let svg1 = history_chart_svg(&one, grid);
+        let svg1 = history_chart_svg(&one, grid, 600.0, 138.0, 1.25);
         assert_resvg_safe(&svg1);
         assert!(svg1.contains("<polyline"));
+        assert!(svg1.contains(r#"width="750" height="173" viewBox="0 0 600 138""#));
 
         let four: Vec<(u32, Vec<(f32, f32)>)> = (0..4)
             .map(|i| {
@@ -712,9 +797,10 @@ mod tests {
                 )
             })
             .collect();
-        let svg4 = history_chart_svg(&four, grid);
+        let svg4 = history_chart_svg(&four, grid, 1850.0, 138.0, 1.25);
         assert_resvg_safe(&svg4);
         assert_eq!(svg4.matches("<polyline").count(), 4);
+        assert!(svg4.contains(r#"width="2313" height="173" viewBox="0 0 1850 138""#));
     }
 
     #[test]
@@ -740,8 +826,12 @@ mod tests {
                 rgba_from_rgb(0xffffff, 0.20),
                 rgba_from_rgb(0xffffff, 0.35),
                 0x2226_2ee6,
+                1850.0,
+                176.0,
+                1.25,
             );
             assert_resvg_safe(&svg);
+            assert!(svg.contains(r#"width="2313" height="220" viewBox="0 0 1850 176""#));
             assert_eq!(svg.matches("<polygon").count(), count);
             assert_eq!(svg.matches("<polyline").count(), count);
         }
@@ -749,10 +839,18 @@ mod tests {
 
     #[test]
     fn sparkline_svg_is_resvg_safe() {
-        assert_resvg_safe(&sparkline_svg(&[], rgba_from_rgb(0x60cdff, 1.0), 1.8));
+        assert_resvg_safe(&sparkline_svg(
+            &[],
+            rgba_from_rgb(0x60cdff, 1.0),
+            1.8,
+            180.0,
+            26.0,
+            2.0,
+        ));
         let pts = vec![(0.0, 0.8), (0.33, 0.5), (0.66, 0.6), (1.0, 0.2)];
-        let svg = sparkline_svg(&pts, rgba_from_rgb(0x60cdff, 1.0), 1.8);
+        let svg = sparkline_svg(&pts, rgba_from_rgb(0x60cdff, 1.0), 1.8, 180.0, 26.0, 2.0);
         assert_resvg_safe(&svg);
+        assert!(svg.contains(r#"width="360" height="52" viewBox="0 0 180 26""#));
         assert!(svg.contains("<polyline"));
     }
 }

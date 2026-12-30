@@ -31,6 +31,8 @@ pub fn render_insights(
     state: &AppState,
     t: ShellTokens,
     closing: &ClosingFlags,
+    content_width: f32,
+    scale_factor: f32,
     on_action: &(impl Fn(Action, &mut gpui::Window, &mut gpui::App) + 'static + Clone),
 ) -> AnyElement {
     let active = state.active_providers();
@@ -475,7 +477,16 @@ pub fn render_insights(
     // Hero Card: Burn-Down Forecast & Synchronized Bursts
     if state.card_enabled(InsightsCardId::Burndown) {
         page = page.child(render_burndown_card(
-            state, active, &sel, &vel_stats, no_history, win, t, on_action,
+            state,
+            active,
+            &sel,
+            &vel_stats,
+            no_history,
+            win,
+            content_width,
+            scale_factor,
+            t,
+            on_action,
         ));
     }
 
@@ -543,6 +554,7 @@ pub fn render_insights(
     page.into_any_element()
 }
 
+#[allow(clippy::too_many_arguments)]
 fn render_burndown_card(
     state: &AppState,
     active: &[ProviderId],
@@ -550,6 +562,8 @@ fn render_burndown_card(
     vel_stats: &[crate::analytics::VelocityStat],
     no_history: bool,
     win: usize,
+    content_width: f32,
+    scale_factor: f32,
     t: ShellTokens,
     on_action: &(impl Fn(Action, &mut gpui::Window, &mut gpui::App) + 'static + Clone),
 ) -> AnyElement {
@@ -676,6 +690,7 @@ fn render_burndown_card(
                                 .min_w_0()
                                 .h(px(176.))
                                 .child({
+                                    let bd_chart_w = (content_width - 110.0).clamp(240.0, 3200.0);
                                     let svg_tracks: Vec<BurnDownSeriesSvg> = tracks_top
                                         .iter()
                                         .map(|tr| {
@@ -707,7 +722,7 @@ fn render_burndown_card(
                                             }
                                         })
                                         .collect();
-                                    burndown_chart_svg_el(
+                                    let chart_svg = burndown_chart_svg_el(
                                         &svg_tracks,
                                         alert_y,
                                         now_ratio,
@@ -717,69 +732,81 @@ fn render_burndown_card(
                                         ideal_col,
                                         now_col,
                                         dot_ring_col,
-                                    )
-                                })
-                                .when_some(hovered_step, |d, step| {
-                                    let tracks_hover = tracks_top.clone();
-                                    d.child(
-                                        canvas(
-                                            |_, _, _| (),
-                                            move |b, _, w, _| {
-                                                let ox = f32::from(b.origin.x);
-                                                let oy = f32::from(b.origin.y);
-                                                let bw = f32::from(b.size.width);
-                                                let bh = f32::from(b.size.height);
-                                                let hx =
-                                                    (step as f32 / HIST_STEPS as f32) * now_ratio;
-                                                paint_dashed_line(
-                                                    w, b, hx, 0.0, hx, 1.0, 1.0, now_col, 16,
-                                                );
-                                                let hpx = ox + bw * hx;
-                                                for tr in &tracks_hover {
-                                                    if let Some(Some(v)) = tr.points.get(step) {
-                                                        let hpy =
-                                                            oy + bh * (1.0 - f32::from(*v) / 100.0);
-                                                        let rr = 5.5;
-                                                        w.paint_quad(
-                                                            gpui::fill(
-                                                                gpui::Bounds::new(
-                                                                    gpui::point(
-                                                                        px(hpx - rr),
-                                                                        px(hpy - rr),
-                                                                    ),
-                                                                    gpui::size(
-                                                                        px(rr * 2.),
-                                                                        px(rr * 2.),
-                                                                    ),
-                                                                ),
-                                                                c(dot_ring_col),
-                                                            )
-                                                            .corner_radii(px(rr)),
-                                                        );
-                                                        let dr = 3.8;
-                                                        w.paint_quad(
-                                                            gpui::fill(
-                                                                gpui::Bounds::new(
-                                                                    gpui::point(
-                                                                        px(hpx - dr),
-                                                                        px(hpy - dr),
-                                                                    ),
-                                                                    gpui::size(
-                                                                        px(dr * 2.),
-                                                                        px(dr * 2.),
-                                                                    ),
-                                                                ),
-                                                                rgb(tr.color),
-                                                            )
-                                                            .corner_radii(px(dr)),
-                                                        );
-                                                    }
-                                                }
-                                            },
-                                        )
+                                        bd_chart_w,
+                                        176.0,
+                                        scale_factor,
+                                    );
+                                    div()
                                         .absolute()
-                                        .inset_0(),
-                                    )
+                                        .inset_0()
+                                        .overflow_hidden()
+                                        .child(chart_svg)
+                                        .when_some(hovered_step, |d, step| {
+                                            let tracks_hover = tracks_top.clone();
+                                            d.child(
+                                                canvas(
+                                                    |_, _, _| (),
+                                                    move |b, _, w, _| {
+                                                        let ox = f32::from(b.origin.x);
+                                                        let oy = f32::from(b.origin.y);
+                                                        let bw = f32::from(b.size.width);
+                                                        let bh = f32::from(b.size.height);
+                                                        let hx = (step as f32 / HIST_STEPS as f32)
+                                                            * now_ratio;
+                                                        paint_dashed_line(
+                                                            w, b, hx, 0.0, hx, 1.0, 1.0, now_col,
+                                                            16,
+                                                        );
+                                                        let hpx = ox + bw * hx;
+                                                        for tr in &tracks_hover {
+                                                            if let Some(Some(v)) =
+                                                                tr.points.get(step)
+                                                            {
+                                                                let hpy = oy
+                                                                    + bh * (1.0
+                                                                        - f32::from(*v) / 100.0);
+                                                                let rr = 5.5;
+                                                                w.paint_quad(
+                                                                    gpui::fill(
+                                                                        gpui::Bounds::new(
+                                                                            gpui::point(
+                                                                                px(hpx - rr),
+                                                                                px(hpy - rr),
+                                                                            ),
+                                                                            gpui::size(
+                                                                                px(rr * 2.),
+                                                                                px(rr * 2.),
+                                                                            ),
+                                                                        ),
+                                                                        c(dot_ring_col),
+                                                                    )
+                                                                    .corner_radii(px(rr)),
+                                                                );
+                                                                let dr = 3.8;
+                                                                w.paint_quad(
+                                                                    gpui::fill(
+                                                                        gpui::Bounds::new(
+                                                                            gpui::point(
+                                                                                px(hpx - dr),
+                                                                                px(hpy - dr),
+                                                                            ),
+                                                                            gpui::size(
+                                                                                px(dr * 2.),
+                                                                                px(dr * 2.),
+                                                                            ),
+                                                                        ),
+                                                                        rgb(tr.color),
+                                                                    )
+                                                                    .corner_radii(px(dr)),
+                                                                );
+                                                            }
+                                                        }
+                                                    },
+                                                )
+                                                .absolute()
+                                                .inset_0(),
+                                            )
+                                        })
                                 })
                                 .child({
                                     let mut hit_row = div()

@@ -19,6 +19,8 @@ use gpui::{AnyElement, FontWeight, div, prelude::*, px, relative, rgb};
 pub fn render_overview(
     state: &AppState,
     t: ShellTokens,
+    content_width: f32,
+    scale_factor: f32,
     on_action: &(impl Fn(Action, &mut gpui::Window, &mut gpui::App) + 'static + Clone),
 ) -> AnyElement {
     let ids = state.active_providers();
@@ -799,10 +801,18 @@ pub fn render_overview(
                         .child("No recorded readings yet.")
                         .into_any_element()
                 } else {
+                    let chart_w = (content_width - 64.0).clamp(240.0, 3200.0);
                     div()
                         .w_full()
                         .h(px(138.))
-                        .child(history_chart_svg_el(&series_data, grid_col))
+                        .overflow_hidden()
+                        .child(history_chart_svg_el(
+                            &series_data,
+                            grid_col,
+                            chart_w,
+                            138.0,
+                            scale_factor,
+                        ))
                         .into_any_element()
                 })
                 .child(

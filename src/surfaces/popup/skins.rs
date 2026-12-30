@@ -17,6 +17,7 @@ pub fn render_skin_vis(
     show_used: bool,
     alert_threshold: u8,
     scale: f32,
+    card_inner_w: f32,
 ) -> AnyElement {
     let s = |v: f32| px(v * scale);
     let Some(rem) = q.remaining else {
@@ -231,7 +232,15 @@ pub fn render_skin_vis(
             div()
                 .w_full()
                 .h(s(26.))
-                .child(sparkline_svg_el(&pts, stroke_col, 1.8 * scale))
+                .overflow_hidden()
+                .child(sparkline_svg_el(
+                    &pts,
+                    stroke_col,
+                    1.8 * scale,
+                    card_inner_w,
+                    26.0 * scale,
+                    2.0,
+                ))
                 .into_any_element()
         }
         SkinId::Columns => {
