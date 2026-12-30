@@ -564,6 +564,7 @@ struct PacerEntry {
     last_paint_ms: u64,
     active_until_ms: u64,
     hover_until_ms: u64,
+    drag_until_ms: u64,
     last_mouse_lparam: LPARAM,
     last_size_lparam: LPARAM,
     in_size_move: bool,
@@ -625,6 +626,7 @@ fn install_hwnd_frame_pacer(hwnd: HWND, is_readout: bool) {
                 last_paint_ms: 0,
                 active_until_ms: pacer_now_ms().saturating_add(220),
                 hover_until_ms: 0,
+                drag_until_ms: 0,
                 last_mouse_lparam: -1,
                 last_size_lparam: -1,
                 in_size_move: false,
@@ -678,10 +680,11 @@ unsafe extern "system" fn frame_pacer_proc(
                 if lparam != entry.last_mouse_lparam {
                     entry.last_mouse_lparam = lparam;
                     if msg == WM_MOUSEMOVE && (wparam & MK_LBUTTON_FLAG) != 0 {
-                        // Active slider drag or card drag-reorder gets full active cadence.
-                        entry.active_until_ms = entry.active_until_ms.max(now.saturating_add(60));
+                        // In-app drag-and-drop and sliders run at up to 120 FPS.
+                        entry.drag_until_ms = entry.drag_until_ms.max(now.saturating_add(80));
+                        entry.active_until_ms = entry.active_until_ms.max(now.saturating_add(80));
                     } else {
-                        // Plain cursor hover uses lighter hover-only cadence on the main shell.
+                        // Plain cursor hover uses crisp hover cadence on the main shell.
                         entry.hover_until_ms = entry.hover_until_ms.max(now.saturating_add(50));
                     }
                 }
@@ -690,9 +693,13 @@ unsafe extern "system" fn frame_pacer_proc(
                 entry.hover_until_ms = entry.hover_until_ms.max(now.saturating_add(50));
                 entry.last_paint_ms = 0;
             }
-            WM_LBUTTONDOWN | WM_LBUTTONUP | WM_RBUTTONDOWN | WM_RBUTTONUP | WM_MBUTTONDOWN
-            | WM_MBUTTONUP | WM_NCLBUTTONDOWN | WM_NCLBUTTONUP | WM_KEYDOWN | WM_KEYUP
-            | WM_CHAR => {
+            WM_LBUTTONUP => {
+                entry.drag_until_ms = 0;
+                entry.last_paint_ms = 0;
+                entry.active_until_ms = entry.active_until_ms.max(now.saturating_add(90));
+            }
+            WM_LBUTTONDOWN | WM_RBUTTONDOWN | WM_RBUTTONUP | WM_MBUTTONDOWN | WM_MBUTTONUP
+            | WM_NCLBUTTONDOWN | WM_NCLBUTTONUP | WM_KEYDOWN | WM_KEYUP | WM_CHAR => {
                 // Zero-latency paint on clicks and keystrokes.
                 entry.last_paint_ms = 0;
                 entry.active_until_ms = entry.active_until_ms.max(now.saturating_add(80));
@@ -729,7 +736,7 @@ unsafe extern "system" fn frame_pacer_proc(
                 if entry.in_size_move && !entry.size_changed_in_loop {
                     drop_msg = true;
                 } else if entry.in_size_move && entry.size_changed_in_loop {
-                    if now.saturating_sub(entry.last_paint_ms) < 50 {
+                    if now.saturating_sub(entry.last_paint_ms) < 33 {
                         drop_msg = true;
                     } else {
                         entry.last_paint_ms = now;
@@ -758,11 +765,13 @@ unsafe extern "system" fn frame_pacer_proc(
                     drop_paint = true;
                 } else {
                     let min_gap_ms = if entry.in_size_move {
-                        50
+                        33
+                    } else if now <= entry.drag_until_ms {
+                        8
                     } else if is_active {
-                        if is_large { 33 } else { 16 }
+                        16
                     } else if is_hover {
-                        if is_large { 55 } else { 25 }
+                        if is_large { 24 } else { 16 }
                     } else {
                         1000
                     };
