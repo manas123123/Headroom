@@ -680,9 +680,9 @@ unsafe extern "system" fn frame_pacer_proc(
                 if lparam != entry.last_mouse_lparam {
                     entry.last_mouse_lparam = lparam;
                     if msg == WM_MOUSEMOVE && (wparam & MK_LBUTTON_FLAG) != 0 {
-                        // In-app drag-and-drop and sliders run at up to 120 FPS.
-                        entry.drag_until_ms = entry.drag_until_ms.max(now.saturating_add(80));
-                        entry.active_until_ms = entry.active_until_ms.max(now.saturating_add(80));
+                        // In-app drag-and-drop and sliders run at a smooth 60 FPS cap.
+                        entry.drag_until_ms = entry.drag_until_ms.max(now.saturating_add(50));
+                        entry.active_until_ms = entry.active_until_ms.max(now.saturating_add(50));
                     } else {
                         // Plain cursor hover uses crisp hover cadence on the main shell.
                         entry.hover_until_ms = entry.hover_until_ms.max(now.saturating_add(50));
@@ -767,7 +767,7 @@ unsafe extern "system" fn frame_pacer_proc(
                     let min_gap_ms = if entry.in_size_move {
                         33
                     } else if now <= entry.drag_until_ms {
-                        8
+                        16
                     } else if is_active {
                         16
                     } else if is_hover {

@@ -223,7 +223,11 @@ pub fn render_studio(
                                 state.popup_scale,
                                 11,
                                 t,
-                                move |v, w, cx| on_scale(Action::SetPopupScale(v), w, cx),
+                                move |v, w, cx| {
+                                    let snapped =
+                                        (((v.clamp(75, 125) - 75 + 2) / 5) * 5 + 75).min(125);
+                                    on_scale(Action::SetPopupScale(snapped), w, cx);
+                                },
                             )),
                     )
                     .child(

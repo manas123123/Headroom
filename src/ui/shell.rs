@@ -52,7 +52,7 @@ impl HeadroomApp {
     }
 
     pub fn dispatch(&mut self, action: Action, window: &mut Window, cx: &mut Context<Self>) {
-        // Deduplicate chart hover enter/leave to guarantee zero redundant paints.
+        // Deduplicate chart hover and slider no-op updates to guarantee zero redundant paints.
         match action {
             Action::InsightsHoverBurndownEnter(i)
                 if self.state.ins_bd_hover
@@ -61,6 +61,12 @@ impl HeadroomApp {
                 return;
             }
             Action::InsightsHoverBurndownLeave(i) if self.state.ins_bd_hover != Some(i) => {
+                return;
+            }
+            Action::SetPopupScale(s) if s.clamp(75, 125) == self.state.popup_scale => {
+                return;
+            }
+            Action::SetAlertThreshold(v) if v.clamp(5, 50) == self.state.alert_threshold => {
                 return;
             }
             _ => {}
