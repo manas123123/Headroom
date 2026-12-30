@@ -35,6 +35,8 @@ struct DragProviderGhost {
 
 impl Render for DragProviderGhost {
     fn render(&mut self, _window: &mut Window, _cx: &mut Context<Self>) -> impl IntoElement {
+        #[cfg(windows)]
+        crate::tray::mark_drag_active_ms(80);
         let t = self.t;
         div()
             .w(px(self.card_w.clamp(300., 460.)))
@@ -600,6 +602,8 @@ fn render_enabled_card(
         .on_drag(DragProvider(id), {
             let pct_label = pct_label.clone();
             move |_, _, _, cx| {
+                #[cfg(windows)]
+                crate::tray::mark_drag_active_ms(120);
                 let pct_label = pct_label.clone();
                 cx.new(|_| DragProviderGhost {
                     id,

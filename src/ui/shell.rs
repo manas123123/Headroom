@@ -260,6 +260,11 @@ impl HeadroomApp {
                     | Action::ToggleSidebar
             ) {
             260
+        } else if matches!(
+            action,
+            Action::SetPopupScale(_) | Action::SetAlertThreshold(_) | Action::SetCustomColor { .. }
+        ) {
+            35
         } else {
             80
         };

@@ -575,6 +575,7 @@ struct PacerEntry {
 
 static PACER_EPOCH: OnceLock<Instant> = OnceLock::new();
 static UI_ACTIVE_UNTIL_MS: AtomicU64 = AtomicU64::new(0);
+static DRAG_ACTIVE_UNTIL_MS: AtomicU64 = AtomicU64::new(0);
 static PACER_MAP: OnceLock<Mutex<HashMap<isize, PacerEntry>>> = OnceLock::new();
 
 fn pacer_now_ms() -> u64 {
@@ -588,6 +589,11 @@ fn pacer_map() -> &'static Mutex<HashMap<isize, PacerEntry>> {
 pub fn mark_ui_active_ms(duration_ms: u64) {
     let until = pacer_now_ms().saturating_add(duration_ms);
     UI_ACTIVE_UNTIL_MS.fetch_max(until, Ordering::Relaxed);
+}
+
+pub fn mark_drag_active_ms(duration_ms: u64) {
+    let until = pacer_now_ms().saturating_add(duration_ms);
+    DRAG_ACTIVE_UNTIL_MS.fetch_max(until, Ordering::Relaxed);
 }
 
 pub fn mark_ui_active() {
@@ -680,9 +686,9 @@ unsafe extern "system" fn frame_pacer_proc(
                 if lparam != entry.last_mouse_lparam {
                     entry.last_mouse_lparam = lparam;
                     if msg == WM_MOUSEMOVE && (wparam & MK_LBUTTON_FLAG) != 0 {
-                        // In-app drag-and-drop and sliders run at a smooth 60 FPS cap.
-                        entry.drag_until_ms = entry.drag_until_ms.max(now.saturating_add(50));
-                        entry.active_until_ms = entry.active_until_ms.max(now.saturating_add(50));
+                        // Do not boost paint cadence on every pixel while dragging sliders;
+                        // sliders paint strictly on value changes, and provider card drags
+                        // opt into 60 FPS via mark_drag_active_ms().
                     } else {
                         // Plain cursor hover uses crisp hover cadence on the main shell.
                         entry.hover_until_ms = entry.hover_until_ms.max(now.saturating_add(50));
@@ -694,9 +700,10 @@ unsafe extern "system" fn frame_pacer_proc(
                 entry.last_paint_ms = 0;
             }
             WM_LBUTTONUP => {
+                DRAG_ACTIVE_UNTIL_MS.store(0, Ordering::Relaxed);
                 entry.drag_until_ms = 0;
                 entry.last_paint_ms = 0;
-                entry.active_until_ms = entry.active_until_ms.max(now.saturating_add(90));
+                entry.active_until_ms = entry.active_until_ms.max(now.saturating_add(80));
             }
             WM_LBUTTONDOWN | WM_RBUTTONDOWN | WM_RBUTTONUP | WM_MBUTTONDOWN | WM_MBUTTONUP
             | WM_NCLBUTTONDOWN | WM_NCLBUTTONUP | WM_KEYDOWN | WM_KEYUP | WM_CHAR => {
@@ -756,6 +763,7 @@ unsafe extern "system" fn frame_pacer_proc(
             }
             WM_PAINT => {
                 let global_active = UI_ACTIVE_UNTIL_MS.load(Ordering::Relaxed);
+                let global_drag = DRAG_ACTIVE_UNTIL_MS.load(Ordering::Relaxed);
                 let is_active = now <= entry.active_until_ms || now <= global_active;
                 let is_hover = now <= entry.hover_until_ms;
                 let is_large = entry.client_pixels > 400_000;
@@ -766,7 +774,7 @@ unsafe extern "system" fn frame_pacer_proc(
                 } else {
                     let min_gap_ms = if entry.in_size_move {
                         33
-                    } else if now <= entry.drag_until_ms {
+                    } else if now <= global_drag {
                         16
                     } else if is_active {
                         16
