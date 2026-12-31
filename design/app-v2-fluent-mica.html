@@ -1666,7 +1666,7 @@ function renderPopup(skinId, opts = { live: false, fillets: null, scaled: false 
 function renderStudioPages() {
   const totalPages = Math.max(1, Math.ceil(activeProviders().length / 4));
   if (totalPages <= 1) return renderPopup(st.skin, { live: true, scaled: true });
-  return `<div class="stlab-pages-row">${Array.from({ length: totalPages }, (_, i) => `<div class="stlab-page-col"><span class="stlab-page-lbl">Page ${i + 1}</span>${renderPopup(st.skin, { live: true, scaled: true, pageIdx: i })}</div>`).join("")}</div>`;
+  return `<div class="stlab-pages-row">${Array.from({ length: totalPages }, (_, i) => `<div class="stlab-page-col">${renderPopup(st.skin, { live: true, scaled: true, pageIdx: i })}<div class="hr-pager" aria-hidden="true">${Array.from({ length: totalPages }, (__, j) => `<span class="hr-pager-dot ${j === i ? 'active' : ''}"></span>`).join("")}</div></div>`).join("")}</div>`;
 }
 
 function renderYearlyHeatmapCard(sel, win, fullSpan = false) {
