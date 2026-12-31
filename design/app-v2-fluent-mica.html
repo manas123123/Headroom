@@ -1397,7 +1397,7 @@ function renderPopup(skinId, opts = { live: false, fillets: null, scaled: false 
 }
 
 function renderYearlyHeatmapCard(sel, win, fullSpan = false) {
-  const hmScale = ["#1f1f1f", "#3d1e1c", "#6e2c26", "#a83b31", "#e85345"];
+  const hmScale = ["#1f1f1f", "#3d1e1c", "#6e2c26", "#a83b31", "#e85345", "#ff785a", "#ffad85"];
   const hmDayLabels = ["Mon", "", "Wed", "", "Fri", "", ""];
   const hmDayMult = [1.0, 1.12, 1.06, 1.15, 0.96, 0.42, 0.32];
   const hmNow = new Date();
@@ -1472,7 +1472,7 @@ function renderYearlyHeatmapCard(sel, win, fullSpan = false) {
         <div class="ins-hm-year">
           ${hmYearCells.map(cell => {
             const frac = hmYearMax > 0 ? cell.total / hmYearMax : 0;
-            const lvl = cell.isFuture || cell.total === 0 ? 0 : frac > 0.78 ? 4 : frac > 0.52 ? 3 : frac > 0.28 ? 2 : 1;
+            const lvl = cell.isFuture || cell.total === 0 ? 0 : frac > 0.88 ? 6 : frac > 0.74 ? 5 : frac > 0.58 ? 4 : frac > 0.42 ? 3 : frac > 0.24 ? 2 : 1;
             const isSel = st.insSelectedCell === cell.key;
             return `<button type="button" class="ins-hm-cell ${cell.isFuture ? 'future' : ''} ${cell.isToday ? 'today' : ''} ${isSel ? 'selected' : ''}" data-action="ins-pick-hm" data-cell="${cell.key}" data-hm-info="${esc(hmYearInfo(cell))}" style="background:${hmScale[lvl]}" aria-label="${esc(hmYearInfo(cell))}"></button>`;
           }).join("")}
