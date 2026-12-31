@@ -1116,6 +1116,18 @@ input[type="range"] { width: 100%; accent-color: var(--accent); cursor: pointer;
   font-size: 11.5px; color: var(--text-2);
 }
 .stlab-scale-pill input[type="range"] { width: 120px; }
+.stlab-act-group { display: inline-flex; align-items: center; gap: 6px; }
+.stlab-act-btn {
+  display: inline-flex; align-items: center; gap: 6px; height: 28px; padding: 0 11px;
+  border-radius: 999px; font-size: 11.5px; font-weight: 560; cursor: pointer;
+  background: color-mix(in srgb, var(--text) 6%, transparent); border: 1px solid var(--stroke);
+  color: var(--text-2); transition: background 140ms var(--ease), color 140ms var(--ease), border-color 140ms var(--ease), transform 120ms var(--ease);
+}
+.stlab-act-btn:hover:not(:disabled) { background: color-mix(in srgb, var(--text) 11%, transparent); border-color: var(--stroke-strong); color: var(--text); }
+.stlab-act-btn:active:not(:disabled) { transform: scale(0.96); }
+.stlab-act-btn:disabled { opacity: 0.35; cursor: not-allowed; }
+.stlab-act-btn.primary { background: var(--accent); border-color: var(--accent); color: var(--accent-text); font-weight: 600; }
+.stlab-act-btn.primary:hover:not(:disabled) { filter: brightness(1.06); background: var(--accent); color: var(--accent-text); }
 .stlab-stage-canvas {
   position: relative; min-height: clamp(230px, 32vh, 300px); padding: 18px 20px 14px;
   background: radial-gradient(120% 260px at 50% 0%, color-mix(in srgb, var(--accent) 9%, transparent), transparent 68%), repeating-linear-gradient(-45deg, color-mix(in srgb, var(--text) 3.5%, transparent) 0 1px, transparent 1px 10px), var(--card-solid);
@@ -2668,9 +2680,9 @@ function pageStudioLab() {
           <span class="mono" data-scale-lbl style="font-weight:620;color:var(--text);min-width:34px">${st.popupScale}%</span>
           ${st.popupScale!==100?`<button type="button" class="f-btn ghost sm" style="padding:1px 5px;font-size:10px" data-action="reset-scale">Reset</button>`:''}
         </div>
-        <div class="ov-cap">
-          <button type="button" class="ov-cap-btn" data-action="toggle-popup">Float</button>
-          <button type="button" class="ov-cap-btn" data-action="test-hot" ${st.hot?'':'disabled'}>Test notch</button>
+        <div class="stlab-act-group">
+          <button type="button" class="stlab-act-btn primary" data-action="toggle-popup"><svg viewBox="0 0 16 16" width="12" height="12" fill="none" aria-hidden="true"><rect x="2.5" y="3.5" width="11" height="9" rx="2" stroke="currentColor" stroke-width="1.5"/><path d="M2.5 6.5h11" stroke="currentColor" stroke-width="1.3"/></svg>Open popup</button>
+          <button type="button" class="stlab-act-btn" data-action="test-hot" ${st.hot?'':'disabled'}><svg viewBox="0 0 16 16" width="12" height="12" fill="none" aria-hidden="true"><path d="M4 2.5h8v2.2a2.8 2.8 0 0 1-2.8 2.8H6.8A2.8 2.8 0 0 1 4 4.7V2.5Z" stroke="currentColor" stroke-width="1.5"/><path d="M2.5 13h11" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" opacity="0.5"/></svg>Preview notch</button>
         </div>
       </div>
       <div class="stlab-stage-canvas">
