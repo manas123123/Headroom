@@ -2546,7 +2546,7 @@ function pageSettings() {
           </div>
           <div class="set-item ${st.recordHistory?'':'dimmed'}">
             <span class="set-item-lbl">Keep history for</span>
-            <div class="f-seg">${[7,30,90].map(d=>`<button type="button" class="f-seg-btn ${st.retentionDays===d?'active':''}" data-action="retention" data-v="${d}">${d}d</button>`).join("")}</div>
+            <div class="f-seg">${[[7,"7d"],[30,"30d"],[90,"90d"],[0,"Forever"]].map(([d,l])=>`<button type="button" class="f-seg-btn ${st.retentionDays===d?'active':''}" data-action="retention" data-v="${d}">${l}</button>`).join("")}</div>
           </div>
           <div class="set-item">
             <span class="set-item-lbl">Backup</span>
@@ -2672,7 +2672,7 @@ function pageSettingsLab() {
           </div>
           <div class="set-item ${st.recordHistory?'':'dimmed'}">
             <span class="set-item-lbl">Keep history for</span>
-            <div class="f-seg">${[7,30,90].map(d=>`<button type="button" class="f-seg-btn ${st.retentionDays===d?'active':''}" data-action="retention" data-v="${d}">${d}d</button>`).join("")}</div>
+            <div class="f-seg">${[[7,"7d"],[30,"30d"],[90,"90d"],[0,"Forever"]].map(([d,l])=>`<button type="button" class="f-seg-btn ${st.retentionDays===d?'active':''}" data-action="retention" data-v="${d}">${l}</button>`).join("")}</div>
           </div>
           <div class="set-item">
             <span class="set-item-lbl">Backup</span>
