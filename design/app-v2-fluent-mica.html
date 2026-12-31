@@ -347,61 +347,47 @@ h1 { margin: 0; font-size: 28px; font-weight: 620; letter-spacing: -0.025em; lin
 .dash-mini-notch[data-pos="bottom-right"] { bottom: 0; right: 0; width: 22px; height: 14px; border-radius: 6px 0 0 0; }
 .ins-frame { display: flex; flex-direction: column; gap: 14px; height: clamp(706px, 78vh, 818px); min-height: clamp(706px, 78vh, 818px); }
 @media (max-width: 900px) { .ins-frame { height: auto; min-height: auto; } }
-.ins-kpi-row { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; flex: none; }
-@media (max-width: 780px) { .ins-kpi-row { grid-template-columns: 1fr; } }
+.ins-kpi-row { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; flex: none; }
+@media (max-width: 900px) { .ins-kpi-row { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 540px) { .ins-kpi-row { grid-template-columns: 1fr; } }
 .ins-kpi { background: var(--card); border: 1px solid var(--stroke); border-radius: 12px; padding: 13px 16px; display: flex; flex-direction: column; gap: 6px; min-width: 0; }
 .ins-kpi-lbl { font-size: 11px; color: var(--text-3); }
 .ins-kpi-bot { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; min-width: 0; }
-.ins-kpi-val { font-family: var(--mono); font-size: 21px; font-weight: 680; letter-spacing: -0.025em; line-height: 1.1; display: inline-flex; align-items: center; gap: 8px; white-space: nowrap; }
-.ins-kpi-sub { font-size: 11.5px; color: var(--text-3); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.ins-main { display: grid; grid-template-columns: minmax(0, 1.52fr) minmax(0, 1fr); gap: 14px; flex: 1; min-height: 0; }
-@media (max-width: 900px) { .ins-main { grid-template-columns: 1fr; } }
-.ins-left { display: flex; flex-direction: column; gap: 14px; min-height: 0; }
+.ins-kpi-val { font-family: var(--mono); font-size: 20px; font-weight: 680; letter-spacing: -0.025em; line-height: 1.1; display: inline-flex; align-items: center; gap: 7px; white-space: nowrap; min-width: 0; }
+.ins-kpi-sub { font-size: 11px; color: var(--text-3); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .ins-card { background: var(--card); border: 1px solid var(--stroke); border-radius: 12px; padding: 15px 18px; display: flex; flex-direction: column; gap: 12px; min-height: 0; overflow: hidden; }
 .ins-card-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex: none; flex-wrap: wrap; }
 .ins-card-title { font-size: 13.5px; font-weight: 650; color: var(--text); letter-spacing: -0.01em; }
-.ins-forecast-card { flex: 1.18; min-height: 0; }
-.ins-daily-card { flex: 0.82; min-height: 0; }
+.ins-hero-card { flex: 1.15; min-height: 0; }
 .ins-chart-well { position: relative; flex: 1; min-height: 0; display: flex; align-items: center; justify-content: center; padding: 8px 10px 4px; border-radius: 9px; background: var(--card-solid); border: 1px solid var(--stroke); }
-.ins-bars-well { position: relative; flex: 1; min-height: 116px; display: flex; align-items: stretch; gap: 10px; padding: 16px 6px 2px; }
-.ins-bar-col { flex: 1; min-width: 0; display: flex; flex-direction: column; align-items: center; gap: 6px; cursor: pointer; padding: 3px 4px; border-radius: 8px; transition: background 140ms var(--ease); position: relative; z-index: 1; }
-.ins-bar-col:hover { background: color-mix(in srgb, var(--text) 5%, transparent); }
-.ins-bar-col.selected { background: color-mix(in srgb, var(--accent) 12%, transparent); }
-.ins-bar-track { position: relative; flex: 1; width: 100%; max-width: 34px; display: flex; align-items: flex-end; justify-content: center; border-radius: 6px; background: color-mix(in srgb, var(--text) 5%, transparent); }
-.ins-bar-fill { width: 100%; border-radius: 6px 6px 3px 3px; transition: height 280ms var(--ease); position: relative; z-index: 1; }
-.ins-bar-ghost { position: absolute; left: -3px; right: -3px; bottom: 0; border-radius: 6px 6px 0 0; border: 1px dashed color-mix(in srgb, var(--text) 30%, transparent); border-bottom: none; background: color-mix(in srgb, var(--text) 3%, transparent); pointer-events: none; z-index: 0; }
-.ins-prov-card { height: 100%; min-height: 0; }
-.ins-prov-list { flex: 1; min-height: 0; display: flex; flex-direction: column; gap: 8px; overflow-y: auto; scrollbar-width: none; -ms-overflow-style: none; padding-right: 2px; }
-.ins-prov-list::-webkit-scrollbar { display: none; }
-.ins-prov-row { width: 100%; text-align: left; display: flex; flex-direction: column; gap: 7px; padding: 10px 12px; border-radius: 10px; background: color-mix(in srgb, var(--text) 3%, transparent); border: 1px solid var(--stroke); cursor: pointer; transition: border-color 140ms var(--ease), background 140ms var(--ease), opacity 140ms var(--ease); }
-.ins-prov-row:hover { border-color: var(--stroke-strong); background: color-mix(in srgb, var(--text) 5.5%, transparent); }
-.ins-prov-row.active { border-color: var(--accent); background: color-mix(in srgb, var(--accent) 8%, var(--card-solid)); }
-.ins-prov-row.muted { opacity: 0.48; }
-.ins-prov-top { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
-.ins-prov-id { display: inline-flex; align-items: center; gap: 8px; min-width: 0; }
-.ins-prov-ico { width: 22px; height: 22px; border-radius: 6px; border: 1px solid var(--stroke); display: inline-flex; align-items: center; justify-content: center; flex: none; overflow: hidden; }
-.ins-prov-bar { position: relative; height: 6px; border-radius: 999px; background: color-mix(in srgb, var(--text) 9%, transparent); overflow: visible; }
-.ins-prov-fill { height: 100%; border-radius: 999px; transition: width 300ms var(--ease); }
-.ins-prov-tick { position: absolute; top: -2.5px; bottom: -2.5px; width: 2px; border-radius: 2px; background: var(--text); box-shadow: 0 0 0 1px var(--card); pointer-events: none; }
-.ins-prov-meta { display: flex; justify-content: space-between; align-items: center; gap: 8px; font-size: 10.5px; color: var(--text-3); }
-.ins-solo-stats { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; margin-top: 4px; }
-.ins-solo-stat { padding: 9px 11px; border-radius: 9px; background: color-mix(in srgb, var(--text) 3%, transparent); border: 1px solid var(--stroke); display: flex; flex-direction: column; gap: 3px; }
-.ins-takeaway { margin-top: auto; padding-top: 11px; border-top: 1px solid var(--stroke); display: flex; align-items: flex-start; gap: 8px; font-size: 11.5px; line-height: 1.45; color: var(--text-2); flex: none; }
-.ins-takeaway-dot { width: 7px; height: 7px; border-radius: 999px; flex: none; margin-top: 5px; }
+.ins-bottom-row { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.12fr); gap: 14px; flex: 0.95; min-height: 0; }
+@media (max-width: 900px) { .ins-bottom-row { grid-template-columns: 1fr; } }
+.ins-share-body { flex: 1; min-height: 0; display: grid; grid-template-columns: 144px minmax(0, 1fr); gap: 18px; align-items: center; }
+@media (max-width: 540px) { .ins-share-body { grid-template-columns: 1fr; } }
+.ins-donut-wrap { position: relative; width: 140px; height: 140px; display: flex; align-items: center; justify-content: center; margin: 0 auto; }
+.ins-donut-center { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; pointer-events: none; padding: 0 18px; gap: 1px; }
+.ins-donut-seg { cursor: pointer; transition: opacity 150ms var(--ease), stroke-width 150ms var(--ease); }
+.ins-donut-seg:hover { stroke-width: 18; }
+.ins-donut-seg.muted { opacity: 0.24; }
+.ins-share-list { display: flex; flex-direction: column; gap: 6px; max-height: 100%; overflow-y: auto; scrollbar-width: none; -ms-overflow-style: none; padding-right: 2px; }
+.ins-share-list::-webkit-scrollbar { display: none; }
+.ins-share-row { width: 100%; text-align: left; display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 7px 10px; border-radius: 9px; background: color-mix(in srgb, var(--text) 3%, transparent); border: 1px solid var(--stroke); cursor: pointer; transition: border-color 140ms var(--ease), background 140ms var(--ease), opacity 140ms var(--ease); }
+.ins-share-row:hover { border-color: var(--stroke-strong); background: color-mix(in srgb, var(--text) 6%, transparent); }
+.ins-share-row.active { border-color: var(--accent); background: color-mix(in srgb, var(--accent) 10%, var(--card-solid)); }
+.ins-share-row.muted { opacity: 0.42; }
+.ins-share-l { display: inline-flex; align-items: center; gap: 7px; min-width: 0; font-size: 12px; font-weight: 560; color: var(--text); }
+.ins-share-dot { width: 8px; height: 8px; border-radius: 999px; flex: none; }
+.ins-prov-ico { width: 20px; height: 20px; border-radius: 5px; border: 1px solid var(--stroke); display: inline-flex; align-items: center; justify-content: center; flex: none; overflow: hidden; }
+.ins-solo-list { display: flex; flex-direction: column; gap: 8px; }
+.ins-solo-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 9px 12px; border-radius: 9px; background: color-mix(in srgb, var(--text) 3%, transparent); border: 1px solid var(--stroke); font-size: 12px; }
+.ins-hours-well { flex: 1; min-height: 132px; display: flex; align-items: stretch; gap: 8px; padding: 12px 4px 2px; }
+.ins-hour-col { flex: 1; min-width: 0; display: flex; flex-direction: column; align-items: center; gap: 6px; cursor: pointer; padding: 3px 3px; border-radius: 8px; transition: background 140ms var(--ease); }
+.ins-hour-col:hover { background: color-mix(in srgb, var(--text) 5%, transparent); }
+.ins-hour-col.selected { background: color-mix(in srgb, var(--accent) 12%, transparent); }
+.ins-hour-track { position: relative; flex: 1; width: 100%; max-width: 34px; display: flex; align-items: flex-end; justify-content: center; border-radius: 6px; background: color-mix(in srgb, var(--text) 5%, transparent); }
+.ins-hour-fill { width: 100%; border-radius: 6px 6px 3px 3px; transition: height 280ms var(--ease), opacity 150ms var(--ease); }
+.ins-hour-fill.is-peak { box-shadow: 0 0 14px color-mix(in srgb, var(--accent) 34%, transparent); }
 .ins-hdr-btn { display: inline-flex; align-items: center; gap: 6px; }
-.ins-compare-pill {
-  display: inline-flex; align-items: center; gap: 5px; padding: 3px 8px; border-radius: 999px;
-  font-size: 11px; font-weight: 500; color: var(--text-3);
-  background: transparent; border: 1px solid var(--stroke); cursor: pointer;
-  transition: background 140ms var(--ease), border-color 140ms var(--ease), color 140ms var(--ease);
-}
-.ins-compare-pill:hover { color: var(--text); border-color: var(--stroke-strong); background: var(--card-solid); }
-.ins-compare-pill.active {
-  color: var(--accent); font-weight: 600;
-  background: color-mix(in srgb, var(--accent) 12%, transparent);
-  border-color: color-mix(in srgb, var(--accent) 44%, transparent);
-}
-.ins-compare-dash { width: 12px; height: 0; border-top: 1.5px dashed currentColor; opacity: 0.85; }
 .ins-tl-tip {
   position: absolute; top: 10px; z-index: 8; pointer-events: none; min-width: 146px;
   padding: 8px 10px; border-radius: 7px;
@@ -413,8 +399,6 @@ h1 { margin: 0; font-size: 28px; font-weight: 620; letter-spacing: -0.025em; lin
 .ins-tl-tip-hdr { font-family: var(--mono); font-size: 10px; color: var(--text-3); border-bottom: 1px solid var(--stroke); padding-bottom: 3px; margin-bottom: 1px; }
 .ins-tl-tip-row { display: flex; justify-content: space-between; align-items: center; gap: 10px; }
 .ins-tl-tip-l { display: inline-flex; align-items: center; gap: 5px; color: var(--text-2); }
-.ins-avg-line { position: absolute; left: 0; right: 0; border-top: 1.5px dashed color-mix(in srgb, var(--text) 30%, transparent); pointer-events: none; z-index: 2; }
-.ins-avg-tag { position: absolute; right: 2px; top: -15px; font-family: var(--mono); font-size: 9.5px; color: var(--text-3); background: var(--card); padding: 0 4px; border-radius: 3px; }
 .ins-hm-card { grid-column: 1 / -1; }
 .ins-hm-wrap { display: flex; flex-direction: column; gap: 6px; overflow-x: auto; padding: 3px 4px 4px 2px; }
 .ins-hm-months { display: grid; grid-template-columns: 28px repeat(52, minmax(0, 1fr)); gap: 3px; align-items: end; min-width: 640px; }
@@ -1365,7 +1349,7 @@ const st = {
   connections: PROVIDERS.map(() => "Ready"),
   provider: 0, windowIdx: 0, range: "Current", historyCleared: false, confirmClear: false,
   insSelected: null, insWindow: 0, insRange: "7d",
-  insComparePrev: true, insSelectedDay: null, insSelectedWinIdx: null, insSelectedCell: null,
+  insComparePrev: true, insSelectedDay: null, insSelectedHour: null, insSelectedWinIdx: null, insSelectedCell: null,
   insCustomizeOpen: false,
   insCards: { burndown: true, outcomes: true, daily: true, heatmap: true, routing: true, resets: true },
   trayOnly: false, hoverOpen: true, hot: true, corner: "top-center", delayMs: 350, secondDisplay: false, taskbarDisplays: [1], hotDisplays: [1], launch: false,
@@ -1910,187 +1894,219 @@ function pageInsights() {
   const sel = insightsProviders();
   const isAll = !st.insSelected || !st.insSelected.length;
   const win = st.insWindow;
-  const winLbl = win === 0 ? "5h" : "Weekly";
-  const hoursTotal = win === 0 ? 5 : 168;
+  const range = st.insRange;
   const alertPct = win === 0 ? st.alert5hPct : st.alertWkPct;
+  const validSel = sel.map(id => ({ id, q: getQuota(id, win), col: providerColor(id, active) })).filter(x => x.q.remaining !== null);
+  const tlEmpty = st.historyCleared || st.scenario === "New" || !validSel.length;
 
-  const makeStat = (id, wi = win) => {
-    const q = getQuota(id, wi);
-    if (q.remaining === null) return null;
-    const used = 100 - q.remaining;
-    const elapsedPct = Math.max(8, Math.min(100, q.elapsed || 50));
-    const elapsedHrs = Math.max(0.25, (elapsedPct / 100) * (wi === 0 ? 5 : 168));
-    const remHrs = Math.max(0, (wi === 0 ? 5 : 168) - elapsedHrs);
-    const burnPerHr = q.unused ? 0 : used / elapsedHrs;
-    const pacePct = q.unused ? 0 : Math.round((used / elapsedPct) * 100);
-    const hrsToEmpty = burnPerHr > 0.05 ? q.remaining / burnPerHr : Infinity;
-    const hitsWall = !q.unused && (q.remaining === 0 || hrsToEmpty < remHrs);
-    return { id, wi, q, used, elapsedPct, elapsedHrs, remHrs, burnPerHr, pacePct, hrsToEmpty, hitsWall, col: providerColor(id, active) };
-  };
+  // 1) Sawtooth Quota Timeline (N = 28 intervals, 29 points)
+  const N = 28;
+  const cycles = win === 0
+    ? (range === "24h" ? 4 : range === "7d" ? 6 : 8)
+    : (range === "24h" ? 1 : range === "7d" ? 2 : 4);
+  const rangeSeed = range === "24h" ? 1 : range === "7d" ? 2 : 3;
+  const W = 920, H = 205, pL = 38, pR = 16, pT = 16, pB = 22;
+  const cw = W - pL - pR, ch = H - pT - pB;
 
-  const allStats = active.map(id => makeStat(id, win)).filter(Boolean);
-  const selStats = sel.map(id => makeStat(id, win)).filter(Boolean);
-  const sortedByHeadroom = [...allStats].sort((a, b) => b.q.remaining - a.q.remaining);
-  const tightest = selStats.length ? [...selStats].sort((a, b) => a.q.remaining - b.q.remaining)[0] : null;
-  const best = sortedByHeadroom.length ? sortedByHeadroom[0] : null;
-
-  let runway = { val: "—", sub: "No active readings", tone: "" };
-  if (tightest) {
-    if (tightest.q.remaining === 0) {
-      runway = { val: "Empty", sub: `${PROVIDERS[tightest.id].short} · resets ${fmtReset(tightest.q)}`, tone: "var(--err)" };
-    } else if (!tightest.hitsWall) {
-      runway = { val: "Safe", sub: `${PROVIDERS[tightest.id].short} lasts to reset`, tone: "var(--ok)" };
-    } else {
-      const h = tightest.hrsToEmpty;
-      const fmt = h >= 24 ? `${(h / 24).toFixed(1)}d` : h >= 1 ? `${Math.floor(h)}h ${Math.round((h % 1) * 60)}m` : `${Math.max(1, Math.round(h * 60))}m`;
-      runway = { val: fmt, sub: `${PROVIDERS[tightest.id].short} before 0%`, tone: h < tightest.remHrs * 0.4 ? "var(--err)" : "var(--warn)" };
+  const resetIndices = [];
+  if (cycles >= 2) {
+    for (let c = 1; c < cycles; c++) {
+      resetIndices.push(Math.round((c / cycles) * N));
     }
   }
+  const resetSet = new Set(resetIndices);
 
-  // Daily usage (Mon–Sun), cleanly capped 0–100%
-  const dayNames = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
-  const dailyData = dayNames.map((name, d) => {
-    const isWknd = d >= 5;
-    if (!selStats.length) return { d, name, val: 0, prev: 0 };
-    const vals = selStats.map(s => {
-      const wave = (s.id * 17 + d * 23 + (d === 3 ? 22 : 0) + (d === 1 ? 14 : 0)) % 34;
-      const base = win === 0 ? s.used * 0.85 + 18 + wave * 0.7 : s.used * 0.72 + 16 + wave * 0.5;
-      return Math.max(8, Math.min(100, Math.round(base * (isWknd ? 0.58 : 1.0))));
-    });
-    const val = Math.round(vals.reduce((a, b) => a + b, 0) / vals.length);
-    const drift = (((selStats.reduce((a, b) => a + b.id, 0) * 7 + d * 13) % 27) - 11) / 100;
-    const prev = Math.max(6, Math.min(100, Math.round(val * (1 - drift))));
-    return { d, name, val, prev };
-  });
-  const avgDay = Math.round(dailyData.reduce((s, x) => s + x.val, 0) / 7);
-  const peakDay = [...dailyData].sort((a, b) => b.val - a.val)[0] || { name: "—", val: 0 };
-  const avgPrev = Math.round(dailyData.reduce((s, x) => s + x.prev, 0) / 7);
-  const avgUtil = selStats.length ? Math.round(selStats.reduce((s, x) => s + x.used, 0) / selStats.length) : 0;
-  const kpiAvgVal = win === 0 ? avgDay : avgUtil;
-  const prevDelta = avgDay - avgPrev;
-  const maxBar = Math.max(100, ...dailyData.map(x => Math.max(x.val, st.insComparePrev ? x.prev : 0)));
-  const selDayObj = st.insSelectedDay !== null ? dailyData[st.insSelectedDay] : null;
-  const avgLinePct = Math.round((avgDay / maxBar) * 100);
+  const seriesMap = new Map();
+  const limitHitPts = [];
+  const cycleUsedVals = [];
+  let maxCyclePeak = 0;
 
-  // Quota Forecast SVG (640 x 200)
-  const tlEmpty = st.historyCleared || st.scenario === "New" || !selStats.length;
-  const W = 640, H = 200, pL = 38, pR = 18, pT = 18, pB = 22;
-  const cw = W - pL - pR, ch = H - pT - pB;
-  const nowRatio = 0.70;
-  const nowX = pL + cw * nowRatio;
-  const histSteps = 10;
-  const histSeriesMap = new Map();
+  validSel.forEach(s => {
+    const endRem = s.q.remaining;
+    const baseUsed = 100 - endRem;
+    const segStarts = [0, ...resetIndices];
+    const segEnds = [...resetIndices.map(r => r - 1), N];
+    const pts = new Array(N + 1).fill(100);
+    const segPolys = [];
 
-  selStats.forEach(s => {
-    const end = s.q.remaining;
-    const seed = (s.id + 1) * 2.71 + win * 1.63;
-    const pts = [];
-    for (let i = 0; i <= histSteps; i++) {
-      const t = i / histSteps;
-      const linear = 100 - (100 - end) * t;
-      const shape = Math.sin(t * Math.PI * 1.6 + seed) * (1 - t) * 7 + (1 - t) * (t > 0.35 ? 3 : -2);
-      const v = i === 0 ? 100 : i === histSteps ? end : Math.round(Math.max(0, Math.min(100, linear + shape)));
-      pts.push(v);
+    for (let ci = 0; ci < segStarts.length; ci++) {
+      const a = segStarts[ci];
+      const b = segEnds[ci];
+      const isLast = ci === segStarts.length - 1;
+      const hash = ((s.id + 1) * 37 + (ci + 1) * 53 + win * 19 + rangeSeed * 29) % 100;
+      const hitsZero = !s.q.unused && (
+        (isLast && endRem === 0) ||
+        (!isLast && (st.scenario === "Zero" || (baseUsed >= 35 && hash > 68) || (baseUsed >= 65 && hash > 45)))
+      );
+      const targetMin = isLast
+        ? endRem
+        : hitsZero
+          ? 0
+          : Math.max(8, Math.min(82, Math.round(100 - Math.max(28, baseUsed * 0.8 + (hash % 42)))));
+
+      const usedThisCycle = 100 - targetMin;
+      cycleUsedVals.push(usedThisCycle);
+      if (usedThisCycle > maxCyclePeak) maxCyclePeak = usedThisCycle;
+
+      const span = Math.max(1, b - a);
+      let prev = 100;
+      const coords = [];
+      for (let i = a; i <= b; i++) {
+        const t = (i - a) / span;
+        let v;
+        if (i === a) v = 100;
+        else if (i === b) v = targetMin;
+        else {
+          const eased = t < 0.25 ? t * 0.55 : t < 0.72 ? 0.14 + (t - 0.25) * 1.38 : 0.79 + (t - 0.72) * 0.75;
+          const stepNoise = (((s.id * 17 + i * 31 + ci * 13 + rangeSeed * 7) % 15) - 7);
+          v = Math.round(Math.max(targetMin, Math.min(prev, 100 - (100 - targetMin) * eased + stepNoise)));
+        }
+        prev = v;
+        pts[i] = v;
+        coords.push({ i, x: pL + (i / N) * cw, y: pT + (1 - v / 100) * ch, v });
+      }
+      if (hitsZero) {
+        const lastC = coords[coords.length - 1];
+        limitHitPts.push({ i: b, x: lastC.x, y: lastC.y, id: s.id, col: s.col });
+      }
+      segPolys.push(coords);
     }
-    for (let i = 1; i < histSteps; i++) {
-      if (pts[i] > pts[i - 1]) pts[i] = pts[i - 1];
-    }
-    if (pts[histSteps] > pts[histSteps - 1]) pts[histSteps - 1] = Math.min(100, pts[histSteps] + 4);
-    histSeriesMap.set(s.id, pts);
+
+    seriesMap.set(s.id, { pts, segPolys, col: s.col, endRem });
   });
 
+  const limitHits = tlEmpty ? 0 : limitHitPts.length;
+  const avgCycleUsed = !tlEmpty && cycleUsedVals.length
+    ? Math.round(cycleUsedVals.reduce((a, b) => a + b, 0) / cycleUsedVals.length)
+    : 0;
+
+  // 2) Provider Share (across ALL enabled providers)
+  const shareRaw = active.map(id => {
+    const q = getQuota(id, win);
+    const used = q.remaining === null ? 0 : Math.max(8, 100 - q.remaining);
+    const mod = ((id * 13 + win * 7 + rangeSeed * 11) % 18);
+    const w = q.remaining === null ? 0 : Math.max(6, used + mod);
+    return { id, w, col: providerColor(id, active), q };
+  }).sort((a, b) => b.w - a.w);
+  const shareSum = shareRaw.reduce((a, b) => a + b.w, 0) || 1;
+  let sharePctLeft = 100;
+  const shareData = shareRaw.map((x, idx) => {
+    const pct = idx === shareRaw.length - 1 ? Math.max(0, sharePctLeft) : Math.round((x.w / shareSum) * 100);
+    sharePctLeft -= pct;
+    return { ...x, pct };
+  });
+  const topShare = shareData[0] || { id: active[0], pct: 100, col: providerColor(active[0], active) };
+  const filteredPct = isAll
+    ? 100
+    : shareData.filter(x => sel.includes(x.id)).reduce((a, b) => a + b.pct, 0);
+
+  // Donut SVG geometry
+  const dR = 52, dC = 2 * Math.PI * dR;
+  let dOffset = 0;
+  const donutSegs = shareData.map(s => {
+    const rawLen = (s.pct / 100) * dC;
+    const gap = shareData.length > 1 ? 2.5 : 0;
+    const drawLen = Math.max(0, rawLen - gap);
+    const segOffset = dOffset;
+    dOffset += rawLen;
+    const isMuted = !isAll && !sel.includes(s.id);
+    return `<circle class="ins-donut-seg ${isMuted ? 'muted' : ''}" cx="70" cy="70" r="${dR}" fill="none" stroke="${s.col}" stroke-width="15" stroke-dasharray="${drawLen.toFixed(2)} ${(dC - drawLen).toFixed(2)}" stroke-dashoffset="${(-segOffset).toFixed(2)}" data-action="ins-toggle-p" data-p="${s.id}"><title>${esc(PROVIDERS[s.id].short)}: ${s.pct}%</title></circle>`;
+  }).join("");
+
+  // 3) Peak Hours (8 x 3-hour blocks)
+  const hourLabels = ["12a", "3a", "6a", "9a", "12p", "3p", "6p", "9p"];
+  const hourRanges = ["12 AM – 3 AM", "3 AM – 6 AM", "6 AM – 9 AM", "9 AM – 12 PM", "12 PM – 3 PM", "3 PM – 6 PM", "6 PM – 9 PM", "9 PM – 12 AM"];
+  const hourShort = ["12a–3a", "3a–6a", "6a–9a", "9a–12p", "12p–3p", "3p–6p", "6p–9p", "9p–12a"];
+  const baseWeights = [5, 2, 4, 15, 19, 25, 18, 12];
+  const shiftSeed = sel.reduce((a, id) => a + id * 5, win * 3 + rangeSeed * 2);
+  const rawHours = baseWeights.map((w, i) => {
+    const jitter = ((shiftSeed + i * 7) % 7) - 3;
+    return Math.max(1, w + jitter);
+  });
+  const hourSum = rawHours.reduce((a, b) => a + b, 0) || 1;
+  let hourPctLeft = 100;
+  const hourData = rawHours.map((w, i) => {
+    const pct = i === rawHours.length - 1 ? Math.max(0, hourPctLeft) : Math.round((w / hourSum) * 100);
+    hourPctLeft -= pct;
+    return { i, lbl: hourLabels[i], full: hourRanges[i], shortRange: hourShort[i], pct };
+  });
+  const maxHourPct = Math.max(1, ...hourData.map(h => h.pct));
+  const peakBlock = [...hourData].sort((a, b) => b.pct - a.pct)[0];
+  const selHourObj = st.insSelectedHour !== null ? hourData[st.insSelectedHour] : null;
+  const soloStreak = range === "24h" ? 1 : range === "7d" ? 6 : 19;
+  const soloId = active[0];
+
+  // Build Timeline SVG markup
   const tlGrid = [0, 50, 100].map(v => {
     const y = pT + (1 - v / 100) * ch;
     return `<line x1="${pL}" y1="${y.toFixed(1)}" x2="${W - pR}" y2="${y.toFixed(1)}" stroke="color-mix(in srgb,var(--text) 7%,transparent)" stroke-width="1"/><text x="${pL - 7}" y="${(y + 3.5).toFixed(1)}" text-anchor="end" font-size="9.5" fill="var(--text-3)" font-family="var(--mono)">${v}%</text>`;
   }).join("");
   const alertH = (alertPct / 100) * ch;
-  const alertZone = `<rect x="${pL}" y="${(pT + ch - alertH).toFixed(1)}" width="${cw}" height="${alertH.toFixed(1)}" fill="var(--err)" opacity="0.06"/><line x1="${pL}" y1="${(pT + ch - alertH).toFixed(1)}" x2="${W - pR}" y2="${(pT + ch - alertH).toFixed(1)}" stroke="var(--err)" stroke-width="1.2" stroke-dasharray="4 4" opacity="0.58"/>`;
-  const idealLine = `<line x1="${pL}" y1="${pT}" x2="${W - pR}" y2="${pT + ch}" stroke="var(--text)" stroke-width="1.2" stroke-dasharray="5 5" opacity="0.22"/><text x="${(pL + cw * 0.44).toFixed(1)}" y="${(pT + ch * 0.41).toFixed(1)}" font-size="9" fill="var(--text-3)" font-family="var(--mono)" opacity="0.72">ideal pace</text>`;
-  const nowDivider = `<line x1="${nowX.toFixed(1)}" y1="${pT}" x2="${nowX.toFixed(1)}" y2="${pT + ch}" stroke="var(--text)" stroke-width="1.2" opacity="0.32"/><text x="${nowX.toFixed(1)}" y="${pT - 5}" text-anchor="middle" font-size="9" fill="var(--text-2)" font-family="var(--mono)" font-weight="600">NOW</text>`;
-  const xAxisLbls = `<text x="${pL}" y="${H - 5}" font-size="9" fill="var(--text-3)" font-family="var(--mono)">Start</text><text x="${W - pR}" y="${H - 5}" text-anchor="end" font-size="9" fill="var(--text-3)" font-family="var(--mono)">Reset</text>`;
-
-  const tlDefs = selStats.map(s => `<linearGradient id="ins-g-${s.id}" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="${s.col}" stop-opacity="0.18"/><stop offset="100%" stop-color="${s.col}" stop-opacity="0.01"/></linearGradient>`).join("");
-  const tlSeries = selStats.map(s => {
-    const pts = histSeriesMap.get(s.id) || [];
-    const coords = pts.map((v, i) => ({ x: pL + (i / histSteps) * (cw * nowRatio), y: pT + (1 - v / 100) * ch, v }));
-    if (coords.length < 2) return "";
-    const lineStr = coords.map(c => `${c.x.toFixed(1)},${c.y.toFixed(1)}`).join(" ");
-    const areaStr = `${coords[0].x.toFixed(1)},${(pT + ch).toFixed(1)} ${lineStr} ${coords[coords.length - 1].x.toFixed(1)},${(pT + ch).toFixed(1)}`;
-    const last = coords[coords.length - 1];
-    let forecast = "";
-    if (!s.q.unused) {
-      const remW = cw * (1 - nowRatio);
-      if (s.hitsWall && s.remHrs > 0) {
-        const wallFrac = Math.max(0.04, Math.min(1, s.hrsToEmpty / s.remHrs));
-        const wx = nowX + remW * wallFrac;
-        const wy = pT + ch;
-        forecast = `<line x1="${last.x.toFixed(1)}" y1="${last.y.toFixed(1)}" x2="${wx.toFixed(1)}" y2="${wy.toFixed(1)}" stroke="${s.col}" stroke-width="2" stroke-dasharray="5 4" opacity="0.85"/><circle cx="${wx.toFixed(1)}" cy="${wy.toFixed(1)}" r="4" fill="var(--err)" stroke="var(--card-solid)" stroke-width="1.5"/>`;
-      } else {
-        const projRem = Math.max(0, Math.min(100, Math.round(s.q.remaining - s.burnPerHr * s.remHrs)));
-        const ex = W - pR;
-        const ey = pT + (1 - projRem / 100) * ch;
-        forecast = `<line x1="${last.x.toFixed(1)}" y1="${last.y.toFixed(1)}" x2="${ex.toFixed(1)}" y2="${ey.toFixed(1)}" stroke="${s.col}" stroke-width="2" stroke-dasharray="5 4" opacity="0.72"/><circle cx="${ex.toFixed(1)}" cy="${ey.toFixed(1)}" r="3.2" fill="var(--card-solid)" stroke="${s.col}" stroke-width="1.6"/>`;
-      }
-    }
-    return `<polygon points="${areaStr}" fill="url(#ins-g-${s.id})"/><polyline points="${lineStr}" fill="none" stroke="${s.col}" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>${forecast}<circle cx="${last.x.toFixed(1)}" cy="${last.y.toFixed(1)}" r="4.2" fill="${s.col}" stroke="var(--card-solid)" stroke-width="2"/>`;
+  const alertLine = `<line x1="${pL}" y1="${(pT + ch - alertH).toFixed(1)}" x2="${W - pR}" y2="${(pT + ch - alertH).toFixed(1)}" stroke="var(--err)" stroke-width="1.2" stroke-dasharray="4 4" opacity="0.5"/>`;
+  const resetLines = resetIndices.map(ri => {
+    const rx = pL + (ri / N) * cw;
+    return `<line x1="${rx.toFixed(1)}" y1="${pT}" x2="${rx.toFixed(1)}" y2="${pT + ch}" stroke="color-mix(in srgb,var(--text) 16%,transparent)" stroke-width="1" stroke-dasharray="3 3"/>`;
   }).join("");
+  const startLbl = range === "24h" ? "24h ago" : range === "7d" ? "7d ago" : "30d ago";
+  const midLbl = range === "24h" ? "12h ago" : range === "7d" ? "3.5d ago" : "15d ago";
+  const xAxisLbls = `<text x="${pL}" y="${H - 5}" font-size="9" fill="var(--text-3)" font-family="var(--mono)">${startLbl}</text><text x="${(pL + cw / 2).toFixed(1)}" y="${H - 5}" text-anchor="middle" font-size="9" fill="var(--text-3)" font-family="var(--mono)">${midLbl}</text><text x="${W - pR}" y="${H - 5}" text-anchor="end" font-size="9" fill="var(--text-3)" font-family="var(--mono)">Now</text>`;
 
-  const tlHits = Array.from({ length: histSteps + 1 }, (_, i) => {
-    const x = pL + (i / histSteps) * (cw * nowRatio);
-    const stepW = (cw * nowRatio) / histSteps;
+  const tlDefs = validSel.map(s => `<linearGradient id="ins-g-${s.id}" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="${s.col}" stop-opacity="0.16"/><stop offset="100%" stop-color="${s.col}" stop-opacity="0.01"/></linearGradient>`).join("");
+  const tlSeries = validSel.map(s => {
+    const entry = seriesMap.get(s.id);
+    if (!entry) return "";
+    const polys = entry.segPolys.map(coords => {
+      const lineStr = coords.map(c => `${c.x.toFixed(1)},${c.y.toFixed(1)}`).join(" ");
+      const areaStr = `${coords[0].x.toFixed(1)},${(pT + ch).toFixed(1)} ${lineStr} ${coords[coords.length - 1].x.toFixed(1)},${(pT + ch).toFixed(1)}`;
+      return `<polygon points="${areaStr}" fill="url(#ins-g-${s.id})"/>`;
+    }).join("");
+    const dParts = [];
+    entry.segPolys.forEach((coords, idx) => {
+      coords.forEach((c, ci) => {
+        if (idx > 0 && ci === 0) dParts.push(`L${c.x.toFixed(1)},${c.y.toFixed(1)}`);
+        else dParts.push(`${idx === 0 && ci === 0 ? "M" : "L"}${c.x.toFixed(1)},${c.y.toFixed(1)}`);
+      });
+    });
+    const lastSeg = entry.segPolys[entry.segPolys.length - 1];
+    const last = lastSeg[lastSeg.length - 1];
+    return `${polys}<path d="${dParts.join(" ")}" fill="none" stroke="${s.col}" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><circle cx="${last.x.toFixed(1)}" cy="${last.y.toFixed(1)}" r="4" fill="${s.col}" stroke="var(--card-solid)" stroke-width="2"/>`;
+  }).join("");
+  const hitMarkers = limitHitPts.map(pt => `<circle cx="${pt.x.toFixed(1)}" cy="${pt.y.toFixed(1)}" r="3.8" fill="var(--err)" stroke="var(--card-solid)" stroke-width="1.5"/>`).join("");
+
+  const tlHits = Array.from({ length: N + 1 }, (_, i) => {
+    const x = pL + (i / N) * cw;
+    const stepW = cw / N;
     const hx = i === 0 ? pL : x - stepW / 2;
-    const hw = i === 0 || i === histSteps ? stepW / 2 : stepW;
-    const lbl = i === 0 ? "Start" : i === histSteps ? "Now" : `${Math.round((i / histSteps) * 100)}% elapsed`;
-    const rows = selStats.map(s => {
-      const pts = histSeriesMap.get(s.id) || [];
-      const v = pts[i];
-      const delta = i > 0 ? Math.max(0, (pts[i - 1] ?? 0) - (v ?? 0)) : 0;
-      const dTxt = delta > 0 ? `-${delta}%` : "";
+    const hw = i === 0 || i === N ? stepW / 2 : stepW;
+    const frac = 1 - i / N;
+    const lbl = i === N ? "Now" : resetSet.has(i) ? "Reset" : range === "24h"
+      ? `${Math.max(1, Math.round(frac * 24))}h ago`
+      : range === "7d"
+        ? `${(frac * 7).toFixed(1)}d ago`
+        : `${Math.max(1, Math.round(frac * 30))}d ago`;
+    const rows = validSel.map(s => {
+      const entry = seriesMap.get(s.id);
+      const v = entry ? entry.pts[i] : 0;
+      const dTxt = resetSet.has(i) ? "reset" : v === 0 ? "0% hit" : "";
       return `${s.id}|${PROVIDERS[s.id].short}|${s.col}|${v}%|${dTxt}`;
     }).join(";;");
     return `<rect class="ins-tl-hit" x="${hx.toFixed(1)}" y="${pT}" width="${hw.toFixed(1)}" height="${ch}" fill="transparent" data-ins-x="${x.toFixed(1)}" data-ins-pct="${((x / W) * 100).toFixed(2)}" data-ins-lbl="${esc(lbl)}" data-ins-rows="${esc(rows)}"/>`;
   }).join("");
 
-  // Takeaway line
-  let tkDot = "var(--ok)";
-  let tkText = "All enabled providers are on pace with comfortable headroom left before reset.";
-  if (!selStats.length) {
-    tkDot = "var(--text-3)";
-    tkText = "No live quota readings available right now.";
-  } else if (tightest && tightest.hitsWall) {
-    tkDot = tightest.q.remaining <= alertPct ? "var(--err)" : "var(--warn)";
-    const tName = esc(PROVIDERS[tightest.id].short);
-    const alt = best && best.id !== tightest.id && best.q.remaining > tightest.q.remaining + 12
-      ? ` Switch to <strong>${esc(PROVIDERS[best.id].short)}</strong> (${best.q.remaining}% left) to avoid waiting.`
-      : "";
-    tkText = tightest.q.remaining === 0
-      ? `<strong>${tName}</strong> is out of quota until reset (${fmtReset(tightest.q)}).${alt}`
-      : `<strong>${tName}</strong> may run out in <span class="mono">${runway.val}</span> at current pace.${alt}`;
-  } else if (tightest) {
-    tkText = `<strong>${esc(PROVIDERS[tightest.id].short)}</strong> is pacing comfortably at <span class="mono">${tightest.pacePct}%</span> — no limit expected before reset.`;
-  }
-
-  const legendShown = selStats.slice(0, 4);
-  const legendExtra = selStats.length - legendShown.length;
-  const soloId = active[0];
-  const soloQ = getQuota(soloId, win);
-  const soloStat = active.length === 1 ? makeStat(soloId, win) : null;
-  const soloCredits = active.length === 1 ? getCredits(soloId) : null;
-
-  const statusFor = (s) => {
-    if (s.q.remaining === 0) return { label: "Empty", cls: "err" };
-    if (s.hitsWall) return { label: "Fast burn", cls: "warn" };
-    if (active.length >= 2 && best && s.id === best.id && s.q.remaining >= 45) return { label: "Best", cls: "ok" };
-    return { label: "On pace", cls: "" };
-  };
+  const legendShown = validSel.slice(0, 4);
+  const legendExtra = validSel.length - legendShown.length;
+  const effDraw = (avgCycleUsed / 100) * dC;
 
   return `<div class="page-center-body">
     <div class="page-center-head">
       <h1>Insights</h1>
-      <div style="display:flex;align-items:center;gap:8px">
+      <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
         <div class="f-seg">
           <button type="button" class="f-seg-btn ${win === 0 ? 'active' : ''}" data-action="ins-win" data-w="0">5h</button>
           <button type="button" class="f-seg-btn ${win === 1 ? 'active' : ''}" data-action="ins-win" data-w="1">Weekly</button>
+        </div>
+        <div class="f-seg">
+          ${[["24h","24h"],["7d","7d"],["30d","30d"]].map(([k, l]) => `<button type="button" class="f-seg-btn ${range === k ? 'active' : ''}" data-action="ins-range" data-r="${k}">${l}</button>`).join("")}
         </div>
         <button type="button" class="f-btn sm ins-hdr-btn" data-action="ins-export" title="Export current Insights view as JSON">
           <svg viewBox="0 0 16 16" width="13" height="13" fill="none" aria-hidden="true"><path d="M8 2.5V10.5M8 10.5L5 7.5M8 10.5L11 7.5M2.5 13H13.5" stroke="currentColor" stroke-width="1.45" stroke-linecap="round" stroke-linejoin="round"/></svg>
@@ -2102,170 +2118,147 @@ function pageInsights() {
     <div class="ins-frame">
       <div class="ins-kpi-row">
         <div class="ins-kpi">
-          <span class="ins-kpi-lbl">Peak day</span>
+          <span class="ins-kpi-lbl">Limit hits</span>
           <div class="ins-kpi-bot">
-            <span class="ins-kpi-val" style="color:${peakDay.val >= 85 ? 'var(--warn)' : 'var(--text)'}">${peakDay.val}%</span>
-            <span class="ins-kpi-sub">${peakDay.name} · busiest this week</span>
+            <span class="ins-kpi-val" style="color:${limitHits === 0 ? 'var(--ok)' : limitHits >= 3 ? 'var(--err)' : 'var(--warn)'}">${limitHits}</span>
+            <span class="ins-kpi-sub">${limitHits === 0 ? `none in ${range}` : `in last ${range}`}</span>
           </div>
         </div>
         <div class="ins-kpi">
-          <span class="ins-kpi-lbl">${win === 0 ? "Daily average" : "Average used"}</span>
+          <span class="ins-kpi-lbl">Avg cycle used</span>
           <div class="ins-kpi-bot">
-            <span class="ins-kpi-val">${kpiAvgVal}%</span>
-            <span class="ins-kpi-sub" style="color:${prevDelta > 0 ? 'var(--warn)' : prevDelta < 0 ? 'var(--ok)' : 'var(--text-3)'}">${prevDelta > 0 ? `↑ +${prevDelta}%` : prevDelta < 0 ? `↓ ${prevDelta}%` : "Flat"} vs last week</span>
+            <span class="ins-kpi-val">${avgCycleUsed}%</span>
+            <span class="ins-kpi-sub">before reset</span>
           </div>
         </div>
-        ${active.length >= 2 && best ? `<div class="ins-kpi">
-          <span class="ins-kpi-lbl">Best available</span>
+        ${active.length >= 2 ? `<div class="ins-kpi">
+          <span class="ins-kpi-lbl">Most used</span>
           <div class="ins-kpi-bot">
-            <span class="ins-kpi-val" style="font-family:inherit;font-size:18px;letter-spacing:-0.015em"><span class="ins-prov-ico" style="background:${PROVIDER_BRANDS[best.id]?.bg || 'var(--card-solid)'};border-color:${PROVIDER_BRANDS[best.id]?.bd || 'var(--stroke)'}">${providerIconImg(best.id, 14)}</span>${esc(PROVIDERS[best.id].short)}</span>
-            <span class="ins-kpi-sub">${best.q.remaining}% left · ${esc(fmtReset(best.q))}</span>
+            <span class="ins-kpi-val" style="font-family:inherit;font-size:17px;letter-spacing:-0.015em"><span class="ins-prov-ico" style="background:${PROVIDER_BRANDS[topShare.id]?.bg || 'var(--card-solid)'};border-color:${PROVIDER_BRANDS[topShare.id]?.bd || 'var(--stroke)'}">${providerIconImg(topShare.id, 13)}</span><span style="overflow:hidden;text-overflow:ellipsis">${esc(PROVIDERS[topShare.id].short)}</span></span>
+            <span class="ins-kpi-sub">${topShare.pct}% share</span>
           </div>
         </div>` : `<div class="ins-kpi">
-          <span class="ins-kpi-lbl">Next reset</span>
+          <span class="ins-kpi-lbl">Active streak</span>
           <div class="ins-kpi-bot">
-            <span class="ins-kpi-val">${esc(soloQ.reset || fmtReset(soloQ) || "—")}</span>
-            <span class="ins-kpi-sub">${fmtPct(soloQ.remaining)} left</span>
+            <span class="ins-kpi-val">${soloStreak}d</span>
+            <span class="ins-kpi-sub">in last ${range}</span>
           </div>
         </div>`}
+        <div class="ins-kpi">
+          <span class="ins-kpi-lbl">Peak time</span>
+          <div class="ins-kpi-bot">
+            <span class="ins-kpi-val" style="font-size:18px">${peakBlock.shortRange}</span>
+            <span class="ins-kpi-sub">${peakBlock.pct}% of usage</span>
+          </div>
+        </div>
       </div>
 
-      <div class="ins-main">
-        <div class="ins-left">
-          <section class="ins-card ins-forecast-card">
-            <div class="ins-card-head">
-              <div style="display:flex;align-items:center;gap:12px;flex-wrap:wrap;min-width:0">
-                <span class="ins-card-title">Quota Forecast</span>
-                <div style="display:inline-flex;align-items:center;gap:10px;font-size:11px;color:var(--text-2);flex-wrap:wrap">
-                  ${legendShown.map(s => `<span style="display:inline-flex;align-items:center;gap:5px"><span style="width:8px;height:3px;border-radius:99px;background:${s.col}"></span>${esc(PROVIDERS[s.id].short)}</span>`).join("")}
-                  ${legendExtra > 0 ? `<span class="mono" style="color:var(--text-3);font-size:10.5px">+${legendExtra}</span>` : ""}
-                </div>
-              </div>
-              <span class="mono" style="font-size:10.5px;color:var(--text-3);padding:2px 7px;border-radius:6px;border:1px solid var(--stroke);background:color-mix(in srgb,var(--text) 3%,transparent)">Alert ${alertPct}%</span>
+      <section class="ins-card ins-hero-card">
+        <div class="ins-card-head">
+          <div style="display:flex;align-items:center;gap:12px;flex-wrap:wrap;min-width:0">
+            <span class="ins-card-title">Quota Timeline</span>
+            <div style="display:inline-flex;align-items:center;gap:10px;font-size:11px;color:var(--text-2);flex-wrap:wrap">
+              ${legendShown.map(s => `<span style="display:inline-flex;align-items:center;gap:5px"><span style="width:8px;height:3px;border-radius:99px;background:${s.col}"></span>${esc(PROVIDERS[s.id].short)}</span>`).join("")}
+              ${legendExtra > 0 ? `<span class="mono" style="color:var(--text-3);font-size:10.5px">+${legendExtra}</span>` : ""}
             </div>
-            <div class="ins-chart-well">
-              ${tlEmpty ? `<span style="font-size:12px;color:var(--text-3)">No recorded readings yet.</span>` : `
-              <svg class="chart-svg" viewBox="0 0 ${W} ${H}" style="width:100%;height:100%;max-height:220px;display:block">
-                <defs>${tlDefs}</defs>
-                ${tlGrid}${alertZone}${idealLine}${nowDivider}${tlSeries}${xAxisLbls}
-                <line id="ins-tl-crosshair" x1="0" y1="${pT}" x2="0" y2="${pT + ch}" stroke="var(--text)" stroke-width="1" stroke-dasharray="3 3" opacity="0" style="pointer-events:none"/>
-                ${tlHits}
-              </svg>
-              <div class="ins-tl-tip hidden" id="ins-tl-tip"></div>`}
-            </div>
-          </section>
-
-          <section class="ins-card ins-daily-card">
-            <div class="ins-card-head">
-              <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap">
-                <span class="ins-card-title">Daily Usage</span>
-                ${selDayObj ? `<span class="mono" style="font-size:11px;color:var(--text-2);padding:2px 8px;border-radius:999px;background:color-mix(in srgb,var(--accent) 12%,transparent);border:1px solid color-mix(in srgb,var(--accent) 36%,transparent)">${selDayObj.name} · ${selDayObj.val}%</span>` : ""}
-              </div>
-              <div style="display:flex;align-items:center;gap:8px">
-                <button type="button" class="ins-compare-pill ${st.insComparePrev ? 'active' : ''}" data-action="ins-compare-prev" title="Toggle previous week outline">
-                  <span class="ins-compare-dash" aria-hidden="true"></span><span>vs last week</span>
-                </button>
-                <span class="mono" style="font-size:11px;color:var(--text-3)">Avg ${avgDay}%</span>
-              </div>
-            </div>
-            <div class="ins-bars-well">
-              <div class="ins-avg-line" style="bottom:calc(24px + (100% - 56px) * ${(avgLinePct / 100).toFixed(3)})"><span class="ins-avg-tag">avg</span></div>
-              ${dailyData.map(day => {
-                const hPct = Math.max(4, Math.min(100, (day.val / maxBar) * 100));
-                const gPct = Math.max(4, Math.min(100, (day.prev / maxBar) * 100));
-                const isSel = st.insSelectedDay === day.d;
-                const fillCol = day.val >= 85 ? "var(--warn)" : "var(--accent)";
-                return `<div class="ins-bar-col ${isSel ? 'selected' : ''}" data-action="ins-pick-day" data-day="${day.d}" title="${day.name}: ${day.val}%">
-                  <span class="mono" style="font-size:10px;color:${isSel ? 'var(--text)' : 'var(--text-3)'}">${day.val}%</span>
-                  <div class="ins-bar-track">
-                    ${st.insComparePrev ? `<div class="ins-bar-ghost" style="height:${gPct.toFixed(1)}%"></div>` : ""}
-                    <div class="ins-bar-fill" style="height:${hPct.toFixed(1)}%;background:${fillCol};opacity:${isSel ? '1' : '0.82'}"></div>
-                  </div>
-                  <span style="font-size:10.5px;color:${isSel ? 'var(--text)' : 'var(--text-3)'};font-weight:${isSel ? '600' : '500'}">${day.name}</span>
-                </div>`;
-              }).join("")}
-            </div>
-          </section>
+          </div>
+          <span class="mono" style="font-size:10.5px;color:var(--text-3);padding:2px 7px;border-radius:6px;border:1px solid var(--stroke);background:color-mix(in srgb,var(--text) 3%,transparent)">${win === 0 ? "5h" : "Weekly"} · Alert ${alertPct}%</span>
         </div>
+        <div class="ins-chart-well">
+          ${tlEmpty ? `<span style="font-size:12px;color:var(--text-3)">No recorded readings yet.</span>` : `
+          <svg class="chart-svg" viewBox="0 0 ${W} ${H}" style="width:100%;height:100%;max-height:245px;display:block">
+            <defs>${tlDefs}</defs>
+            ${tlGrid}${alertLine}${resetLines}${tlSeries}${hitMarkers}${xAxisLbls}
+            <line id="ins-tl-crosshair" x1="0" y1="${pT}" x2="0" y2="${pT + ch}" stroke="var(--text)" stroke-width="1" stroke-dasharray="3 3" opacity="0" style="pointer-events:none"/>
+            ${tlHits}
+          </svg>
+          <div class="ins-tl-tip hidden" id="ins-tl-tip"></div>`}
+        </div>
+      </section>
 
-        <section class="ins-card ins-prov-card">
+      <div class="ins-bottom-row">
+        <section class="ins-card">
           <div class="ins-card-head">
-            <span class="ins-card-title">${active.length >= 2 ? "Provider Headroom" : `${esc(PROVIDERS[soloId].short)} · Windows`}</span>
+            <span class="ins-card-title">${active.length >= 2 ? "Provider Share" : "Cycle Efficiency"}</span>
             ${active.length >= 2 && !isAll
               ? `<button type="button" class="f-btn sm" data-action="ins-all">Show all</button>`
-              : `<span style="font-size:11px;color:var(--text-3)">${active.length >= 2 ? `${active.length} active` : "5h & Weekly"}</span>`}
+              : `<span style="font-size:11px;color:var(--text-3)">${active.length >= 2 ? `${active.length} providers` : esc(PROVIDERS[soloId].short)}</span>`}
           </div>
-          <div class="ins-prov-list">
-            ${active.length >= 2 ? sortedByHeadroom.map(s => {
-              const p = PROVIDERS[s.id];
-              const b = PROVIDER_BRANDS[s.id];
-              const stInfo = statusFor(s);
-              const isSelected = !isAll && sel.includes(s.id);
-              const isMuted = !isAll && !sel.includes(s.id);
-              const tickPos = Math.max(2, Math.min(98, 100 - s.elapsedPct));
-              const barCol = s.q.remaining <= alertPct ? "var(--err)" : s.hitsWall ? "var(--warn)" : s.col;
-              return `<button type="button" class="ins-prov-row ${isSelected ? 'active' : ''} ${isMuted ? 'muted' : ''}" data-action="ins-toggle-p" data-p="${s.id}" title="${isAll ? 'Click to filter ' + esc(p.name) : 'Click to toggle ' + esc(p.name)}">
-                <div class="ins-prov-top">
-                  <span class="ins-prov-id">
-                    <span class="ins-prov-ico" style="background:${b?.bg || 'var(--card-solid)'};border-color:${b?.bd || 'var(--stroke)'}">${providerIconImg(s.id, 13)}</span>
-                    <span style="font-size:12.5px;font-weight:600;color:var(--text);white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(p.short)}</span>
-                    <span class="badge ${stInfo.cls}" style="padding:1px 6px;font-size:9.5px">${stInfo.label}</span>
+          ${active.length >= 2 ? `<div class="ins-share-body">
+            <div class="ins-donut-wrap">
+              <svg viewBox="0 0 140 140" width="140" height="140" style="transform:rotate(-90deg);display:block">
+                <circle cx="70" cy="70" r="${dR}" fill="none" stroke="color-mix(in srgb,var(--text) 7%,transparent)" stroke-width="15"/>
+                ${donutSegs}
+              </svg>
+              <div class="ins-donut-center">
+                <span class="mono" style="font-size:20px;font-weight:700;color:var(--text);line-height:1.1">${filteredPct}%</span>
+                <span style="font-size:10px;color:var(--text-3);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:86px">${isAll ? `${active.length} active` : (sel.length === 1 ? esc(PROVIDERS[sel[0]].short) : `${sel.length} selected`)}</span>
+              </div>
+            </div>
+            <div class="ins-share-list">
+              ${shareData.map(s => {
+                const isSelected = !isAll && sel.includes(s.id);
+                const isMuted = !isAll && !sel.includes(s.id);
+                const b = PROVIDER_BRANDS[s.id];
+                return `<button type="button" class="ins-share-row ${isSelected ? 'active' : ''} ${isMuted ? 'muted' : ''}" data-action="ins-toggle-p" data-p="${s.id}" title="${isAll ? 'Click to filter ' + esc(PROVIDERS[s.id].name) : 'Click to toggle ' + esc(PROVIDERS[s.id].name)}">
+                  <span class="ins-share-l">
+                    <span class="ins-share-dot" style="background:${s.col}"></span>
+                    <span class="ins-prov-ico" style="background:${b?.bg || 'var(--card-solid)'};border-color:${b?.bd || 'var(--stroke)'}">${providerIconImg(s.id, 12)}</span>
+                    <span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(PROVIDERS[s.id].short)}</span>
                   </span>
-                  <span class="mono" style="font-size:12.5px;font-weight:680;color:var(--text)">${s.q.remaining}%</span>
-                </div>
-                <div class="ins-prov-bar">
-                  <div class="ins-prov-fill" style="width:${Math.max(0, Math.min(100, s.q.remaining))}%;background:${barCol}"></div>
-                  <span class="ins-prov-tick" style="left:${tickPos}%" title="Ideal remaining"></span>
-                </div>
-                <div class="ins-prov-meta">
-                  <span>Resets ${esc(fmtReset(s.q))}</span>
-                  <span class="mono">${s.burnPerHr.toFixed(1)}%/hr</span>
-                </div>
-              </button>`;
-            }).join("") : `
-              ${[0, 1].map(wi => {
-                const ws = makeStat(soloId, wi);
-                if (!ws) return "";
-                const tickPos = Math.max(2, Math.min(98, 100 - ws.elapsedPct));
-                const barCol = ws.q.remaining <= (wi === 0 ? st.alert5hPct : st.alertWkPct) ? "var(--err)" : ws.hitsWall ? "var(--warn)" : ws.col;
-                return `<button type="button" class="ins-prov-row ${win === wi ? 'active' : ''}" data-action="ins-win" data-w="${wi}">
-                  <div class="ins-prov-top">
-                    <span style="font-size:12.5px;font-weight:600;color:var(--text)">${wi === 0 ? "5h window" : "Weekly window"}</span>
-                    <span class="mono" style="font-size:12.5px;font-weight:680;color:var(--text)">${ws.q.remaining}%</span>
-                  </div>
-                  <div class="ins-prov-bar">
-                    <div class="ins-prov-fill" style="width:${Math.max(0, Math.min(100, ws.q.remaining))}%;background:${barCol}"></div>
-                    <span class="ins-prov-tick" style="left:${tickPos}%"></span>
-                  </div>
-                  <div class="ins-prov-meta">
-                    <span>Resets ${esc(fmtReset(ws.q))}</span>
-                    <span class="mono">${ws.burnPerHr.toFixed(1)}%/hr</span>
-                  </div>
+                  <span class="mono" style="font-size:12px;font-weight:660;color:var(--text)">${s.pct}%</span>
                 </button>`;
               }).join("")}
-              <div class="ins-solo-stats">
-                <div class="ins-solo-stat">
-                  <span style="font-size:10.5px;color:var(--text-3)">Burn rate</span>
-                  <span class="mono" style="font-size:14px;font-weight:650;color:var(--text)">${soloStat ? soloStat.burnPerHr.toFixed(1) + "%/hr" : "—"}</span>
-                </div>
-                <div class="ins-solo-stat">
-                  <span style="font-size:10.5px;color:var(--text-3)">Alert below</span>
-                  <span class="mono" style="font-size:14px;font-weight:650;color:var(--text)">${alertPct}%</span>
-                </div>
-                <div class="ins-solo-stat">
-                  <span style="font-size:10.5px;color:var(--text-3)">Pace</span>
-                  <span class="mono" style="font-size:14px;font-weight:650;color:var(--text)">${soloStat ? soloStat.pacePct + "%" : "—"}</span>
-                </div>
-                <div class="ins-solo-stat">
-                  <span style="font-size:10.5px;color:var(--text-3)">Credits</span>
-                  <span class="mono" style="font-size:14px;font-weight:650;color:var(--text)">${soloCredits !== null ? soloCredits + " cr" : "—"}</span>
-                </div>
+            </div>
+          </div>` : `<div class="ins-share-body">
+            <div class="ins-donut-wrap">
+              <svg viewBox="0 0 140 140" width="140" height="140" style="transform:rotate(-90deg);display:block">
+                <circle cx="70" cy="70" r="${dR}" fill="none" stroke="color-mix(in srgb,var(--text) 8%,transparent)" stroke-width="15"/>
+                <circle cx="70" cy="70" r="${dR}" fill="none" stroke="var(--accent)" stroke-width="15" stroke-linecap="round" stroke-dasharray="${effDraw.toFixed(2)} ${(dC - effDraw).toFixed(2)}"/>
+              </svg>
+              <div class="ins-donut-center">
+                <span class="mono" style="font-size:20px;font-weight:700;color:var(--text);line-height:1.1">${avgCycleUsed}%</span>
+                <span style="font-size:10px;color:var(--text-3)">avg used</span>
               </div>
-            `}
+            </div>
+            <div class="ins-solo-list">
+              <div class="ins-solo-row">
+                <span style="color:var(--text-2)">Completed cycles</span>
+                <span class="mono" style="font-weight:650;color:var(--text)">${cycles}</span>
+              </div>
+              <div class="ins-solo-row">
+                <span style="color:var(--text-2)">Avg unspent</span>
+                <span class="mono" style="font-weight:650;color:var(--text)">${Math.max(0, 100 - avgCycleUsed)}%</span>
+              </div>
+              <div class="ins-solo-row">
+                <span style="color:var(--text-2)">Peak cycle</span>
+                <span class="mono" style="font-weight:650;color:${maxCyclePeak >= 100 ? 'var(--err)' : 'var(--text)'}">${maxCyclePeak}%</span>
+              </div>
+            </div>
+          </div>`}
+        </section>
+
+        <section class="ins-card">
+          <div class="ins-card-head">
+            <span class="ins-card-title">Peak Hours</span>
+            ${selHourObj
+              ? `<span class="mono" style="font-size:11px;color:var(--text);padding:2px 8px;border-radius:999px;background:color-mix(in srgb,var(--accent) 12%,transparent);border:1px solid color-mix(in srgb,var(--accent) 36%,transparent)">${selHourObj.full} · ${selHourObj.pct}%</span>`
+              : `<span class="mono" style="font-size:11px;color:var(--text-3)">Peak ${peakBlock.shortRange}</span>`}
           </div>
-          <div class="ins-takeaway">
-            <span class="ins-takeaway-dot" style="background:${tkDot}" aria-hidden="true"></span>
-            <span>${tkText}</span>
+          <div class="ins-hours-well">
+            ${hourData.map(h => {
+              const isPeak = h.i === peakBlock.i;
+              const isSel = st.insSelectedHour === h.i;
+              const hPct = Math.max(6, Math.round((h.pct / maxHourPct) * 100));
+              const op = isSel ? 1 : (0.24 + (h.pct / maxHourPct) * 0.72).toFixed(2);
+              return `<div class="ins-hour-col ${isSel ? 'selected' : ''}" data-action="ins-pick-hour" data-h="${h.i}" title="${h.full}: ${h.pct}% of usage">
+                <span class="mono" style="font-size:10px;color:${isPeak || isSel ? 'var(--text)' : 'var(--text-3)'};font-weight:${isPeak || isSel ? '650' : '500'}">${h.pct}%</span>
+                <div class="ins-hour-track">
+                  <div class="ins-hour-fill ${isPeak ? 'is-peak' : ''}" style="height:${hPct}%;background:var(--accent);opacity:${op}"></div>
+                </div>
+                <span class="mono" style="font-size:10px;color:${isPeak || isSel ? 'var(--text)' : 'var(--text-3)'};font-weight:${isPeak || isSel ? '600' : '500'}">${h.lbl}</span>
+              </div>`;
+            }).join("")}
           </div>
         </section>
       </div>
@@ -2848,9 +2841,10 @@ function handle(el) {
   else if(a==="ins-range"){st.insRange=el.dataset.r;}
   else if(a==="ins-compare-prev"){st.insComparePrev=!st.insComparePrev;}
   else if(a==="ins-pick-day"){const d=+el.dataset.day;st.insSelectedDay=st.insSelectedDay===d?null:d;}
+  else if(a==="ins-pick-hour"){const h=+el.dataset.h;st.insSelectedHour=st.insSelectedHour===h?null:h;}
   else if(a==="ins-pick-win"){const wi=+el.dataset.wi;st.insSelectedWinIdx=st.insSelectedWinIdx===wi?null:wi;}
   else if(a==="ins-pick-hm"){const cell=el.dataset.cell;st.insSelectedCell=st.insSelectedCell===cell?null:cell;}
-  else if(a==="ins-export"){const sel=insightsProviders();st.notice={m:`Exported Insights JSON for ${sel.length} provider${sel.length===1?"":"s"} (${st.insWindow===0?"5h":"Weekly"}).`};}
+  else if(a==="ins-export"){const sel=insightsProviders();st.notice={m:`Exported Insights JSON for ${sel.length} provider${sel.length===1?"":"s"} (${st.insWindow===0?"5h":"Weekly"} · ${st.insRange}).`};}
   else if(a==="ins-toggle-customize"){st.insCustomizeOpen=!st.insCustomizeOpen;const w=document.querySelector('.acc-wrap[data-acc="ins-cards"]');if(w){el.classList.toggle("accent",st.insCustomizeOpen);w.classList.toggle("open",st.insCustomizeOpen);return;}}
   else if(a==="ins-toggle-card"){const k=el.dataset.card;if(k in st.insCards)st.insCards[k]=!st.insCards[k];}
   else if(a==="ins-cards-all"){Object.keys(st.insCards).forEach(k=>st.insCards[k]=true);}
