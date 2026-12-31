@@ -245,10 +245,12 @@ impl AppState {
         }
     }
 
+    #[allow(dead_code)]
     pub fn card_enabled(&self, id: InsightsCardId) -> bool {
         self.ins_cards[id.index()]
     }
 
+    #[allow(dead_code)]
     pub fn enabled_cards_count(&self) -> usize {
         self.ins_cards.iter().filter(|&&on| on).count()
     }
