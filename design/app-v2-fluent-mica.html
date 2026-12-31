@@ -1097,6 +1097,56 @@ input[type="range"] { width: 100%; accent-color: var(--accent); cursor: pointer;
 .slab-place-card.active .slab-mini-pill i { background: var(--accent-text); opacity: 0.95; }
 .slab-rd-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
 .slab-right-frame .mon-tb { height: 18px; }
+
+/* Studio Lab — Top Live Stage + Zero-Scroll Horizontal Dock */
+.stlab-wrap { display: flex; flex-direction: column; gap: 14px; }
+.stlab-stage-card, .stlab-dock-card {
+  background: var(--card); border: 1px solid var(--stroke); border-radius: 12px;
+  box-shadow: var(--card-shadow); overflow: hidden; display: flex; flex-direction: column;
+}
+.stlab-stage-bar, .stlab-dock-head {
+  display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap;
+  padding: 10px 14px; border-bottom: 1px solid var(--stroke);
+  background: color-mix(in srgb, var(--text) 2.5%, transparent);
+}
+.stlab-scale-pill {
+  display: inline-flex; align-items: center; gap: 10px;
+  padding: 4px 10px; border-radius: 999px;
+  background: color-mix(in srgb, var(--text) 5%, transparent);
+  font-size: 11.5px; color: var(--text-2);
+}
+.stlab-scale-pill input[type="range"] { width: 120px; }
+.stlab-stage-canvas {
+  position: relative; min-height: clamp(230px, 32vh, 300px); padding: 18px 20px 14px;
+  background: radial-gradient(120% 260px at 50% 0%, color-mix(in srgb, var(--accent) 9%, transparent), transparent 68%), repeating-linear-gradient(-45deg, color-mix(in srgb, var(--text) 3.5%, transparent) 0 1px, transparent 1px 10px), var(--card-solid);
+  display: flex; flex-direction: column; align-items: center; justify-content: space-between; gap: 14px; overflow: hidden;
+}
+.stlab-stage-canvas > .stage-scale-box { margin: auto 0; }
+.stlab-stage-canvas .tb-sim { width: 100%; max-width: 440px; }
+.stlab-dock-body { padding: 14px; display: flex; flex-direction: column; gap: 12px; }
+.stlab-strip {
+  display: flex; align-items: stretch; gap: 10px; flex-wrap: nowrap;
+  overflow-x: auto; overflow-y: hidden; scrollbar-width: none; -ms-overflow-style: none;
+  padding: 2px 4px 4px 2px;
+}
+.stlab-strip::-webkit-scrollbar { display: none; }
+.stlab-strip > .theme-card { flex: 0 0 148px; }
+.stlab-strip > .skin-card { flex: 0 0 260px; overflow: hidden; }
+.stlab-strip > .skin-card .skin-well { height: 142px; padding: 10px; align-items: center; overflow: hidden; }
+.stlab-strip > .skin-card .skin-well > .hr-popup { transform: scale(0.76); transform-origin: center center; pointer-events: none; flex: none; }
+.stlab-strip > .rd-card { flex: 0 0 270px; }
+.stlab-layout-grid { display: grid; grid-template-columns: minmax(260px, 0.92fr) minmax(0, 1.08fr); gap: 14px; align-items: stretch; }
+.stlab-layout-grid .monitor { aspect-ratio: 16/9; width: 100%; }
+.stlab-layout-grid .mon-tb { height: 16px; }
+.stlab-layout-grid .ez.top-left     { width: 68px; height: 38px; border-radius: 0 0 12px 0; }
+.stlab-layout-grid .ez.top-center   { width: 104px; height: 32px; border-radius: 0 0 12px 12px; }
+.stlab-layout-grid .ez.top-right    { width: 68px; height: 38px; border-radius: 0 0 0 12px; }
+.stlab-layout-grid .ez.middle-left  { top: calc(50% - 8px); width: 34px; height: 76px; border-radius: 0 12px 12px 0; }
+.stlab-layout-grid .ez.middle-right { top: calc(50% - 8px); width: 34px; height: 76px; border-radius: 12px 0 0 12px; }
+.stlab-layout-grid .ez.bottom-left  { bottom: 16px; width: 68px; height: 38px; border-radius: 0 12px 0 0; }
+.stlab-layout-grid .ez.bottom-center{ bottom: 16px; width: 104px; height: 32px; border-radius: 12px 12px 0 0; }
+.stlab-layout-grid .ez.bottom-right { bottom: 16px; width: 68px; height: 38px; border-radius: 12px 0 0 0; }
+@media (max-width: 860px) { .stlab-layout-grid { grid-template-columns: 1fr; } }
 .slab-right-frame .ez { font-size: 11.5px; }
 .slab-right-frame .ez.active { box-shadow: 0 0 18px color-mix(in srgb, var(--accent) 38%, transparent); }
 .slab-right-frame .ez.top-left     { width: 78px; height: 44px; border-radius: 0 0 14px 0; }
@@ -1138,6 +1188,9 @@ input[type="range"] { width: 100%; accent-color: var(--accent); cursor: pointer;
       </button>
       <button type="button" class="nav-btn" data-action="nav" data-page="studio" title="Studio">
         <span class="nav-btn-l"><span class="nav-ico"><svg viewBox="0 0 20 20" fill="none"><path d="M10 3C6.13 3 3 6.13 3 10C3 13.87 6.13 17 10 17C11.1 17 12 16.1 12 15C12 14.5 11.8 14.1 11.5 13.7C11.2 13.4 11.1 13 11.1 12.5C11.1 11.4 12 10.5 13.1 10.5H14.5C15.9 10.5 17 9.4 17 8C17 5.2 13.9 3 10 3Z" stroke="currentColor" stroke-width="1.5"/><circle cx="7" cy="9" r="1" fill="currentColor"/><circle cx="10" cy="6.8" r="1" fill="currentColor"/><circle cx="13.2" cy="8.2" r="1" fill="currentColor"/></svg></span>Studio</span>
+      </button>
+      <button type="button" class="nav-btn" data-action="nav" data-page="studio-lab" title="Studio Lab">
+        <span class="nav-btn-l"><span class="nav-ico"><svg viewBox="0 0 20 20" fill="none" aria-hidden="true"><path d="M8 3h4M9 3v4.2L4.6 14.7A1.6 1.6 0 0 0 6 17h8a1.6 1.6 0 0 0 1.4-2.3L11 7.2V3" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/><path d="M6.8 12.2h6.4" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" opacity="0.65"/></svg></span>Studio Lab</span>
       </button>
     </nav>
     <div class="nav-foot">
@@ -2506,6 +2559,121 @@ function pageStudio() {
   </div>`;
 }
 
+function pageStudioLab() {
+  const th = activeTheme();
+  const activePos = POSITIONS.find(p => p.id === st.corner);
+  const readoutPill = `<span id="studio-live-readout" style="padding:3px 8px;border-radius:5px;background:${th.bg}">${renderReadout(st.readout,false)}</span>`;
+  let headRight = "";
+  let dockBody = "";
+  if (st.studioTab === "themes") {
+    const isLightTheme = (t) => {
+      const h = (t.bg || "").replace("#", "");
+      if (h.length !== 6) return false;
+      const r = parseInt(h.slice(0, 2), 16), g = parseInt(h.slice(2, 4), 16), b = parseInt(h.slice(4, 6), 16);
+      return (0.299 * r + 0.587 * g + 0.114 * b) > 128;
+    };
+    const filteredThemes = Object.entries(THEMES).filter(([, t]) => st.themeFilter === "All" || (st.themeFilter === "Light" ? isLightTheme(t) : !isLightTheme(t)));
+    const renderMiniTheme = (id, t) => `<button type="button" class="theme-card ${st.themeId===id?'active':''}" data-action="theme" data-id="${id}">
+      <div class="theme-mini" style="background:${t.bg}">
+        <div style="display:flex;justify-content:space-between;align-items:center"><span style="font-size:9px;font-weight:700;color:${t.text};opacity:0.8">Headroom</span><span style="width:6px;height:6px;border-radius:99px;background:${t.alert}"></span></div>
+        <div class="theme-mini-card" style="background:${t.card}">
+          <div class="theme-mini-bar" style="background:${t.text}22"><div class="theme-mini-fill" style="width:68%;background:${t.accent}"></div></div>
+          <div class="theme-mini-bar" style="background:${t.text}22"><div class="theme-mini-fill" style="width:42%;background:${t.accent}"></div></div>
+        </div>
+      </div>
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:4px"><strong style="font-size:12px">${t.name}</strong>${st.themeId===id?`<span class="badge ok">Active</span>`:''}</div>
+    </button>`;
+    headRight = `<div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
+      <div class="f-seg">${[["All","All"],["Dark","Dark"],["Light","Light"]].map(([k,l])=>`<button type="button" class="f-seg-btn ${st.themeFilter===k?'active':''}" data-action="theme-filter" data-f="${k}">${l}</button>`).join("")}</div>
+      <button type="button" class="f-btn sm ${st.themeId==='custom'?'accent':''}" data-action="theme" data-id="custom">${st.themeId==='custom'?'Custom ✓':'Custom'}</button>
+    </div>`;
+    dockBody = `<div class="acc-wrap ${st.themeId==='custom'?'open':''}" data-acc="custom-bar" style="${st.themeId==='custom'?'':'margin-top:-12px'}"><div class="acc-inner"><div class="custom-bar">${[["bg","Background"],["card","Card"],["accent","Accent"],["text","Text"],["alert","Low-quota"]].map(([k,l])=>`<label class="c-item"><span class="c-item-meta"><span class="c-item-lbl">${l}</span><span class="c-item-hex">${st.custom[k]}</span></span><span class="c-swatch" style="background:${st.custom[k]}"><input type="color" data-custom-color="${k}" value="${st.custom[k]}"/></span></label>`).join("")}</div></div></div>
+    <div class="stlab-strip">${filteredThemes.map(([id,t])=>renderMiniTheme(id,t)).join("")}</div>`;
+  } else if (st.studioTab === "skins") {
+    const filtered = SKINS.filter(s => st.skinFilter==="All" || s.cat===st.skinFilter);
+    headRight = `<div class="f-seg">${[["All","All"],["Minimal","Minimal"],["Data","Data"],["Compact","Compact"]].map(([k,l])=>`<button type="button" class="f-seg-btn ${st.skinFilter===k?'active':''}" data-action="skin-filter" data-f="${k}">${l}</button>`).join("")}</div>`;
+    dockBody = `<div class="stlab-strip">${filtered.map(s=>`<div class="skin-card ${st.skin===s.id?'active':''}" role="button" tabindex="0" data-action="skin" data-id="${s.id}"><div style="display:flex;justify-content:space-between;align-items:center"><strong>${s.name}</strong><span class="badge ${st.skin===s.id?'ok':''}">${st.skin===s.id?'Active':'Use'}</span></div><div class="skin-well">${renderPopup(s.id,{live:false})}</div></div>`).join("")}</div>`;
+  } else if (st.studioTab === "taskbar") {
+    headRight = `<div class="f-seg"><button type="button" class="f-seg-btn ${!st.trayOnly?'active':''}" data-action="tray-only" data-v="false">Bottom-left</button><button type="button" class="f-seg-btn ${st.trayOnly?'active':''}" data-action="tray-only" data-v="true">System tray</button></div>`;
+    dockBody = `<div class="stlab-strip">${READOUTS.map(r=>`<button type="button" class="rd-card ${st.readout===r.id?'active':''}" data-action="readout" data-id="${r.id}">
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;width:100%"><strong>${r.name}</strong>${st.readout===r.id?`<span class="badge ok">Active</span>`:''}</div>
+      <div class="tb-sim"><span class="tb-sim-l"><span class="tb-app-dot"></span><span class="tb-app-dot"></span></span><span class="tb-sim-r"><span style="display:inline-flex;align-items:center;padding:4px 8px;border-radius:5px;background:${th.bg};white-space:nowrap">${renderReadout(r.id,true)}</span><span class="tb-clock">3:42 PM</span></span></div>
+    </button>`).join("")}</div>`;
+  } else {
+    headRight = `<div style="display:flex;align-items:center;gap:10px">
+      <span class="badge ${st.hot ? 'ok' : ''}">${st.hot ? activePos.label : 'Hot corner off'}</span>
+      <button type="button" class="f-sw" role="switch" aria-checked="${st.hot}" data-action="toggle-hot"></button>
+    </div>`;
+    dockBody = `<div class="stlab-layout-grid">
+      <div class="studio-hot-body ${st.hot ? '' : 'disabled'}" style="justify-content:center">
+        <div class="monitor">${POSITIONS.map(p=>`<button type="button" class="ez ${p.id} ${st.corner===p.id?'active':''}" data-action="corner" data-c="${p.id}" title="${p.label}">${p.s}</button>`).join("")}<div class="mon-tb"></div></div>
+      </div>
+      <div class="slab-fmt-grid">
+        <div class="slab-fmt-tile">
+          <strong style="font-size:12.5px">Quota display</strong>
+          <div class="f-seg" style="align-self:flex-start"><button type="button" class="f-seg-btn ${!st.showUsed?'active':''}" data-action="used" data-v="false">Remaining</button><button type="button" class="f-seg-btn ${st.showUsed?'active':''}" data-action="used" data-v="true">Used</button></div>
+        </div>
+        <div class="slab-fmt-tile">
+          <strong style="font-size:12.5px">Reset time</strong>
+          <div class="f-seg" style="align-self:flex-start"><button type="button" class="f-seg-btn ${!st.showClock?'active':''}" data-action="clock" data-v="false">Countdown</button><button type="button" class="f-seg-btn ${st.showClock?'active':''}" data-action="clock" data-v="true">Clock</button></div>
+        </div>
+        <div class="slab-fmt-tile ${st.hot?'':'disabled'}">
+          <strong style="font-size:12.5px">Trigger delay</strong>
+          <div class="f-seg" style="align-self:flex-start">${[200,350,600].map(ms=>`<button type="button" class="f-seg-btn ${st.delayMs===ms?'active':''}" data-action="delay" data-ms="${ms}">${ms} ms</button>`).join("")}</div>
+        </div>
+        <div class="slab-fmt-tile ${st.hot?'':'disabled'}">
+          <strong style="font-size:12.5px">Display</strong>
+          <div class="f-seg" style="align-self:flex-start"><button type="button" class="f-seg-btn ${!st.secondDisplay?'active':''}" data-action="display" data-v="false">Primary</button><button type="button" class="f-seg-btn ${st.secondDisplay?'active':''}" data-action="display" data-v="true">Second</button></div>
+        </div>
+        <div class="slab-fmt-tile row">
+          <strong style="font-size:12.5px">Resets &amp; credits</strong>
+          <button type="button" class="f-sw" role="switch" aria-checked="${st.showCredits}" data-action="credits"></button>
+        </div>
+        <div class="slab-fmt-tile row">
+          <strong style="font-size:12.5px">Reduced motion</strong>
+          <button type="button" class="f-sw" role="switch" aria-checked="${st.reducedMotion}" data-action="reduced"></button>
+        </div>
+      </div>
+    </div>`;
+  }
+  return `<div class="page-center-body">
+  <div class="page-center-head" style="justify-content:space-between">
+    <h1>Studio Lab</h1>
+    <button type="button" class="f-btn sm" data-action="restore">Restore defaults</button>
+  </div>
+  <div class="stlab-wrap">
+    <section class="stlab-stage-card">
+      <div class="stlab-stage-bar">
+        <div class="stlab-scale-pill">
+          <span style="font-weight:560">Popup size</span>
+          <input type="range" min="75" max="125" step="5" value="${st.popupScale}" data-range="scale" aria-label="Popup size"/>
+          <span class="mono" data-scale-lbl style="font-weight:620;color:var(--text);min-width:34px">${st.popupScale}%</span>
+          ${st.popupScale!==100?`<button type="button" class="f-btn ghost sm" style="padding:1px 5px;font-size:10px" data-action="reset-scale">Reset</button>`:''}
+        </div>
+        <div class="ov-cap">
+          <button type="button" class="ov-cap-btn" data-action="toggle-popup">Float</button>
+          <button type="button" class="ov-cap-btn" data-action="test-hot" ${st.hot?'':'disabled'}>Test notch</button>
+        </div>
+      </div>
+      <div class="stlab-stage-canvas">
+        <div class="stage-scale-box" id="studio-live-popup">${renderPopup(st.skin,{live:true,scaled:true})}</div>
+        <div class="tb-sim">
+          <span class="tb-sim-l">${!st.trayOnly?readoutPill:''}<span class="tb-app-dot"></span><span class="tb-app-dot"></span><span class="tb-app-dot"></span></span>
+          <span class="tb-sim-r">${st.trayOnly?readoutPill:''}<span class="tb-clock">3:42 PM</span></span>
+        </div>
+      </div>
+    </section>
+    <section class="stlab-dock-card">
+      <div class="stlab-dock-head">
+        <div class="f-seg">${[["themes","Themes"],["skins","Skins"],["taskbar","Taskbar"],["layout","Layout"]].map(([k,l])=>`<button type="button" class="f-seg-btn ${st.studioTab===k?'active':''}" data-action="stab" data-t="${k}">${l}</button>`).join("")}</div>
+        ${headRight}
+      </div>
+      <div class="stlab-dock-body">${dockBody}</div>
+    </section>
+  </div>
+  </div>`;
+}
+
 function renderHotkeyChips(combo) {
   return combo.split("+").map((k, i) => `${i > 0 ? '<span class="kbd-plus">+</span>' : ''}<span class="kbd">${esc(k)}</span>`).join("");
 }
@@ -2685,7 +2853,7 @@ function render() {
   const changedPage = lastRenderedPage !== st.page;
   lastRenderedPage = st.page;
   pr.classList.remove("page-enter");
-  pr.innerHTML=st.page==="overview"?pageOverview():st.page==="insights"?pageInsights():st.page==="providers"?pageProviders():st.page==="studio"?pageStudio():pageSettings();
+  pr.innerHTML=st.page==="overview"?pageOverview():st.page==="insights"?pageInsights():st.page==="providers"?pageProviders():st.page==="studio"?pageStudio():st.page==="studio-lab"?pageStudioLab():pageSettings();
   if(changedPage){ void pr.offsetWidth; pr.classList.add("page-enter"); }
   const pop=document.getElementById("sc-pop");
   if(st.scOpen){ clearTimeout(scCloseT); pop.classList.remove("closing"); }
@@ -3182,7 +3350,7 @@ document.querySelector(".win-scroll")?.addEventListener("scroll", () => {
   document.getElementById("ins-hm-tip")?.classList.remove("show");
 }, { passive: true });
 document.addEventListener("wheel", (e) => {
-  const strip = e.target.closest?.(".slab-alert-pills");
+  const strip = e.target.closest?.(".slab-alert-pills, .stlab-strip");
   if (!strip || strip.scrollWidth <= strip.clientWidth) return;
   if (Math.abs(e.deltaY) > Math.abs(e.deltaX)) {
     strip.scrollLeft += e.deltaY;
