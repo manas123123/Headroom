@@ -2541,16 +2541,16 @@ function pageSettings() {
         </div>
         <div class="set-list">
           <div class="set-item">
-            <span class="set-item-lbl">Record history</span>
+            <span class="set-item-lbl">Save usage history</span>
             <button type="button" class="f-sw" role="switch" aria-checked="${st.recordHistory}" data-action="record"></button>
           </div>
           <div class="set-item ${st.recordHistory?'':'dimmed'}">
-            <span class="set-item-lbl">Retention</span>
+            <span class="set-item-lbl">Keep history for</span>
             <div class="f-seg">${[7,30,90].map(d=>`<button type="button" class="f-seg-btn ${st.retentionDays===d?'active':''}" data-action="retention" data-v="${d}">${d}d</button>`).join("")}</div>
           </div>
           <div class="set-item">
-            <span class="set-item-lbl">Settings backup</span>
-            <button type="button" class="f-btn sm" data-action="export-settings">Export settings</button>
+            <span class="set-item-lbl">Backup</span>
+            <button type="button" class="f-btn sm" data-action="export-settings">Export JSON</button>
           </div>
         </div>
         <div class="set-danger-bar">
@@ -2667,16 +2667,16 @@ function pageSettingsLab() {
         </div>
         <div class="set-list">
           <div class="set-item">
-            <span class="set-item-lbl">Record history</span>
+            <span class="set-item-lbl">Save usage history</span>
             <button type="button" class="f-sw" role="switch" aria-checked="${st.recordHistory}" data-action="record"></button>
           </div>
           <div class="set-item ${st.recordHistory?'':'dimmed'}">
-            <span class="set-item-lbl">Retention</span>
+            <span class="set-item-lbl">Keep history for</span>
             <div class="f-seg">${[7,30,90].map(d=>`<button type="button" class="f-seg-btn ${st.retentionDays===d?'active':''}" data-action="retention" data-v="${d}">${d}d</button>`).join("")}</div>
           </div>
           <div class="set-item">
-            <span class="set-item-lbl">Settings backup</span>
-            <button type="button" class="f-btn sm" data-action="export-settings">Export settings</button>
+            <span class="set-item-lbl">Backup</span>
+            <button type="button" class="f-btn sm" data-action="export-settings">Export JSON</button>
           </div>
         </div>
         <div class="set-danger-bar">
