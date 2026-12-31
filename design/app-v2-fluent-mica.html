@@ -292,25 +292,43 @@ h1 { margin: 0; font-size: 28px; font-weight: 620; letter-spacing: -0.025em; lin
 .ins-grid-2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
 @media (max-width: 820px) { .ins-grid-2 { grid-template-columns: 1fr; } }
 .ins-toolbar {
-  display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap;
-  padding: 11px 14px; border-radius: 8px; background: var(--card); border: 1px solid var(--stroke);
-  box-shadow: var(--card-shadow);
+  display: flex; align-items: center; justify-content: space-between; gap: 14px; flex-wrap: wrap;
+  padding: 2px 0 12px; border-bottom: 1px solid var(--stroke);
 }
-.ins-chips { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; min-width: 0; }
+.ins-ctrl-group { display: inline-flex; align-items: center; gap: 7px; }
+.ins-ctrl-lbl { font-size: 11px; font-weight: 500; color: var(--text-3); user-select: none; letter-spacing: 0.01em; }
+.ins-vdiv { width: 1px; height: 18px; background: var(--stroke); flex: none; }
+.ins-hdr-btn { display: inline-flex; align-items: center; gap: 6px; }
+.ins-hdr-count { padding: 1px 5px; border-radius: 999px; font-size: 10px; font-family: var(--mono); background: color-mix(in srgb, var(--text) 10%, transparent); color: var(--text-2); line-height: 1.3; }
+.f-btn.accent .ins-hdr-count { background: rgba(0,0,0,0.16); color: var(--accent-text); }
+.ins-compare-pill {
+  display: inline-flex; align-items: center; gap: 5px; padding: 3px 8px; border-radius: 999px;
+  font-size: 11px; font-weight: 500; color: var(--text-3);
+  background: transparent; border: 1px solid var(--stroke); cursor: pointer;
+  transition: background 140ms var(--ease), border-color 140ms var(--ease), color 140ms var(--ease);
+}
+.ins-compare-pill:hover { color: var(--text); border-color: var(--stroke-strong); background: var(--card-solid); }
+.ins-compare-pill.active {
+  color: var(--accent); font-weight: 600;
+  background: color-mix(in srgb, var(--accent) 12%, transparent);
+  border-color: color-mix(in srgb, var(--accent) 44%, transparent);
+}
+.ins-compare-dash { width: 12px; height: 0; border-top: 1.5px dashed currentColor; opacity: 0.85; }
+.ins-chips { display: flex; align-items: center; gap: 4px; flex-wrap: wrap; min-width: 0; }
 .ins-chip {
-  display: inline-flex; align-items: center; gap: 6px; padding: 5px 10px; border-radius: 999px;
+  display: inline-flex; align-items: center; gap: 6px; padding: 4px 10px; border-radius: 999px;
   font-size: 12px; font-weight: 500; color: var(--text-2);
-  background: var(--card-solid); border: 1px solid var(--stroke);
+  background: transparent; border: 1px solid transparent; cursor: pointer;
   transition: background 150ms var(--ease), border-color 150ms var(--ease), color 150ms var(--ease), transform 140ms var(--ease);
 }
-.ins-chip:hover { color: var(--text); border-color: var(--stroke-strong); transform: translateY(-0.5px); }
+.ins-chip:hover { color: var(--text); background: var(--card); border-color: var(--stroke); transform: translateY(-0.5px); }
 .ins-chip:active { transform: scale(0.96); }
 .ins-chip.active {
   color: var(--text); font-weight: 600;
-  background: color-mix(in srgb, var(--chip-c, var(--accent)) 16%, var(--card));
-  border-color: color-mix(in srgb, var(--chip-c, var(--accent)) 58%, transparent);
+  background: color-mix(in srgb, var(--chip-c, var(--accent)) 14%, var(--card));
+  border-color: color-mix(in srgb, var(--chip-c, var(--accent)) 52%, transparent);
 }
-.ins-chip-dot { width: 8px; height: 8px; border-radius: 999px; flex: none; background: var(--chip-c, var(--accent)); opacity: 0.45; transition: opacity 150ms var(--ease), transform 150ms var(--ease); }
+.ins-chip-dot { width: 8px; height: 8px; border-radius: 999px; flex: none; background: var(--chip-c, var(--accent)); opacity: 0.5; transition: opacity 150ms var(--ease), transform 150ms var(--ease); }
 .ins-chip.active .ins-chip-dot { opacity: 1; transform: scale(1.1); }
 .ins-tl-wrap { position: relative; padding: 14px 14px 10px; border-radius: 7px; background: var(--card-solid); border: 1px solid var(--stroke); }
 .ins-tl-tip {
@@ -538,10 +556,24 @@ body[data-reduced-motion="true"] .ins-tl-tip { transition: none !important; }
 .prov-card-foot { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding-top: 2px; }
 
 /* Studio with zebra-stripe stage + size slider */
-.studio-stage {
-  display: grid; grid-template-columns: minmax(0, 1fr) 256px; gap: 18px;
-  padding: 18px; border-radius: 8px; background: var(--card); border: 1px solid var(--stroke);
+.studio-hero-row {
+  display: grid; grid-template-columns: minmax(0, 1.55fr) minmax(300px, 0.95fr); gap: 14px; align-items: stretch;
 }
+.studio-stage {
+  display: grid; grid-template-columns: minmax(0, 1fr) 216px; gap: 16px;
+  padding: 18px; border-radius: 8px; background: var(--card); border: 1px solid var(--stroke);
+  box-shadow: var(--card-shadow);
+}
+.studio-hot-card {
+  display: flex; flex-direction: column; justify-content: space-between; gap: 12px;
+  padding: 16px; border-radius: 8px; background: var(--card); border: 1px solid var(--stroke);
+  box-shadow: var(--card-shadow);
+}
+.studio-hot-body { display: flex; flex-direction: column; gap: 10px; transition: opacity 160ms var(--ease); }
+.studio-hot-body.disabled { opacity: 0.4; pointer-events: none; }
+.studio-hot-card .monitor { aspect-ratio: 16/9; width: 100%; }
+.studio-hot-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; font-size: 11.5px; color: var(--text-3); }
+@media (max-width: 1100px) { .studio-hero-row { grid-template-columns: 1fr; } }
 .stage-well {
   display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px;
   min-height: 230px; padding: 20px; border-radius: 7px; border: 1px solid var(--stroke);
@@ -758,6 +790,119 @@ input[type="range"] { width: 100%; accent-color: var(--accent); cursor: pointer;
 .quit-overlay { position: fixed; inset: 0; z-index: 100; display: flex; align-items: center; justify-content: center; background: color-mix(in srgb, var(--mica) 92%, transparent); backdrop-filter: blur(10px); animation: backdropIn 200ms var(--ease) both; }
 .quit-overlay.closing { animation: backdropOut 180ms var(--ease) both; pointer-events: none; }
 .quit-card { max-width: 340px; padding: 26px; border-radius: 10px; background: var(--card); border: 1px solid var(--stroke-strong); text-align: center; display: flex; flex-direction: column; align-items: center; gap: 10px; }
+.f-row-meta { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.f-row-sub { font-size: 11.5px; color: var(--text-3); line-height: 1.35; }
+.f-btn.danger-solid { background: #c42b1c; border-color: #c42b1c; color: #fff; font-weight: 600; }
+.f-btn.danger-solid:hover { background: #d83b2c; border-color: #d83b2c; }
+.hotkey-btn { display: inline-flex; align-items: center; gap: 4px; padding: 4px 9px; min-height: 30px; border-radius: 6px; background: var(--card-solid); border: 1px solid var(--stroke-strong); color: var(--text-2); font-size: 11.5px; cursor: pointer; transition: border-color 140ms var(--ease), background 140ms var(--ease), box-shadow 140ms var(--ease); }
+.hotkey-btn:hover { border-color: color-mix(in srgb, var(--accent) 55%, var(--stroke-strong)); background: var(--card-hover); }
+.hotkey-btn.recording { border-color: var(--accent); color: var(--accent); background: color-mix(in srgb, var(--accent) 12%, var(--card-solid)); box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 22%, transparent); }
+.kbd { padding: 2px 6px; border-radius: 4px; background: color-mix(in srgb, var(--text) 8%, transparent); border: 1px solid var(--stroke); font-family: var(--mono); font-size: 11px; font-weight: 600; color: var(--text); line-height: 1.25; }
+.kbd-plus { font-size: 10px; color: var(--text-3); }
+.confirm-overlay { position: fixed; inset: 0; z-index: 110; display: flex; align-items: center; justify-content: center; padding: 20px; background: rgba(0,0,0,0.52); backdrop-filter: blur(6px); animation: backdropIn 160ms var(--ease) both; }
+.confirm-overlay.closing { animation: backdropOut 150ms var(--ease) both; pointer-events: none; }
+.confirm-card { width: min(420px, calc(100vw - 32px)); border-radius: 10px; background: var(--card); border: 1px solid var(--stroke-strong); box-shadow: 0 24px 60px rgba(0,0,0,0.55); overflow: hidden; animation: modalIn 200ms var(--spring) both; }
+.confirm-overlay.closing .confirm-card { animation: modalOut 150ms var(--ease) both; }
+@keyframes modalIn { from { opacity: 0; transform: scale(0.95) translateY(6px); } to { opacity: 1; transform: scale(1) translateY(0); } }
+@keyframes modalOut { from { opacity: 1; transform: scale(1) translateY(0); } to { opacity: 0; transform: scale(0.96) translateY(4px); } }
+.confirm-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 15px 18px; border-bottom: 1px solid var(--stroke); }
+.confirm-title { display: flex; align-items: center; gap: 9px; font-size: 14px; font-weight: 600; color: var(--text); }
+.confirm-icon { width: 24px; height: 24px; border-radius: 6px; display: inline-flex; align-items: center; justify-content: center; background: color-mix(in srgb, #c42b1c 18%, transparent); color: #ff6b6b; flex-shrink: 0; }
+.confirm-body { padding: 16px 18px; font-size: 12.5px; color: var(--text-2); line-height: 1.5; display: flex; flex-direction: column; gap: 10px; }
+.confirm-note { padding: 9px 12px; border-radius: 6px; background: color-mix(in srgb, var(--text) 4%, transparent); border: 1px solid var(--stroke); font-size: 11.5px; color: var(--text-3); }
+.confirm-foot { display: flex; justify-content: flex-end; align-items: center; gap: 8px; padding: 12px 18px; background: color-mix(in srgb, var(--card-solid) 65%, transparent); border-top: 1px solid var(--stroke); }
+.settings-footer { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; padding-top: 14px; margin-top: 4px; border-top: 1px solid var(--stroke); font-size: 11.5px; color: var(--text-3); }
+.studio-place-card { margin-bottom: 12px; }
+.slab-grid { --slab-h: clamp(560px, calc(100vh - 156px), 656px); display: grid; grid-template-columns: minmax(340px, 0.90fr) minmax(0, 1.32fr); gap: 14px; min-height: 520px; align-items: start; }
+.slab-left-frame, .slab-right-frame {
+  min-height: 0; border-radius: 10px;
+  background: var(--card); border: 1px solid var(--stroke); box-shadow: var(--card-shadow);
+  display: flex; flex-direction: column; overflow: hidden;
+}
+.slab-left-frame {
+  position: sticky; top: 8px; align-self: start;
+  height: var(--slab-h);
+}
+.slab-right-frame { min-height: var(--slab-h); }
+.slab-stage {
+  position: relative; flex: 1; min-height: 0; padding: 16px 18px 14px;
+  background: radial-gradient(circle at 20% 0%, color-mix(in srgb, var(--accent) 11%, transparent), transparent 60%), repeating-linear-gradient(-45deg, color-mix(in srgb, var(--text) 3.5%, transparent) 0 1px, transparent 1px 10px), var(--card-solid);
+  display: flex; flex-direction: column; align-items: center; justify-content: space-between; gap: 14px; overflow: hidden;
+}
+.slab-stage-top { width: 100%; display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
+.slab-meta-pill { display: inline-flex; align-items: center; gap: 6px; padding: 3px 9px; border-radius: 999px; font-size: 11px; color: var(--text-2); background: color-mix(in srgb, var(--card) 86%, transparent); border: 1px solid var(--stroke); }
+.slab-dock {
+  flex: none; display: flex; flex-direction: column; gap: 10px; padding: 12px 16px 14px;
+  border-top: 1px solid var(--stroke);
+  background: color-mix(in srgb, var(--card-solid) 68%, transparent);
+}
+.slab-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.slab-tabs-bar {
+  flex: none; padding: 10px 12px; border-bottom: 1px solid var(--stroke);
+  background: color-mix(in srgb, var(--card-solid) 55%, transparent);
+}
+.slab-tabs { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 4px; padding: 3px; border-radius: 7px; background: var(--card-solid); border: 1px solid var(--stroke); }
+.slab-tab { padding: 6px 10px; border-radius: 5px; font-size: 12px; font-weight: 500; color: var(--text-2); background: transparent; border: 1px solid transparent; cursor: pointer; text-align: center; transition: background 140ms var(--ease), color 140ms var(--ease), border-color 140ms var(--ease); }
+.slab-tab:hover { color: var(--text); background: color-mix(in srgb, var(--text) 5%, transparent); }
+.slab-tab.active { color: var(--text); font-weight: 600; background: var(--card); border-color: var(--stroke-strong); box-shadow: 0 2px 6px rgba(0,0,0,0.22); }
+.slab-scroll { flex: 1; min-height: 0; padding: 14px; display: flex; flex-direction: column; gap: 10px; }
+.slab-sec-head { display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap; }
+.slab-divider { height: 1px; background: var(--stroke); flex: none; margin: 2px 0; }
+.slab-fmt-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 9px; }
+.slab-fmt-tile { display: flex; flex-direction: column; justify-content: space-between; gap: 8px; padding: 11px 12px; border-radius: 8px; background: var(--card-solid); border: 1px solid var(--stroke); }
+.slab-fmt-tile.row { flex-direction: row; align-items: center; }
+.slab-theme-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(126px, 1fr)); gap: 9px; }
+.slab-theme-grid .theme-card { padding: 8px; gap: 6px; }
+.slab-skin-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 10px; }
+.slab-skin-grid .skin-well { padding: 12px 10px; min-height: 112px; align-items: center; }
+.slab-place-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+.slab-place-card {
+  padding: 12px; border-radius: 8px; background: var(--card-solid); border: 1px solid var(--stroke);
+  display: flex; flex-direction: column; gap: 10px; text-align: left; cursor: pointer;
+  transition: border-color 140ms var(--ease), transform 140ms var(--ease), background 140ms var(--ease);
+}
+.slab-place-card:hover { border-color: var(--stroke-strong); transform: translateY(-1px); }
+.slab-place-card:active { transform: scale(0.98); }
+.slab-place-card.active {
+  border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent);
+  background: color-mix(in srgb, var(--accent) 6%, var(--card-solid));
+}
+.slab-mini-tb {
+  display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 6px;
+  height: 28px; padding: 0 8px; border-radius: 6px;
+  background: var(--mica); border: 1px solid var(--stroke);
+}
+.slab-mini-l { display: inline-flex; align-items: center; justify-content: flex-start; gap: 4px; min-width: 0; }
+.slab-mini-c { display: inline-flex; align-items: center; justify-content: center; gap: 4px; }
+.slab-mini-r { display: inline-flex; align-items: center; justify-content: flex-end; gap: 6px; min-width: 0; }
+.slab-mini-app { width: 8px; height: 8px; border-radius: 2.5px; background: color-mix(in srgb, var(--text) 18%, transparent); }
+.slab-mini-clock { width: 22px; height: 4px; border-radius: 99px; background: color-mix(in srgb, var(--text) 28%, transparent); }
+.slab-mini-pill {
+  display: inline-flex; align-items: center; gap: 3px; height: 14px; padding: 0 5px; border-radius: 4px;
+  background: color-mix(in srgb, var(--accent) 22%, transparent);
+  border: 1px solid color-mix(in srgb, var(--accent) 65%, transparent);
+}
+.slab-mini-pill i { display: block; width: 4px; height: 4px; border-radius: 99px; background: var(--accent); opacity: 0.9; }
+.slab-place-card.active .slab-mini-pill {
+  background: var(--accent); border-color: var(--accent);
+  box-shadow: 0 0 10px color-mix(in srgb, var(--accent) 40%, transparent);
+}
+.slab-place-card.active .slab-mini-pill i { background: var(--accent-text); opacity: 0.95; }
+.slab-rd-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+.slab-right-frame .mon-tb { height: 18px; }
+.slab-right-frame .ez { font-size: 11.5px; }
+.slab-right-frame .ez.active { box-shadow: 0 0 18px color-mix(in srgb, var(--accent) 38%, transparent); }
+.slab-right-frame .ez.top-left     { width: 78px; height: 44px; border-radius: 0 0 14px 0; }
+.slab-right-frame .ez.top-center   { width: 118px; height: 36px; border-radius: 0 0 14px 14px; }
+.slab-right-frame .ez.top-right    { width: 78px; height: 44px; border-radius: 0 0 0 14px; }
+.slab-right-frame .ez.middle-left  { top: calc(50% - 9px); width: 40px; height: 92px; border-radius: 0 14px 14px 0; }
+.slab-right-frame .ez.middle-right { top: calc(50% - 9px); width: 40px; height: 92px; border-radius: 14px 0 0 14px; }
+.slab-right-frame .ez.bottom-left  { bottom: 18px; width: 78px; height: 44px; border-radius: 0 14px 0 0; }
+.slab-right-frame .ez.bottom-center{ bottom: 18px; width: 118px; height: 36px; border-radius: 14px 14px 0 0; }
+.slab-right-frame .ez.bottom-right { bottom: 18px; width: 78px; height: 44px; border-radius: 14px 0 0 0; }
+.slab-stage .tb-sim { width: 100%; max-width: 360px; }
+@media (max-width: 1080px) { .slab-grid { grid-template-columns: 1fr; } .slab-left-frame { position: static; height: auto; } .slab-right-frame { min-height: 0; } }
+@media (max-width: 720px) { .slab-theme-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } .slab-fmt-grid, .slab-skin-grid, .slab-place-grid, .slab-rd-grid { grid-template-columns: 1fr; } }
 @media (max-width: 840px) { .win { grid-template-columns: 1fr; grid-template-rows: auto 1fr; } .studio-stage, .hot-grid { grid-template-columns: 1fr; } }
 </style>
 </head>
@@ -820,17 +965,18 @@ input[type="range"] { width: 100%; accent-color: var(--accent); cursor: pointer;
 <div class="popup-host hidden" id="popup-host" data-mode="tray" data-anchor="bottom-right"></div>
 <div class="toast hidden" id="toast-host"></div>
 <div class="quit-overlay hidden" id="quit-overlay"><div class="quit-card"><strong>Headroom quit (simulated)</strong><span style="font-size:12px;color:var(--text-2)">Tray icon removed cleanly.</span><button type="button" class="f-btn accent" data-action="relaunch">Relaunch</button></div></div>
+<div class="confirm-overlay hidden" id="confirm-overlay" data-action="close-modal"></div>
 
 <script>
 const PROVIDERS = [
-  { id: 0, name: "OpenAI Codex", short: "Codex", abbr: "CX", cat: "Coding", remaining: [68, 42], resets: ["2h 14m", "3d 6h"], clock: ["5:20 PM", "Tue 9:06 AM"], elapsed: [56, 53], credits: 2, url: "https://chatgpt.com/codex/settings/usage", sources: ["Auto", "Codex CLI", "Browser session"], core: true, desc: "Primary launch provider · local CLI or browser session." },
-  { id: 1, name: "Gemini · Antigravity", short: "Antigravity", abbr: "AG", cat: "Google", remaining: [81, 56], resets: ["4h 02m", "5d 2h"], clock: ["7:08 PM", "Thu 5:06 AM"], elapsed: [20, 26], credits: null, url: "https://antigravity.google", sources: ["Auto", "Local App", "CLI (agy)"], core: false, desc: "Reuses local Antigravity / agy session." },
-  { id: 2, name: "Gemini · Web", short: "Gemini Web", abbr: "GW", cat: "Google", remaining: [24, 73], resets: ["1h 08m", "2d 5h"], clock: ["4:14 PM", "Mon 8:06 AM"], elapsed: [78, 69], credits: 0, url: "https://gemini.google.com", sources: ["Auto", "Browser session"], core: false, desc: "Separate Gemini web login & quota." },
-  { id: 3, name: "Gemini · AI Studio", short: "AI Studio", abbr: "AS", cat: "Google", remaining: [55, 87], resets: ["3h 12m", "1d 2h"], clock: ["6:18 PM", "Sun 5:06 AM"], elapsed: [36, 84], credits: null, url: "https://aistudio.google.com", sources: ["API Key", "Browser session"], core: false, desc: "Separate AI Studio API key quota." },
-  { id: 4, name: "Claude Code", short: "Claude", abbr: "CC", cat: "Coding", remaining: [49, 64], resets: ["1h 46m", "4d 1h"], clock: ["4:52 PM", "Wed 4:06 AM"], elapsed: [64, 42], credits: null, url: "https://claude.ai/settings/usage", sources: ["Auto", "Local CLI", "Browser session"], core: false, desc: "Tracks Claude Code 5h and weekly windows." },
-  { id: 5, name: "Cursor", short: "Cursor", abbr: "CR", cat: "Coding", remaining: [74, 38], resets: ["3h 05m", "12d 4h"], clock: ["6:11 PM", "Next Fri"], elapsed: [38, 60], credits: 120, url: "https://www.cursor.com/settings", sources: ["Auto", "Local App", "Browser session"], core: false, desc: "Monthly fast requests & included quota." },
-  { id: 6, name: "GitHub Copilot", short: "Copilot", abbr: "GH", cat: "Coding", remaining: [88, 71], resets: ["18d", "18d"], clock: ["1st of month", "1st of month"], elapsed: [40, 40], credits: null, url: "https://github.com/settings/copilot", sources: ["Auto", "OAuth", "Browser session"], core: false, desc: "Premium requests & chat allowance." },
-  { id: 7, name: "Windsurf", short: "Windsurf", abbr: "WS", cat: "Coding", remaining: [62, 51], resets: ["2h 40m", "9d 2h"], clock: ["5:46 PM", "Next Tue"], elapsed: [46, 52], credits: 45, url: "https://windsurf.com", sources: ["Auto", "Local App"], core: false, desc: "Prompt credits & flow action allowance." },
+  { id: 0, name: "OpenAI Codex", short: "Codex", abbr: "CX", cat: "CLI", remaining: [68, 42], resets: ["2h 14m", "3d 6h"], clock: ["5:20 PM", "Tue 9:06 AM"], elapsed: [56, 53], credits: 2, url: "https://chatgpt.com/codex/settings/usage", sources: ["Auto", "Codex CLI", "Browser session"], core: true, desc: "Primary launch provider · local CLI or browser session." },
+  { id: 1, name: "Gemini · Antigravity", short: "Antigravity", abbr: "AG", cat: "IDE", remaining: [81, 56], resets: ["4h 02m", "5d 2h"], clock: ["7:08 PM", "Thu 5:06 AM"], elapsed: [20, 26], credits: null, url: "https://antigravity.google", sources: ["Auto", "Local App", "CLI (agy)"], core: false, desc: "Reuses local Antigravity / agy session." },
+  { id: 2, name: "Gemini · Web", short: "Gemini Web", abbr: "GW", cat: "Web", remaining: [24, 73], resets: ["1h 08m", "2d 5h"], clock: ["4:14 PM", "Mon 8:06 AM"], elapsed: [78, 69], credits: 0, url: "https://gemini.google.com", sources: ["Auto", "Browser session"], core: false, desc: "Separate Gemini web login & quota." },
+  { id: 3, name: "Gemini · AI Studio", short: "AI Studio", abbr: "AS", cat: "API", remaining: [55, 87], resets: ["3h 12m", "1d 2h"], clock: ["6:18 PM", "Sun 5:06 AM"], elapsed: [36, 84], credits: null, url: "https://aistudio.google.com", sources: ["API Key", "Browser session"], core: false, desc: "Separate AI Studio API key quota." },
+  { id: 4, name: "Claude Code", short: "Claude", abbr: "CC", cat: "CLI", remaining: [49, 64], resets: ["1h 46m", "4d 1h"], clock: ["4:52 PM", "Wed 4:06 AM"], elapsed: [64, 42], credits: null, url: "https://claude.ai/settings/usage", sources: ["Auto", "Local CLI", "Browser session"], core: false, desc: "Tracks Claude Code 5h and weekly windows." },
+  { id: 5, name: "Cursor", short: "Cursor", abbr: "CR", cat: "IDE", remaining: [74, 38], resets: ["3h 05m", "12d 4h"], clock: ["6:11 PM", "Next Fri"], elapsed: [38, 60], credits: 120, url: "https://www.cursor.com/settings", sources: ["Auto", "Local App", "Browser session"], core: false, desc: "Monthly fast requests & included quota." },
+  { id: 6, name: "GitHub Copilot", short: "Copilot", abbr: "GH", cat: "IDE", remaining: [88, 71], resets: ["18d", "18d"], clock: ["1st of month", "1st of month"], elapsed: [40, 40], credits: null, url: "https://github.com/settings/copilot", sources: ["Auto", "OAuth", "Browser session"], core: false, desc: "Premium requests & chat allowance." },
+  { id: 7, name: "Windsurf", short: "Windsurf", abbr: "WS", cat: "IDE", remaining: [62, 51], resets: ["2h 40m", "9d 2h"], clock: ["5:46 PM", "Next Tue"], elapsed: [46, 52], credits: 45, url: "https://windsurf.com", sources: ["Auto", "Local App"], core: false, desc: "Prompt credits & flow action allowance." },
   { id: 8, name: "OpenRouter", short: "OpenRouter", abbr: "OR", cat: "API", remaining: [92, 66], resets: ["Daily", "Monthly"], clock: ["12:00 AM", "1st of month"], elapsed: [18, 35], credits: 14, url: "https://openrouter.ai/activity", sources: ["API Key"], core: false, desc: "Prepaid API balance & daily spending cap." },
 ];
 const LINE_OFFSETS = [36,36,35,33,33,31,31,30,30,29,27,26,26,24,24,23,21,20,20,17,16,16,14,13,13,10,9,7,6,5,2,0];
@@ -896,7 +1042,7 @@ const CONN = {
 };
 
 const st = {
-  page: "overview", shell: "dark", sidebarCollapsed: false, studioTab: "theme", skinFilter: "All",
+  page: "overview", shell: "dark", sidebarCollapsed: false, studioTab: "themes", themeFilter: "All", skinFilter: "All",
   provQuery: "", provFilter: "All",
   showUsed: false, showClock: false, showCredits: true, reducedMotion: false,
   themeId: "obs", custom: { bg: "#10141c", card: "#18202c", accent: "#38bdf8", text: "#f1f5f9", alert: "#fb7185" },
@@ -910,7 +1056,8 @@ const st = {
   insCustomizeOpen: false,
   insCards: { burndown: true, outcomes: true, daily: true, heatmap: true, routing: true, resets: true },
   trayOnly: false, hoverOpen: true, hot: true, corner: "top-center", delayMs: 350, secondDisplay: false, launch: false,
-  alertEnabled: true, alertThreshold: 20, alertScope: "both", alertReset: true,
+  alertEnabled: true, alertThreshold: 20, alertScope: "both", alertReset: true, alertDnd: "off",
+  hotkey: "Ctrl+Shift+H", recordingHotkey: false, modal: null, updateState: "idle",
   refreshSec: 120, retentionDays: 30, recordHistory: true,
   scenario: "CodexOnly", scOpen: false, openSrcMenu: null, popupOpen: false, popupPinned: false, popupMode: "tray", popupAnchor: "bottom-right", popupMenu: false, popupPage: 0, notice: null, running: true,
 };
@@ -1695,12 +1842,18 @@ function pageInsights() {
   return `<div style="display:flex;justify-content:space-between;align-items:flex-end;gap:12px;flex-wrap:wrap">
     <div>
       <h1>Insights</h1>
-      <div class="subtitle">${isAll ? `All ${active.length} active providers` : sel.map(id => PROVIDERS[id].short).join(", ")} · ${winLbl} · ${rangeLbl}</div>
+      <div class="subtitle">Burn-down, velocity &amp; usage patterns</div>
     </div>
     <div style="display:flex;gap:8px;flex-wrap:wrap">
-      <button type="button" class="f-btn ${st.insCustomizeOpen ? 'accent' : ''}" data-action="ins-toggle-customize">Cards (${enabledCardsCount}/${INS_CARD_LIST.length})</button>
-      <button type="button" class="f-btn" data-action="ins-export">Export JSON</button>
-      <button type="button" class="f-btn accent" data-action="refresh">↻ Refresh</button>
+      <button type="button" class="f-btn ins-hdr-btn ${st.insCustomizeOpen ? 'accent' : ''}" data-action="ins-toggle-customize" title="Show or hide Insights cards">
+        <svg viewBox="0 0 16 16" width="13" height="13" fill="none" aria-hidden="true"><rect x="2" y="2" width="5" height="5" rx="1.2" stroke="currentColor" stroke-width="1.4"/><rect x="9" y="2" width="5" height="5" rx="1.2" stroke="currentColor" stroke-width="1.4"/><rect x="2" y="9" width="5" height="5" rx="1.2" stroke="currentColor" stroke-width="1.4"/><rect x="9" y="9" width="5" height="5" rx="1.2" stroke="currentColor" stroke-width="1.4"/></svg>
+        <span>Cards</span>
+        <span class="ins-hdr-count">${enabledCardsCount}/${INS_CARD_LIST.length}</span>
+      </button>
+      <button type="button" class="f-btn ins-hdr-btn" data-action="ins-export" title="Export current Insights view as JSON">
+        <svg viewBox="0 0 16 16" width="13" height="13" fill="none" aria-hidden="true"><path d="M8 2.5V10.5M8 10.5L5 7.5M8 10.5L11 7.5M2.5 13H13.5" stroke="currentColor" stroke-width="1.45" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        <span>Export</span>
+      </button>
     </div>
   </div>
 
@@ -1717,14 +1870,20 @@ function pageInsights() {
         </button>`;
       }).join("")}
     </div>
-    <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">
-      <button type="button" class="f-btn sm ${st.insComparePrev ? 'accent' : ''}" data-action="ins-compare-prev" title="Show previous week ghost outline in Daily Burn">Compare last week</button>
-      <div class="f-seg">
-        <button type="button" class="f-seg-btn ${win === 0 ? 'active' : ''}" data-action="ins-win" data-w="0">5h</button>
-        <button type="button" class="f-seg-btn ${win === 1 ? 'active' : ''}" data-action="ins-win" data-w="1">Weekly</button>
+    <div style="display:flex;gap:12px;align-items:center;flex-wrap:wrap">
+      <div class="ins-ctrl-group">
+        <span class="ins-ctrl-lbl">Window</span>
+        <div class="f-seg">
+          <button type="button" class="f-seg-btn ${win === 0 ? 'active' : ''}" data-action="ins-win" data-w="0">5h</button>
+          <button type="button" class="f-seg-btn ${win === 1 ? 'active' : ''}" data-action="ins-win" data-w="1">Weekly</button>
+        </div>
       </div>
-      <div class="f-seg">
-        ${[["24h","24h"],["7d","7d"],["30d","30d"]].map(([k, l]) => `<button type="button" class="f-seg-btn ${range === k ? 'active' : ''}" data-action="ins-range" data-r="${k}">${l}</button>`).join("")}
+      <span class="ins-vdiv" aria-hidden="true"></span>
+      <div class="ins-ctrl-group">
+        <span class="ins-ctrl-lbl">Range</span>
+        <div class="f-seg">
+          ${[["24h","24h"],["7d","7d"],["30d","30d"]].map(([k, l]) => `<button type="button" class="f-seg-btn ${range === k ? 'active' : ''}" data-action="ins-range" data-r="${k}">${l}</button>`).join("")}
+        </div>
       </div>
     </div>
   </div>
@@ -1826,7 +1985,12 @@ function pageInsights() {
     ${cards.daily !== false ? `<div class="f-card">
       <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap">
         <strong>Daily Burn &amp; Week-over-Week</strong>
-        <span class="badge ${avgDay > 100 ? 'warn' : ''}">Avg ${avgDay}%</span>
+        <div style="display:flex;align-items:center;gap:7px;flex-wrap:wrap">
+          <button type="button" class="ins-compare-pill ${st.insComparePrev ? 'active' : ''}" data-action="ins-compare-prev" title="Toggle previous week dashed outline">
+            <span class="ins-compare-dash" aria-hidden="true"></span><span>vs last week</span>
+          </button>
+          <span class="badge ${avgDay > 100 ? 'warn' : ''}">Avg ${avgDay}%</span>
+        </div>
       </div>
       <div class="ins-stack-wrap">
         ${maxDay > 100 ? `<div class="ins-ref-line" style="bottom:calc(23px + ${refLinePx}px)"><span class="ins-ref-tag">100%</span></div>` : ""}
@@ -2033,9 +2197,9 @@ function renderProvidersGridHtml() {
   const matches = (id) => {
     const p = PROVIDERS[id];
     const isOn = isEnabled(id);
-    if (st.provFilter === "Active" && !isOn) return false;
+    if (st.provFilter === "Enabled" && !isOn) return false;
     if (st.provFilter === "Available" && isOn) return false;
-    if (["Google","Coding","API"].includes(st.provFilter) && p.cat !== st.provFilter) return false;
+    if (["IDE","CLI","Web","API"].includes(st.provFilter) && p.cat !== st.provFilter) return false;
     if (q && !`${p.name} ${p.desc} ${p.cat}`.toLowerCase().includes(q)) return false;
     return true;
   };
@@ -2113,15 +2277,26 @@ function pageProviders() {
       <input type="text" class="search-input" id="prov-search" placeholder="Search providers…" value="${esc(st.provQuery)}" autocomplete="off" />
       <button type="button" class="search-clear ${st.provQuery?'':'hidden'}" id="prov-search-clear" data-action="clear-prov-search" title="Clear search">✕</button>
     </div>
-    <div class="f-seg">${["All","Active","Available","Coding","Google","API"].map(f=>`<button type="button" class="f-seg-btn ${st.provFilter===f?'active':''}" data-action="prov-filter" data-f="${f}">${f}</button>`).join("")}</div>
+    <div class="f-seg">${["All","Enabled","Available","IDE","CLI","Web","API"].map(f=>`<button type="button" class="f-seg-btn ${st.provFilter===f?'active':''}" data-action="prov-filter" data-f="${f}">${f}</button>`).join("")}</div>
   </div>
   <div id="providers-grid-slot">${renderProvidersGridHtml()}</div>`;
 }
 
 function pageStudio() {
-  const th=activeTheme(); let tabBody="";
-  if(st.studioTab==="theme"){
-    const renderThemeCard = (id, t) => `<button type="button" class="theme-card ${st.themeId===id?'active':''}" data-action="theme" data-id="${id}">
+  const th = activeTheme();
+  const activePos = POSITIONS.find(p => p.id === st.corner);
+  const tName = st.themeId === "custom" ? "Custom" : THEMES[st.themeId].name;
+  const sName = SKINS.find(s => s.id === st.skin).name;
+  let rightBody = "";
+  if (st.studioTab === "themes") {
+    const isLightTheme = (t) => {
+      const h = (t.bg || "").replace("#", "");
+      if (h.length !== 6) return false;
+      const r = parseInt(h.slice(0, 2), 16), g = parseInt(h.slice(2, 4), 16), b = parseInt(h.slice(4, 6), 16);
+      return (0.299 * r + 0.587 * g + 0.114 * b) > 128;
+    };
+    const filteredThemes = Object.entries(THEMES).filter(([, t]) => st.themeFilter === "All" || (st.themeFilter === "Light" ? isLightTheme(t) : !isLightTheme(t)));
+    const renderMiniTheme = (id, t) => `<button type="button" class="theme-card ${st.themeId===id?'active':''}" data-action="theme" data-id="${id}">
       <div class="theme-mini" style="background:${t.bg}">
         <div style="display:flex;justify-content:space-between;align-items:center"><span style="font-size:9px;font-weight:700;color:${t.text};opacity:0.8">Headroom</span><span style="width:6px;height:6px;border-radius:99px;background:${t.alert}"></span></div>
         <div class="theme-mini-card" style="background:${t.card}">
@@ -2129,82 +2304,208 @@ function pageStudio() {
           <div class="theme-mini-bar" style="background:${t.text}22"><div class="theme-mini-fill" style="width:42%;background:${t.accent}"></div></div>
         </div>
       </div>
-      <div style="display:flex;justify-content:space-between;align-items:center"><strong style="font-size:12.5px">${t.name}</strong>${st.themeId===id?`<span class="badge ok">Active</span>`:''}</div>
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:4px"><strong style="font-size:12px">${t.name}</strong>${st.themeId===id?`<span class="badge ok">Active</span>`:''}</div>
     </button>`;
-    tabBody=`<div class="f-card">
-      <div class="theme-grid">
-        ${Object.entries(THEMES).map(([id,t])=>renderThemeCard(id,t)).join("")}
-        ${renderThemeCard("custom",{...st.custom,name:"Custom…"})}
+    rightBody = `<div class="slab-sec-head">
+      <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap">
+        <div class="f-seg">${[["All","All"],["Dark","Dark"],["Light","Light"]].map(([k,l])=>`<button type="button" class="f-seg-btn ${st.themeFilter===k?'active':''}" data-action="theme-filter" data-f="${k}">${l}</button>`).join("")}</div>
+        <span class="subtitle">${filteredThemes.length} themes</span>
       </div>
-      <div class="acc-wrap ${st.themeId==='custom'?'open':''}" data-acc="custom-bar"><div class="acc-inner"><div class="custom-bar">${[["bg","Background"],["card","Card"],["accent","Accent"],["text","Text"],["alert","Low-quota"]].map(([k,l])=>`<label class="c-item"><span class="c-item-meta"><span class="c-item-lbl">${l}</span><span class="c-item-hex">${st.custom[k]}</span></span><span class="c-swatch" style="background:${st.custom[k]}"><input type="color" data-custom-color="${k}" value="${st.custom[k]}"/></span></label>`).join("")}</div></div></div>
-    </div>`;
-  } else if(st.studioTab==="skins"){
-    const filtered = SKINS.filter(s => st.skinFilter==="All" || s.cat===st.skinFilter);
-    tabBody=`<div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap">
-      <div class="f-seg">${[["All","All"],["Minimal","Minimal"],["Data","Data & Charts"],["Compact","Compact"]].map(([k,l])=>`<button type="button" class="f-seg-btn ${st.skinFilter===k?'active':''}" data-action="skin-filter" data-f="${k}">${l}</button>`).join("")}</div>
+      <button type="button" class="f-btn sm ${st.themeId==='custom'?'accent':''}" data-action="theme" data-id="custom">${st.themeId==='custom'?'Custom colors ✓':'Custom colors'}</button>
     </div>
-    <div class="skin-grid">${filtered.map(s=>`<div class="skin-card ${st.skin===s.id?'active':''}" role="button" tabindex="0" data-action="skin" data-id="${s.id}"><div style="display:flex;justify-content:space-between;align-items:center"><div><strong>${s.name}</strong><div style="font-size:11px;color:var(--text-3)">${s.desc}</div></div><span class="badge ${st.skin===s.id?'ok':''}">${st.skin===s.id?'Active':'Use'}</span></div><div class="skin-well">${renderPopup(s.id,{live:false})}</div></div>`).join("")}</div>`;
-  } else {
-    tabBody=`<div class="rd-grid">${READOUTS.map(r=>`<button type="button" class="rd-card ${st.readout===r.id?'active':''}" data-action="readout" data-id="${r.id}">
+    <div class="acc-wrap ${st.themeId==='custom'?'open':''}" data-acc="custom-bar"><div class="acc-inner"><div class="custom-bar">${[["bg","Background"],["card","Card"],["accent","Accent"],["text","Text"],["alert","Low-quota"]].map(([k,l])=>`<label class="c-item"><span class="c-item-meta"><span class="c-item-lbl">${l}</span><span class="c-item-hex">${st.custom[k]}</span></span><span class="c-swatch" style="background:${st.custom[k]}"><input type="color" data-custom-color="${k}" value="${st.custom[k]}"/></span></label>`).join("")}</div></div></div>
+    <div class="slab-theme-grid">
+      ${filteredThemes.map(([id,t])=>renderMiniTheme(id,t)).join("")}
+    </div>`;
+  } else if (st.studioTab === "skins") {
+    const filtered = SKINS.filter(s => st.skinFilter==="All" || s.cat===st.skinFilter);
+    rightBody = `<div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap">
+      <div class="f-seg">${[["All","All"],["Minimal","Minimal"],["Data","Data & Charts"],["Compact","Compact"]].map(([k,l])=>`<button type="button" class="f-seg-btn ${st.skinFilter===k?'active':''}" data-action="skin-filter" data-f="${k}">${l}</button>`).join("")}</div>
+      <span class="subtitle">${filtered.length} skins</span>
+    </div>
+    <div class="slab-skin-grid">${filtered.map(s=>`<div class="skin-card ${st.skin===s.id?'active':''}" role="button" tabindex="0" data-action="skin" data-id="${s.id}"><div style="display:flex;justify-content:space-between;align-items:center"><div><strong>${s.name}</strong><div style="font-size:11px;color:var(--text-3)">${s.desc}</div></div><span class="badge ${st.skin===s.id?'ok':''}">${st.skin===s.id?'Active':'Use'}</span></div><div class="skin-well">${renderPopup(s.id,{live:false})}</div></div>`).join("")}</div>`;
+  } else if (st.studioTab === "taskbar") {
+    rightBody = `<div class="slab-sec-head"><div style="display:flex;align-items:center;gap:8px"><strong style="font-size:13px">Readout Style</strong><span class="subtitle">${READOUTS.find(r=>r.id===st.readout).name}</span></div><span class="subtitle">${READOUTS.length} styles</span></div>
+    <div class="slab-rd-grid">${READOUTS.map(r=>`<button type="button" class="rd-card ${st.readout===r.id?'active':''}" data-action="readout" data-id="${r.id}">
       <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:8px;width:100%"><div><strong>${r.name}</strong><div style="font-size:11px;color:var(--text-3)">${r.desc}</div></div>${st.readout===r.id?`<span class="badge ok">Active</span>`:''}</div>
       <div class="tb-sim"><span class="tb-sim-l"><span class="tb-app-dot"></span><span class="tb-app-dot"></span></span><span class="tb-sim-r"><span style="display:inline-flex;align-items:center;padding:4px 8px;border-radius:5px;background:${th.bg};white-space:nowrap">${renderReadout(r.id,true)}</span><span class="tb-clock">3:42 PM</span></span></div>
     </button>`).join("")}</div>`;
-  }
-  return `<div style="display:flex;justify-content:space-between;align-items:center"><h1>Studio</h1><button type="button" class="f-btn" data-action="restore">Restore defaults</button></div>
-  <div class="studio-stage">
-    <div class="stage-well">
-      <div class="stage-scale-box" id="studio-live-popup">${renderPopup(st.skin,{live:true,scaled:true})}</div>
-      <div class="tb-sim"><span class="tb-sim-l"><span class="tb-app-dot"></span><span class="tb-app-dot"></span><span class="tb-app-dot"></span></span><span class="tb-sim-r"><span id="studio-live-readout" style="padding:3px 8px;border-radius:5px;background:${th.bg}">${renderReadout(st.readout,false)}</span><span class="tb-clock">3:42 PM</span></span></div>
+  } else {
+    const miniPill = `<span class="slab-mini-pill"><i></i><i></i><i></i></span>`;
+    const miniApps = `<span class="slab-mini-c"><span class="slab-mini-app"></span><span class="slab-mini-app"></span><span class="slab-mini-app"></span></span>`;
+    rightBody = `<div class="slab-sec-head"><strong style="font-size:13px">Taskbar Placement</strong><span class="subtitle">${st.trayOnly?'System tray':'Bottom-left'}</span></div>
+    <div class="slab-place-grid">
+      <button type="button" class="slab-place-card ${!st.trayOnly?'active':''}" data-action="tray-only" data-v="false">
+        <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:8px;width:100%"><div><strong style="font-size:12.5px">Bottom-left</strong><div style="font-size:11px;color:var(--text-3)">Always visible beside Start</div></div>${!st.trayOnly?`<span class="badge ok">Active</span>`:''}</div>
+        <div class="slab-mini-tb"><span class="slab-mini-l">${miniPill}</span>${miniApps}<span class="slab-mini-r"><span class="slab-mini-clock"></span></span></div>
+      </button>
+      <button type="button" class="slab-place-card ${st.trayOnly?'active':''}" data-action="tray-only" data-v="true">
+        <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:8px;width:100%"><div><strong style="font-size:12.5px">System tray</strong><div style="font-size:11px;color:var(--text-3)">Docked beside the clock</div></div>${st.trayOnly?`<span class="badge ok">Active</span>`:''}</div>
+        <div class="slab-mini-tb"><span class="slab-mini-l"></span>${miniApps}<span class="slab-mini-r">${miniPill}<span class="slab-mini-clock"></span></span></div>
+      </button>
     </div>
-    <div class="stage-ctrl">
-      <div style="font-size:12.5px;color:var(--text-2);line-height:1.75">
-        Theme: <b style="color:var(--text)">${st.themeId==='custom'?'Custom':THEMES[st.themeId].name}</b><br/>
-        Skin: <b style="color:var(--text)">${SKINS.find(s=>s.id===st.skin).name}</b><br/>
-        Readout: <b style="color:var(--text)">${READOUTS.find(r=>r.id===st.readout).name}</b>
+    <div class="slab-divider"></div>
+    <div style="display:flex;justify-content:space-between;align-items:center;gap:12px">
+      <div class="f-row-meta">
+        <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap"><strong style="font-size:13px">Hot Corners &amp; Edges</strong><span class="badge ${st.hot ? 'ok' : ''}">${st.hot ? activePos.label : 'Off'}</span></div>
+        <span class="f-row-sub">Hover the chosen screen edge to smoothly morph the notch with inverted corners.</span>
       </div>
-      <div class="slider-box">
+      <button type="button" class="f-sw" role="switch" aria-checked="${st.hot}" data-action="toggle-hot"></button>
+    </div>
+    <div class="studio-hot-body ${st.hot ? '' : 'disabled'}" style="gap:12px">
+      <div class="monitor" style="aspect-ratio:16/10;width:100%">${POSITIONS.map(p=>`<button type="button" class="ez ${p.id} ${st.corner===p.id?'active':''}" data-action="corner" data-c="${p.id}" title="${p.label}">${p.s}</button>`).join("")}<div class="mon-tb"></div></div>
+      <div class="slab-fmt-grid">
+        <div class="slab-fmt-tile">
+          <div class="f-row-meta"><strong style="font-size:12.5px">Trigger delay</strong><span class="f-row-sub">Avoid accidental opens</span></div>
+          <div class="f-seg" style="align-self:flex-start">${[200,350,600].map(ms=>`<button type="button" class="f-seg-btn ${st.delayMs===ms?'active':''}" data-action="delay" data-ms="${ms}">${ms} ms</button>`).join("")}</div>
+        </div>
+        <div class="slab-fmt-tile">
+          <div class="f-row-meta"><strong style="font-size:12.5px">Display</strong><span class="f-row-sub">Monitor for notch edge</span></div>
+          <div class="f-seg" style="align-self:flex-start"><button type="button" class="f-seg-btn ${!st.secondDisplay?'active':''}" data-action="display" data-v="false">Primary</button><button type="button" class="f-seg-btn ${st.secondDisplay?'active':''}" data-action="display" data-v="true">Second</button></div>
+        </div>
+      </div>
+    </div>
+    <div class="slab-divider"></div>
+    <div class="slab-sec-head"><strong style="font-size:13px">Display &amp; Formatting</strong><span class="subtitle">${st.showUsed?'Used %':'Remaining %'} · ${st.showClock?'Clock':'Countdown'}</span></div>
+    <div class="slab-fmt-grid">
+      <div class="slab-fmt-tile">
+        <div class="f-row-meta"><strong style="font-size:12.5px">Quota display</strong><span class="f-row-sub">Show remaining or used %</span></div>
+        <div class="f-seg" style="align-self:flex-start"><button type="button" class="f-seg-btn ${!st.showUsed?'active':''}" data-action="used" data-v="false">Remaining</button><button type="button" class="f-seg-btn ${st.showUsed?'active':''}" data-action="used" data-v="true">Used</button></div>
+      </div>
+      <div class="slab-fmt-tile">
+        <div class="f-row-meta"><strong style="font-size:12.5px">Reset time</strong><span class="f-row-sub">Countdown or exact clock</span></div>
+        <div class="f-seg" style="align-self:flex-start"><button type="button" class="f-seg-btn ${!st.showClock?'active':''}" data-action="clock" data-v="false">Countdown</button><button type="button" class="f-seg-btn ${st.showClock?'active':''}" data-action="clock" data-v="true">Clock</button></div>
+      </div>
+      <div class="slab-fmt-tile row">
+        <div class="f-row-meta"><strong style="font-size:12.5px">Resets &amp; credits</strong><span class="f-row-sub">Badges on provider cards</span></div>
+        <button type="button" class="f-sw" role="switch" aria-checked="${st.showCredits}" data-action="credits"></button>
+      </div>
+      <div class="slab-fmt-tile row">
+        <div class="f-row-meta"><strong style="font-size:12.5px">Reduced motion</strong><span class="f-row-sub">Minimize UI animations</span></div>
+        <button type="button" class="f-sw" role="switch" aria-checked="${st.reducedMotion}" data-action="reduced"></button>
+      </div>
+    </div>`;
+  }
+  const readoutPill = `<span id="studio-live-readout" style="padding:3px 8px;border-radius:5px;background:${th.bg}">${renderReadout(st.readout,false)}</span>`;
+  return `<div style="display:flex;justify-content:space-between;align-items:flex-end;gap:12px;flex-wrap:wrap">
+    <div>
+      <h1>Studio</h1>
+      <div class="subtitle">Live canvas · Themes, skins, taskbar &amp; layout</div>
+    </div>
+    <button type="button" class="f-btn" data-action="restore">Restore defaults</button>
+  </div>
+  <div class="slab-grid">
+    <div class="slab-left-frame">
+      <div class="slab-stage">
+        <div class="slab-stage-top">
+          <span class="slab-meta-pill">${tName} · ${sName}</span>
+        </div>
+        <div class="stage-scale-box" id="studio-live-popup">${renderPopup(st.skin,{live:true,scaled:true})}</div>
+        <div class="tb-sim">
+          <span class="tb-sim-l">${!st.trayOnly?readoutPill:''}<span class="tb-app-dot"></span><span class="tb-app-dot"></span><span class="tb-app-dot"></span></span>
+          <span class="tb-sim-r">${st.trayOnly?readoutPill:''}<span class="tb-clock">3:42 PM</span></span>
+        </div>
+      </div>
+      <div class="slab-dock">
         <div class="slider-top"><span style="font-weight:600">Popup size</span><div style="display:inline-flex;align-items:center;gap:6px"><span class="mono" data-scale-lbl style="font-size:11.5px;color:var(--accent)">${st.popupScale}%</span><button type="button" class="f-btn ghost sm" style="padding:1px 5px;font-size:10px" data-action="reset-scale" title="Reset to 100%">Reset</button></div></div>
         <input type="range" min="75" max="125" step="5" value="${st.popupScale}" data-range="scale" aria-label="Popup size"/>
-      </div>
-      <div style="display:flex;flex-direction:column;gap:8px;font-size:12px">
-        <div style="display:flex;justify-content:space-between;align-items:center"><span style="color:var(--text-2)">Show credits</span><button type="button" class="f-sw" role="switch" aria-checked="${st.showCredits}" data-action="credits"></button></div>
-        <div style="display:flex;justify-content:space-between;align-items:center"><span style="color:var(--text-2)">Reduced motion</span><button type="button" class="f-sw" role="switch" aria-checked="${st.reducedMotion}" data-action="reduced"></button></div>
-      </div>
-      <div style="display:flex;flex-direction:column;gap:7px">
-        <button type="button" class="f-btn accent" data-action="toggle-popup">Float popup</button>
-        <button type="button" class="f-btn" data-action="test-hot">Test notch</button>
+        <div class="slab-actions">
+          <button type="button" class="f-btn accent" data-action="toggle-popup">Float popup</button>
+          <button type="button" class="f-btn" data-action="test-hot" ${st.hot?'':'disabled'}>Test notch</button>
+        </div>
       </div>
     </div>
-  </div>
-  <div class="pivot">${[["theme","Color Theme"],["skins","Popup Skins"],["readout","Taskbar Readout"]].map(([k,l])=>`<button type="button" class="pivot-btn ${st.studioTab===k?'active':''}" data-action="stab" data-t="${k}">${l}</button>`).join("")}</div>
-  ${tabBody}`;
+    <div class="slab-right-frame">
+      <div class="slab-tabs-bar">
+        <div class="slab-tabs">${[["themes","Themes"],["skins","Skins"],["taskbar","Taskbar"],["layout","Layout"]].map(([k,l])=>`<button type="button" class="slab-tab ${st.studioTab===k?'active':''}" data-action="stab" data-t="${k}">${l}</button>`).join("")}</div>
+      </div>
+      <div class="slab-scroll">${rightBody}</div>
+    </div>
+  </div>`;
+}
+
+function renderHotkeyChips(combo) {
+  return combo.split("+").map((k, i) => `${i > 0 ? '<span class="kbd-plus">+</span>' : ''}<span class="kbd">${esc(k)}</span>`).join("");
 }
 
 function pageSettings() {
+  const dndLabels = { off: "Off", "1h": "1h", tomorrow: "Until tomorrow", indefinite: "Indefinite" };
+  const dndBadge = st.alertDnd !== "off" ? `<span class="badge warn">Paused · ${dndLabels[st.alertDnd]}</span>` : "";
+  const updText = st.updateState === "checking" ? "Checking…" : st.updateState === "uptodate" ? "Up to date ✓" : "Check for updates";
+  const updMeta = st.updateState === "uptodate" ? ` · <span style="color:var(--ok)">Up to date</span>` : "";
   return `<div><h1>Settings</h1></div>
-  <div class="f-card"><div style="display:flex;justify-content:space-between;align-items:center"><strong>Hot Corners &amp; Edges</strong><button type="button" class="f-sw" role="switch" aria-checked="${st.hot}" data-action="toggle-hot"></button></div>
-    <div class="acc-wrap ${st.hot?'open':''}" data-acc="hot"><div class="acc-inner"><div class="hot-grid" style="align-items:stretch"><div class="monitor">${POSITIONS.map(p=>`<button type="button" class="ez ${p.id} ${st.corner===p.id?'active':''}" data-action="corner" data-c="${p.id}" title="${p.label}">${p.s}</button>`).join("")}<div class="mon-tb"></div></div><div style="display:flex;flex-direction:column;justify-content:space-between;gap:12px;padding:2px 0"><div style="display:flex;flex-direction:column;gap:10px"><div style="display:grid;grid-template-columns:72px minmax(0,1fr);align-items:center;gap:12px"><span style="font-size:12px;color:var(--text-3)">Position</span><strong style="font-size:13.5px">${POSITIONS.find(p=>p.id===st.corner).label}</strong></div><div style="display:grid;grid-template-columns:72px minmax(0,1fr);align-items:center;gap:12px"><span style="font-size:12px;color:var(--text-3)">Delay</span><div class="f-seg" style="justify-self:start">${[200,350,600].map(ms=>`<button type="button" class="f-seg-btn ${st.delayMs===ms?'active':''}" data-action="delay" data-ms="${ms}">${ms} ms</button>`).join("")}</div></div><div style="display:grid;grid-template-columns:72px minmax(0,1fr);align-items:center;gap:12px"><span style="font-size:12px;color:var(--text-3)">Display</span><div class="f-seg" style="justify-self:start"><button type="button" class="f-seg-btn ${!st.secondDisplay?'active':''}" data-action="display" data-v="false">Primary</button><button type="button" class="f-seg-btn ${st.secondDisplay?'active':''}" data-action="display" data-v="true">Second</button></div></div></div><div style="display:flex;justify-content:flex-start"><button type="button" class="f-btn accent sm" data-action="test-hot">Test notch</button></div></div></div></div></div>
+  <div class="f-card">
+    <div style="display:flex;justify-content:space-between;align-items:center;gap:12px">
+      <div class="f-row-meta">
+        <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap"><strong>Quota Alerts</strong>${dndBadge}</div>
+        <span class="f-row-sub">Get a native notification before you hit a limit or when a window resets.</span>
+      </div>
+      <button type="button" class="f-sw" role="switch" aria-checked="${st.alertEnabled}" data-action="toggle-alert"></button>
+    </div>
+    <div class="acc-wrap ${st.alertEnabled?'open':''}" data-acc="alert"><div class="acc-inner"><div style="display:flex;flex-direction:column;gap:10px">
+      <div style="display:flex;justify-content:space-between;align-items:center"><span class="mono" data-th-lbl style="font-weight:600">Alert below ${st.alertThreshold}%</span></div>
+      <div class="th-bar"><div class="th-sample"></div><div class="th-zone" id="th-zone" style="width:${st.alertThreshold}%"></div></div>
+      <input type="range" min="5" max="50" step="1" value="${st.alertThreshold}" data-range="threshold" aria-label="Alert threshold"/>
+      <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px">
+        <div class="f-seg">${[["5h","5h"],["weekly","Weekly"],["both","Both"]].map(([k,l])=>`<button type="button" class="f-seg-btn ${st.alertScope===k?'active':''}" data-action="alert-scope" data-v="${k}">${l}</button>`).join("")}</div>
+        <button type="button" class="f-btn sm" data-action="test-toast">Send test alert</button>
+      </div>
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:12px;padding-top:8px;border-top:1px solid var(--stroke)">
+        <div class="f-row-meta"><span>Notify when window resets to 100%</span><span class="f-row-sub">Alerts once when a depleted quota window refreshes.</span></div>
+        <button type="button" class="f-sw" role="switch" aria-checked="${st.alertReset}" data-action="alert-reset"></button>
+      </div>
+      <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;padding-top:8px;border-top:1px solid var(--stroke)">
+        <div class="f-row-meta"><strong>Pause alerts (Do Not Disturb)</strong><span class="f-row-sub">Silence quota toasts while gaming, presenting, or focusing.</span></div>
+        <div class="f-seg">${[["off","Off"],["1h","1h"],["tomorrow","Until tomorrow"],["indefinite","Indefinite"]].map(([k,l])=>`<button type="button" class="f-seg-btn ${st.alertDnd===k?'active':''}" data-action="alert-dnd" data-v="${k}">${l}</button>`).join("")}</div>
+      </div>
+    </div></div></div>
   </div>
-  <div class="f-card"><div style="display:flex;justify-content:space-between;align-items:center"><strong>Quota Alerts</strong><button type="button" class="f-sw" role="switch" aria-checked="${st.alertEnabled}" data-action="toggle-alert"></button></div>
-    <div class="acc-wrap ${st.alertEnabled?'open':''}" data-acc="alert"><div class="acc-inner"><div style="display:flex;flex-direction:column;gap:10px"><div style="display:flex;justify-content:space-between;align-items:center"><span class="mono" data-th-lbl style="font-weight:600">Alert below ${st.alertThreshold}%</span></div><div class="th-bar"><div class="th-sample"></div><div class="th-zone" id="th-zone" style="width:${st.alertThreshold}%"></div></div><input type="range" min="5" max="50" step="1" value="${st.alertThreshold}" data-range="threshold" aria-label="Alert threshold"/><div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px"><div class="f-seg">${[["5h","5h"],["weekly","Weekly"],["both","Both"]].map(([k,l])=>`<button type="button" class="f-seg-btn ${st.alertScope===k?'active':''}" data-action="alert-scope" data-v="${k}">${l}</button>`).join("")}</div><button type="button" class="f-btn sm" data-action="test-toast">Send test alert</button></div><div style="display:flex;justify-content:space-between;align-items:center;padding-top:6px;border-top:1px solid var(--stroke)"><span>Notify when window resets to 100%</span><button type="button" class="f-sw" role="switch" aria-checked="${st.alertReset}" data-action="alert-reset"></button></div></div></div></div>
-  </div>
-  <div class="f-stack"><div class="section-lbl">Taskbar &amp; Tray</div>
-    <div class="f-row"><div><strong>Always-on placement</strong></div><div class="f-seg"><button type="button" class="f-seg-btn ${!st.trayOnly?'active':''}" data-action="tray-only" data-v="false">Bottom-left</button><button type="button" class="f-seg-btn ${st.trayOnly?'active':''}" data-action="tray-only" data-v="true">Tray fallback</button></div></div>
-    <div class="f-row"><div><strong>Open popup on hover</strong></div><button type="button" class="f-sw" role="switch" aria-checked="${st.hoverOpen}" data-action="hover-open"></button></div>
-    <div class="f-row"><div><strong>Launch at sign-in</strong></div><button type="button" class="f-sw" role="switch" aria-checked="${st.launch}" data-action="launch"></button></div>
-  </div>
-  <div class="f-stack"><div class="section-lbl">Display</div>
-    <div class="f-row"><strong>Quota display</strong><div class="f-seg"><button type="button" class="f-seg-btn ${!st.showUsed?'active':''}" data-action="used" data-v="false">Remaining</button><button type="button" class="f-seg-btn ${st.showUsed?'active':''}" data-action="used" data-v="true">Used</button></div></div>
-    <div class="f-row"><strong>Reset time</strong><div class="f-seg"><button type="button" class="f-seg-btn ${!st.showClock?'active':''}" data-action="clock" data-v="false">Countdown</button><button type="button" class="f-seg-btn ${st.showClock?'active':''}" data-action="clock" data-v="true">Clock</button></div></div>
+  <div class="f-stack"><div class="section-lbl">General &amp; Shortcuts</div>
+    <div class="f-row">
+      <div class="f-row-meta"><strong>Global hotkey</strong><span class="f-row-sub">Toggle the Headroom popup from anywhere. Click to record a custom shortcut.</span></div>
+      <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap">
+        <button type="button" class="hotkey-btn ${st.recordingHotkey?'recording':''}" data-action="record-hotkey" title="Click to record shortcut">${st.recordingHotkey?'Press shortcut… (Esc to cancel)':renderHotkeyChips(st.hotkey)}</button>
+        ${st.hotkey!=='Ctrl+Shift+H'?`<button type="button" class="f-btn ghost sm" data-action="reset-hotkey">Reset</button>`:''}
+      </div>
+    </div>
+    <div class="f-row">
+      <div class="f-row-meta"><strong>Open popup on hover</strong><span class="f-row-sub">Show the popup automatically when hovering over the taskbar readout.</span></div>
+      <button type="button" class="f-sw" role="switch" aria-checked="${st.hoverOpen}" data-action="hover-open"></button>
+    </div>
+    <div class="f-row">
+      <div class="f-row-meta"><strong>Launch at sign-in</strong><span class="f-row-sub">Start Headroom quietly in the tray when you sign in to Windows.</span></div>
+      <button type="button" class="f-sw" role="switch" aria-checked="${st.launch}" data-action="launch"></button>
+    </div>
+    <div class="f-row">
+      <div class="f-row-meta"><strong>Refresh interval</strong><span class="f-row-sub">How often Headroom polls enabled providers in the background.</span></div>
+      <div class="f-seg">${REFRESH_OPTS.map(o=>`<button type="button" class="f-seg-btn ${st.refreshSec===o.v?'active':''}" data-action="refresh-sec" data-v="${o.v}">${o.l}</button>`).join("")}</div>
+    </div>
   </div>
   <div class="f-stack"><div class="section-lbl">Data &amp; Privacy</div>
-    <div class="f-row"><strong>Refresh interval</strong><div class="f-seg">${REFRESH_OPTS.map(o=>`<button type="button" class="f-seg-btn ${st.refreshSec===o.v?'active':''}" data-action="refresh-sec" data-v="${o.v}">${o.l}</button>`).join("")}</div></div>
-    <div class="f-row"><strong>Retention</strong><div class="f-seg">${[7,30,90].map(d=>`<button type="button" class="f-seg-btn ${st.retentionDays===d?'active':''}" data-action="retention" data-v="${d}">${d}d</button>`).join("")}</div></div>
-    <div class="f-row"><strong>Record history</strong><button type="button" class="f-sw" role="switch" aria-checked="${st.recordHistory}" data-action="record"></button></div>
-    <div class="f-row"><strong>Clear history</strong><button type="button" class="f-btn danger sm" data-action="ask-clear">Clear history</button></div>
-    <div class="acc-wrap ${st.confirmClear?'open':''}" data-acc="confirm-clear"><div class="acc-inner"><div class="f-row"><strong>Clear sample history?</strong><div style="display:flex;gap:6px"><button type="button" class="f-btn danger sm" data-action="confirm-clear">Confirm</button><button type="button" class="f-btn sm" data-action="cancel-clear">Cancel</button></div></div></div></div>
+    <div class="f-row">
+      <div class="f-row-meta"><strong>Record history</strong><span class="f-row-sub">Save local quota snapshots to power Insights charts and heatmaps.</span></div>
+      <button type="button" class="f-sw" role="switch" aria-checked="${st.recordHistory}" data-action="record"></button>
+    </div>
+    <div class="f-row">
+      <div class="f-row-meta"><strong>Retention</strong><span class="f-row-sub">Automatically remove snapshots older than this window.</span></div>
+      <div class="f-seg">${[7,30,90].map(d=>`<button type="button" class="f-seg-btn ${st.retentionDays===d?'active':''}" data-action="retention" data-v="${d}">${d}d</button>`).join("")}</div>
+    </div>
+    <div class="f-row">
+      <div class="f-row-meta"><strong>Settings backup</strong><span class="f-row-sub">Export your preferences as JSON or restore every option to factory defaults.</span></div>
+      <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
+        <button type="button" class="f-btn sm" data-action="export-settings">Export settings</button>
+        <button type="button" class="f-btn danger sm" data-action="ask-reset-all">Reset all settings</button>
+      </div>
+    </div>
+    <div class="f-row">
+      <div class="f-row-meta"><strong>Clear history</strong><span class="f-row-sub">Permanently delete all locally recorded quota snapshots and burn-down data.</span></div>
+      <button type="button" class="f-btn danger sm" data-action="ask-clear">Clear history</button>
+    </div>
   </div>
-  <div style="font-size:11.5px;color:var(--text-3)">History is stored locally on this device.</div>`;
+  <div class="settings-footer">
+    <span>Headroom v0.1.0 · Stored locally on this device${updMeta}</span>
+    <button type="button" class="f-btn sm" data-action="check-updates" ${st.updateState==='checking'?'disabled':''}>${updText}</button>
+  </div>`;
 }
 
 let lastRenderedPage = null;
@@ -2241,6 +2542,42 @@ function render() {
   bd.classList.toggle("hidden",!st.popupOpen); host.classList.toggle("hidden",!st.popupOpen);
   if(st.popupOpen){host.dataset.mode=st.popupMode;host.dataset.anchor=st.popupAnchor;host.innerHTML=renderPopup(st.skin,{live:true,fillets:st.popupMode==="notch"?st.popupAnchor:null,scaled:true});}
   const qo=document.getElementById("quit-overlay"); if(!st.running){ clearTimeout(quitCloseT); qo.classList.remove("closing"); } qo.classList.toggle("hidden",st.running);
+  const co=document.getElementById("confirm-overlay");
+  if(co){
+    if(st.modal){
+      clearTimeout(modalCloseT);
+      co.classList.remove("closing","hidden");
+      const isClear = st.modal === "clear-history";
+      const title = isClear ? "Clear recorded history?" : "Reset all settings?";
+      const body = isClear
+        ? "This will permanently remove all locally stored quota snapshots, burn-down history, and heatmap data."
+        : "This will restore all Studio themes, skins, Hot Corners, global hotkey, alerts, and preferences back to their factory defaults.";
+      const note = isClear
+        ? "Your enabled providers, themes, and Settings will stay intact."
+        : "Your connected providers and recorded history will not be deleted.";
+      const btnLabel = isClear ? "Clear history" : "Reset all settings";
+      const btnAct = isClear ? "confirm-clear" : "confirm-reset-all";
+      co.innerHTML = `<div class="confirm-card" role="dialog" aria-modal="true" aria-labelledby="confirm-title">
+        <div class="confirm-head">
+          <div class="confirm-title" id="confirm-title">
+            <span class="confirm-icon"><svg viewBox="0 0 20 20" width="14" height="14" fill="none"><path d="M10 3.2L17.6 16.5H2.4L10 3.2Z" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/><path d="M10 8V11.8M10 14.3V14.4" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg></span>
+            <span>${title}</span>
+          </div>
+          <button type="button" class="f-btn ghost sm" data-action="close-modal" aria-label="Close">✕</button>
+        </div>
+        <div class="confirm-body">
+          <span>${body}</span>
+          <div class="confirm-note">${note}</div>
+        </div>
+        <div class="confirm-foot">
+          <button type="button" class="f-btn" data-action="close-modal">Cancel</button>
+          <button type="button" class="f-btn danger-solid" data-action="${btnAct}">${btnLabel}</button>
+        </div>
+      </div>`;
+    } else if(!co.classList.contains("closing")){
+      co.classList.add("hidden");
+    }
+  }
   if (typeof initSegThumbs === "function") initSegThumbs(true);
 }
 let lastSegSlide = null;
@@ -2298,8 +2635,9 @@ function handle(el) {
       }
     }
   }
-  if(a==="nav"){st.page=el.dataset.page;st.scOpen=false;st.notice=null;st.confirmClear=false;}
+  if(a==="nav"){st.page=el.dataset.page;st.scOpen=false;st.notice=null;st.confirmClear=false;st.recordingHotkey=false;st.modal=null;}
   else if(a==="stab")st.studioTab=el.dataset.t;
+  else if(a==="theme-filter")st.themeFilter=el.dataset.f;
   else if(a==="skin-filter")st.skinFilter=el.dataset.f;
   else if(a==="prov-filter")st.provFilter=el.dataset.f;
   else if(a==="clear-prov-search"){st.provQuery="";}
@@ -2376,15 +2714,35 @@ function handle(el) {
   else if(a==="open-dash"){const msg=`Would open ${(PROVIDERS[+el.dataset.p]||PROVIDERS[0]).url}`;if(st.popupOpen){closePopupAnimated(()=>{st.notice={m:msg};render();});return;}st.notice={m:msg};}
   else if(a==="open-guide"){const p=PROVIDERS[+el.dataset.p]||PROVIDERS[0];const slug=p.short.toLowerCase().replace(/[^a-z0-9]+/g,"-");st.notice={m:`Would open auth guide: https://headroom.app/guides/${slug}`};}
   else if(a==="prov-act"){const id=+el.dataset.p;const p=PROVIDERS[id]||PROVIDERS[0];const slug=p.short.toLowerCase().replace(/[^a-z0-9]+/g,"-");const c=getConn(id);if(c==="SignedOut"){st.connections[id]="Ready";st.notice={m:`Signed in (simulated). Setup guide: https://headroom.app/guides/${slug}`};}else if(c==="Outage"){st.notice={m:"Would open status page."};}else{st.connections[id]="Checking";render();setTimeout(()=>{st.connections[id]=(id===0&&st.scenario==="RetryFailure")?"Error":"Ready";render();},st.reducedMotion?20:360);return;}}
-  else if(a==="tray-only")st.trayOnly=el.dataset.v==="true";else if(a==="hover-open")st.hoverOpen=!st.hoverOpen;else if(a==="toggle-hot"){st.hot=!st.hot;const w=document.querySelector('.acc-wrap[data-acc="hot"]');if(w){el.setAttribute("aria-checked",String(st.hot));w.classList.toggle("open",st.hot);return;}}
+  else if(a==="tray-only")st.trayOnly=el.dataset.v==="true";else if(a==="hover-open")st.hoverOpen=!st.hoverOpen;else if(a==="toggle-hot"){st.hot=!st.hot;}
   else if(a==="corner")st.corner=el.dataset.c;else if(a==="delay")st.delayMs=+el.dataset.ms;else if(a==="display")st.secondDisplay=el.dataset.v==="true";else if(a==="launch")st.launch=!st.launch;
   else if(a==="toggle-alert"){st.alertEnabled=!st.alertEnabled;const w=document.querySelector('.acc-wrap[data-acc="alert"]');if(w){el.setAttribute("aria-checked",String(st.alertEnabled));w.classList.toggle("open",st.alertEnabled);return;}}else if(a==="threshold")st.alertThreshold=+el.dataset.v;else if(a==="alert-scope")st.alertScope=el.dataset.v;else if(a==="alert-reset")st.alertReset=!st.alertReset;
-  else if(a==="test-toast"){showToast("Headroom · Low quota",`Codex 5h dropped below ${st.alertThreshold}%.`);return;}
+  else if(a==="alert-dnd"){st.alertDnd=el.dataset.v;}
+  else if(a==="test-toast"){if(st.alertDnd!=="off"){st.notice={m:"Alerts are paused (Do Not Disturb). Resume alerts to send a test toast."};}else{showToast("Headroom · Low quota",`Codex 5h dropped below ${st.alertThreshold}%.`);return;}}
+  else if(a==="record-hotkey"){st.recordingHotkey=!st.recordingHotkey;}
+  else if(a==="reset-hotkey"){st.hotkey="Ctrl+Shift+H";st.recordingHotkey=false;st.notice={m:"Global hotkey reset to Ctrl+Shift+H."};}
+  else if(a==="export-settings"){
+    const payload = JSON.stringify({ themeId: st.themeId, skin: st.skin, readout: st.readout, popupScale: st.popupScale, showUsed: st.showUsed, showClock: st.showClock, showCredits: st.showCredits, reducedMotion: st.reducedMotion, trayOnly: st.trayOnly, hoverOpen: st.hoverOpen, hot: st.hot, corner: st.corner, delayMs: st.delayMs, secondDisplay: st.secondDisplay, launch: st.launch, hotkey: st.hotkey, alertEnabled: st.alertEnabled, alertThreshold: st.alertThreshold, alertScope: st.alertScope, alertReset: st.alertReset, alertDnd: st.alertDnd, refreshSec: st.refreshSec, retentionDays: st.retentionDays, recordHistory: st.recordHistory }, null, 2);
+    if(navigator.clipboard?.writeText) navigator.clipboard.writeText(payload).catch(()=>{});
+    st.notice={m:"Exported Headroom settings JSON to clipboard."};
+  }
+  else if(a==="check-updates"){
+    if(st.updateState==="checking") return;
+    st.updateState="checking"; render();
+    setTimeout(()=>{ st.updateState="uptodate"; render(); }, 550);
+    return;
+  }
   else if(a==="close-toast"){closeToastAnimated();return;}
   else if(a==="refresh-sec")st.refreshSec=+el.dataset.v;else if(a==="retention")st.retentionDays=+el.dataset.v;else if(a==="record")st.recordHistory=!st.recordHistory;
-  else if(a==="ask-clear"){st.confirmClear=true;const w=document.querySelector('.acc-wrap[data-acc="confirm-clear"]');if(w){w.classList.add("open");return;}}
-  else if(a==="cancel-clear"){st.confirmClear=false;const w=document.querySelector('.acc-wrap[data-acc="confirm-clear"]');if(w){w.classList.remove("open");return;}}
-  else if(a==="confirm-clear"){st.historyCleared=true;st.confirmClear=false;st.notice={m:"Sample history cleared."};}
+  else if(a==="ask-clear"){st.modal="clear-history";}
+  else if(a==="ask-reset-all"){st.modal="reset-settings";}
+  else if(a==="close-modal"){closeModalAnimated();return;}
+  else if(a==="cancel-clear"){closeModalAnimated();return;}
+  else if(a==="confirm-clear"){st.historyCleared=true;st.confirmClear=false;st.modal=null;st.notice={m:"Recorded history cleared."};}
+  else if(a==="confirm-reset-all"){
+    Object.assign(st, { themeId:"obs", skin:"Inline", readout:"Rings", popupScale:100, showUsed:false, showClock:false, showCredits:true, reducedMotion:false, hot:true, corner:"top-center", delayMs:350, secondDisplay:false, trayOnly:false, hoverOpen:true, launch:false, alertEnabled:true, alertThreshold:20, alertScope:"both", alertReset:true, alertDnd:"off", hotkey:"Ctrl+Shift+H", recordingHotkey:false, refreshSec:120, retentionDays:30, recordHistory:true, modal:null });
+    st.notice={m:"All settings restored to factory defaults."};
+  }
   else if(a==="dismiss-notice"){closeNoticeAnimated();return;}
   else if(a==="toggle-sc"){if(st.scOpen){closeScPopAnimated();return;}st.scOpen=true;}
   else if(a==="set-sc"){const sc=el.dataset.id;closeScPopAnimated(()=>{st.scenario=sc;st.connections=PROVIDERS.map(()=>"Ready");st.historyCleared=false;st.enabledOrder=sc==="Both"?[0,1]:sc==="Extra"?[0,1,2,3]:sc==="None"?[]:[0];st.connections[0]=sc==="SignedOut"?"SignedOut":sc==="Checking"?"Checking":sc==="Stale"?"Stale":sc==="Outage"?"Outage":(sc==="Error"||sc==="RetryFailure")?"Error":"Ready";normalize();render();});return;}
@@ -2402,7 +2760,28 @@ function handle(el) {
   else if(a==="relaunch"){clearTimeout(quitCloseT);const qo=document.getElementById("quit-overlay");if(qo&&!st.reducedMotion){qo.classList.add("closing");quitCloseT=setTimeout(()=>{st.running=true;st.page="overview";qo.classList.remove("closing");render();},180);return;}st.running=true;st.page="overview";}
   render();
 }
-document.addEventListener("click",(e)=>{const el=e.target.closest("[data-action]");if(el)return handle(el);if(st.scOpen&&!e.target.closest("#sc-pop")){closeScPopAnimated();}if(st.openSrcMenu!==null&&!e.target.closest(".f-dd")){closeDropdownThen(()=>{st.openSrcMenu=null;render();});}});
+let modalCloseT = null;
+function closeModalAnimated() {
+  const co = document.getElementById("confirm-overlay");
+  if (!co || !st.modal) return;
+  clearTimeout(modalCloseT);
+  if (st.reducedMotion) { st.modal = null; co.classList.add("hidden"); render(); return; }
+  co.classList.add("closing");
+  modalCloseT = setTimeout(() => { st.modal = null; co.classList.remove("closing"); co.classList.add("hidden"); render(); }, 150);
+}
+function formatKeyEvent(e) {
+  const mods = [];
+  if (e.ctrlKey) mods.push("Ctrl");
+  if (e.altKey) mods.push("Alt");
+  if (e.shiftKey) mods.push("Shift");
+  if (e.metaKey) mods.push("Win");
+  const k = e.key;
+  if (["Control","Shift","Alt","Meta"].includes(k)) return null;
+  if (!mods.length) return null;
+  const keyName = k.length === 1 ? k.toUpperCase() : k === " " ? "Space" : k;
+  return [...mods, keyName].join("+");
+}
+document.addEventListener("click",(e)=>{if(e.target.closest(".confirm-card") && !e.target.closest("[data-action]")) return; const el=e.target.closest("[data-action]");if(el)return handle(el);if(st.recordingHotkey){st.recordingHotkey=false;render();return;}if(st.scOpen&&!e.target.closest("#sc-pop")){closeScPopAnimated();}if(st.openSrcMenu!==null&&!e.target.closest(".f-dd")){closeDropdownThen(()=>{st.openSrcMenu=null;render();});}});
 document.addEventListener("input",(e)=>{
   if(e.target.dataset.srcSelect !== undefined){
     st.sources[+e.target.dataset.srcSelect]=e.target.value;
@@ -2437,7 +2816,29 @@ document.addEventListener("input",(e)=>{
     return;
   }
 });
-document.addEventListener("keydown",(e)=>{if(e.key==="Escape"){if(st.popupOpen)closePopupAnimated();if(st.scOpen)closeScPopAnimated();if(st.openSrcMenu!==null){closeDropdownThen(()=>{st.openSrcMenu=null;render();});}}});
+document.addEventListener("keydown",(e)=>{
+  if(st.recordingHotkey){
+    e.preventDefault();
+    if(e.key==="Escape"){st.recordingHotkey=false;render();return;}
+    const combo = formatKeyEvent(e);
+    if(combo){st.hotkey=combo;st.recordingHotkey=false;st.notice={m:`Global hotkey updated to ${combo}.`};render();}
+    return;
+  }
+  if(e.key==="Escape"){
+    if(st.modal){closeModalAnimated();return;}
+    if(st.popupOpen)closePopupAnimated();
+    if(st.scOpen)closeScPopAnimated();
+    if(st.openSrcMenu!==null){closeDropdownThen(()=>{st.openSrcMenu=null;render();});}
+    return;
+  }
+  if(e.target.tagName==="INPUT" || e.target.tagName==="TEXTAREA") return;
+  const pressed = formatKeyEvent(e);
+  if(pressed && pressed.toLowerCase() === st.hotkey.toLowerCase()){
+    e.preventDefault();
+    const fake = document.createElement("button"); fake.dataset.action = "toggle-popup";
+    handle(fake);
+  }
+});
 let wheelLock = false;
 document.addEventListener("wheel",(e)=>{
   const pop = e.target.closest("#popup-host .hr-popup, #studio-live-popup .hr-popup");
