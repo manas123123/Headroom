@@ -1146,6 +1146,18 @@ input[type="range"] { width: 100%; accent-color: var(--accent); cursor: pointer;
 .stlab-layout-grid .ez.bottom-left  { bottom: 16px; width: 68px; height: 38px; border-radius: 0 12px 0 0; }
 .stlab-layout-grid .ez.bottom-center{ bottom: 16px; width: 104px; height: 32px; border-radius: 12px 12px 0 0; }
 .stlab-layout-grid .ez.bottom-right { bottom: 16px; width: 68px; height: 38px; border-radius: 12px 0 0 0; }
+.stlab-fmt-list {
+  display: flex; flex-direction: column; border-radius: 10px;
+  background: var(--card-solid); border: 1px solid var(--stroke); overflow: hidden;
+}
+.stlab-fmt-row {
+  flex: 1; display: flex; align-items: center; justify-content: space-between; gap: 12px;
+  padding: 9px 14px; transition: background 120ms var(--ease), opacity 160ms var(--ease);
+}
+.stlab-fmt-row + .stlab-fmt-row { border-top: 1px solid var(--stroke); }
+.stlab-fmt-row:hover { background: color-mix(in srgb, var(--text) 2.5%, transparent); }
+.stlab-fmt-row.dimmed { opacity: 0.4; pointer-events: none; }
+.stlab-fmt-lbl { font-size: 12.5px; font-weight: 500; color: var(--text-2); }
 @media (max-width: 860px) { .stlab-layout-grid { grid-template-columns: 1fr; } }
 .slab-right-frame .ez { font-size: 11.5px; }
 .slab-right-frame .ez.active { box-shadow: 0 0 18px color-mix(in srgb, var(--accent) 38%, transparent); }
@@ -2608,29 +2620,29 @@ function pageStudioLab() {
       <div class="studio-hot-body ${st.hot ? '' : 'disabled'}" style="justify-content:center">
         <div class="monitor">${POSITIONS.map(p=>`<button type="button" class="ez ${p.id} ${st.corner===p.id?'active':''}" data-action="corner" data-c="${p.id}" title="${p.label}">${p.s}</button>`).join("")}<div class="mon-tb"></div></div>
       </div>
-      <div class="slab-fmt-grid">
-        <div class="slab-fmt-tile">
-          <strong style="font-size:12.5px">Quota display</strong>
-          <div class="f-seg" style="align-self:flex-start"><button type="button" class="f-seg-btn ${!st.showUsed?'active':''}" data-action="used" data-v="false">Remaining</button><button type="button" class="f-seg-btn ${st.showUsed?'active':''}" data-action="used" data-v="true">Used</button></div>
+      <div class="stlab-fmt-list">
+        <div class="stlab-fmt-row">
+          <span class="stlab-fmt-lbl">Quota display</span>
+          <div class="f-seg"><button type="button" class="f-seg-btn ${!st.showUsed?'active':''}" data-action="used" data-v="false">Remaining</button><button type="button" class="f-seg-btn ${st.showUsed?'active':''}" data-action="used" data-v="true">Used</button></div>
         </div>
-        <div class="slab-fmt-tile">
-          <strong style="font-size:12.5px">Reset time</strong>
-          <div class="f-seg" style="align-self:flex-start"><button type="button" class="f-seg-btn ${!st.showClock?'active':''}" data-action="clock" data-v="false">Countdown</button><button type="button" class="f-seg-btn ${st.showClock?'active':''}" data-action="clock" data-v="true">Clock</button></div>
+        <div class="stlab-fmt-row">
+          <span class="stlab-fmt-lbl">Reset time</span>
+          <div class="f-seg"><button type="button" class="f-seg-btn ${!st.showClock?'active':''}" data-action="clock" data-v="false">Countdown</button><button type="button" class="f-seg-btn ${st.showClock?'active':''}" data-action="clock" data-v="true">Clock</button></div>
         </div>
-        <div class="slab-fmt-tile ${st.hot?'':'disabled'}">
-          <strong style="font-size:12.5px">Trigger delay</strong>
-          <div class="f-seg" style="align-self:flex-start">${[200,350,600].map(ms=>`<button type="button" class="f-seg-btn ${st.delayMs===ms?'active':''}" data-action="delay" data-ms="${ms}">${ms} ms</button>`).join("")}</div>
+        <div class="stlab-fmt-row ${st.hot?'':'dimmed'}">
+          <span class="stlab-fmt-lbl">Trigger delay</span>
+          <div class="f-seg">${[200,350,600].map(ms=>`<button type="button" class="f-seg-btn ${st.delayMs===ms?'active':''}" data-action="delay" data-ms="${ms}">${ms} ms</button>`).join("")}</div>
         </div>
-        <div class="slab-fmt-tile ${st.hot?'':'disabled'}">
-          <strong style="font-size:12.5px">Display</strong>
-          <div class="f-seg" style="align-self:flex-start"><button type="button" class="f-seg-btn ${!st.secondDisplay?'active':''}" data-action="display" data-v="false">Primary</button><button type="button" class="f-seg-btn ${st.secondDisplay?'active':''}" data-action="display" data-v="true">Second</button></div>
+        <div class="stlab-fmt-row ${st.hot?'':'dimmed'}">
+          <span class="stlab-fmt-lbl">Display</span>
+          <div class="f-seg"><button type="button" class="f-seg-btn ${!st.secondDisplay?'active':''}" data-action="display" data-v="false">Primary</button><button type="button" class="f-seg-btn ${st.secondDisplay?'active':''}" data-action="display" data-v="true">Second</button></div>
         </div>
-        <div class="slab-fmt-tile row">
-          <strong style="font-size:12.5px">Resets &amp; credits</strong>
+        <div class="stlab-fmt-row">
+          <span class="stlab-fmt-lbl">Resets &amp; credits</span>
           <button type="button" class="f-sw" role="switch" aria-checked="${st.showCredits}" data-action="credits"></button>
         </div>
-        <div class="slab-fmt-tile row">
-          <strong style="font-size:12.5px">Reduced motion</strong>
+        <div class="stlab-fmt-row">
+          <span class="stlab-fmt-lbl">Reduced motion</span>
           <button type="button" class="f-sw" role="switch" aria-checked="${st.reducedMotion}" data-action="reduced"></button>
         </div>
       </div>
