@@ -359,7 +359,15 @@ h1 { margin: 0; font-size: 28px; font-weight: 620; letter-spacing: -0.025em; lin
 .ins-card-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex: none; flex-wrap: wrap; }
 .ins-card-title { font-size: 13.5px; font-weight: 650; color: var(--text); letter-spacing: -0.01em; }
 .ins-hero-card { flex: 1.15; min-height: 0; }
-.ins-chart-well { position: relative; flex: 1; min-height: 0; display: flex; align-items: center; justify-content: center; padding: 8px 10px 4px; border-radius: 9px; background: var(--card-solid); border: 1px solid var(--stroke); }
+.ins-tl-shell { flex: 1; min-height: 0; display: flex; flex-direction: column; gap: 8px; padding-top: 4px; }
+.ins-tl-body { flex: 1; min-height: 0; display: flex; align-items: stretch; gap: 10px; }
+.ins-tl-yaxis { width: 32px; flex: none; display: flex; flex-direction: column; justify-content: space-between; align-items: flex-end; font-family: var(--mono); font-size: 10px; color: var(--text-3); line-height: 1; }
+.ins-tl-plot { position: relative; flex: 1; min-width: 0; min-height: 0; }
+.ins-tl-xaxis { margin-left: 42px; display: flex; justify-content: space-between; align-items: center; font-family: var(--mono); font-size: 10px; color: var(--text-3); flex: none; }
+.ins-tl-dot { position: absolute; width: 8px; height: 8px; border-radius: 999px; transform: translate(-50%, -50%); pointer-events: none; z-index: 3; }
+.ins-tl-hit-dot { position: absolute; width: 7px; height: 7px; border-radius: 999px; background: var(--err); box-shadow: 0 0 0 2px var(--card); transform: translate(-50%, -50%); pointer-events: none; z-index: 3; }
+.ins-tl-alert-lbl { position: absolute; right: 2px; font-family: var(--mono); font-size: 9.5px; color: color-mix(in srgb, var(--err) 78%, var(--text-3)); pointer-events: none; line-height: 1; }
+.ins-tl-pill { display: inline-flex; align-items: center; gap: 5px; font-family: var(--mono); font-size: 10.5px; color: var(--text-3); padding: 2px 8px; border-radius: 999px; background: color-mix(in srgb, var(--text) 5%, transparent); }
 .ins-bottom-row { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.12fr); gap: 14px; flex: 0.95; min-height: 0; }
 @media (max-width: 900px) { .ins-bottom-row { grid-template-columns: 1fr; } }
 .ins-share-body { flex: 1; min-height: 0; display: grid; grid-template-columns: 144px minmax(0, 1fr); gap: 18px; align-items: center; }
@@ -1363,7 +1371,7 @@ let toastT = null;
 
 function activeTheme() { return st.themeId==="custom"?st.custom:THEMES[st.themeId]||THEMES.mono; }
 function themeVars() { const t=activeTheme(); return `--p-bg:${t.bg};--p-card:${t.card};--p-accent:${t.accent};--p-text:${t.text};--p-alert:${t.alert}`; }
-const SERIES_COLORS = ['#60cdff', '#4ade80', '#facc15', '#c084fc', '#fb7185', '#2dd4bf', '#fb923c', '#818cf8', '#f472b6'];
+const SERIES_COLORS = ['var(--accent)', '#ff785a', '#94a3b8', '#4ade80', '#fbbf24', '#c084fc', '#38bdf8', '#f472b6', '#2dd4bf'];
 function activeProviders() { return [...st.enabledOrder]; }
 function providerColor(id, list) {
   const ids = list || activeProviders();
@@ -1899,14 +1907,13 @@ function pageInsights() {
   const validSel = sel.map(id => ({ id, q: getQuota(id, win), col: providerColor(id, active) })).filter(x => x.q.remaining !== null);
   const tlEmpty = st.historyCleared || st.scenario === "New" || !validSel.length;
 
-  // 1) Sawtooth Quota Timeline (N = 28 intervals, 29 points)
+  // 1) Sawtooth Quota Timeline (N = 28 intervals, contiguous cycles with true vertical resets)
   const N = 28;
   const cycles = win === 0
     ? (range === "24h" ? 4 : range === "7d" ? 6 : 8)
     : (range === "24h" ? 1 : range === "7d" ? 2 : 4);
   const rangeSeed = range === "24h" ? 1 : range === "7d" ? 2 : 3;
-  const W = 920, H = 205, pL = 38, pR = 16, pT = 16, pB = 22;
-  const cw = W - pL - pR, ch = H - pT - pB;
+  const W = 1000, H = 180;
 
   const resetIndices = [];
   if (cycles >= 2) {
@@ -1915,6 +1922,7 @@ function pageInsights() {
     }
   }
   const resetSet = new Set(resetIndices);
+  const segBounds = [0, ...resetIndices, N];
 
   const seriesMap = new Map();
   const limitHitPts = [];
@@ -1924,15 +1932,14 @@ function pageInsights() {
   validSel.forEach(s => {
     const endRem = s.q.remaining;
     const baseUsed = 100 - endRem;
-    const segStarts = [0, ...resetIndices];
-    const segEnds = [...resetIndices.map(r => r - 1), N];
     const pts = new Array(N + 1).fill(100);
     const segPolys = [];
+    const resetJumps = [];
 
-    for (let ci = 0; ci < segStarts.length; ci++) {
-      const a = segStarts[ci];
-      const b = segEnds[ci];
-      const isLast = ci === segStarts.length - 1;
+    for (let ci = 0; ci < segBounds.length - 1; ci++) {
+      const a = segBounds[ci];
+      const b = segBounds[ci + 1];
+      const isLast = ci === segBounds.length - 2;
       const hash = ((s.id + 1) * 37 + (ci + 1) * 53 + win * 19 + rangeSeed * 29) % 100;
       const hitsZero = !s.q.unused && (
         (isLast && endRem === 0) ||
@@ -1962,8 +1969,11 @@ function pageInsights() {
           v = Math.round(Math.max(targetMin, Math.min(prev, 100 - (100 - targetMin) * eased + stepNoise)));
         }
         prev = v;
-        pts[i] = v;
-        coords.push({ i, x: pL + (i / N) * cw, y: pT + (1 - v / 100) * ch, v });
+        if (i === a || i < b || isLast) pts[i] = v;
+        coords.push({ i, x: (i / N) * W, y: (1 - v / 100) * H, v });
+      }
+      if (!isLast) {
+        resetJumps.push({ x: (b / N) * W, yLow: (1 - targetMin / 100) * H });
       }
       if (hitsZero) {
         const lastC = coords[coords.length - 1];
@@ -1972,7 +1982,7 @@ function pageInsights() {
       segPolys.push(coords);
     }
 
-    seriesMap.set(s.id, { pts, segPolys, col: s.col, endRem });
+    seriesMap.set(s.id, { pts, segPolys, resetJumps, col: s.col, endRem });
   });
 
   const limitHits = tlEmpty ? 0 : limitHitPts.length;
@@ -2036,47 +2046,52 @@ function pageInsights() {
   const soloStreak = range === "24h" ? 1 : range === "7d" ? 6 : 19;
   const soloId = active[0];
 
-  // Build Timeline SVG markup
+  // Build smooth edge-to-edge Timeline SVG markup (zero gaps between cycles)
+  const smoothPath = (coords) => {
+    if (!coords.length) return "";
+    let d = `M${coords[0].x.toFixed(1)},${coords[0].y.toFixed(1)}`;
+    for (let i = 1; i < coords.length; i++) {
+      const p0 = coords[i - 1], p1 = coords[i];
+      const cx = (p0.x + p1.x) / 2;
+      d += ` C${cx.toFixed(1)},${p0.y.toFixed(1)} ${cx.toFixed(1)},${p1.y.toFixed(1)} ${p1.x.toFixed(1)},${p1.y.toFixed(1)}`;
+    }
+    return d;
+  };
   const tlGrid = [0, 50, 100].map(v => {
-    const y = pT + (1 - v / 100) * ch;
-    return `<line x1="${pL}" y1="${y.toFixed(1)}" x2="${W - pR}" y2="${y.toFixed(1)}" stroke="color-mix(in srgb,var(--text) 7%,transparent)" stroke-width="1"/><text x="${pL - 7}" y="${(y + 3.5).toFixed(1)}" text-anchor="end" font-size="9.5" fill="var(--text-3)" font-family="var(--mono)">${v}%</text>`;
+    const y = (1 - v / 100) * H;
+    return `<line x1="0" y1="${y.toFixed(1)}" x2="${W}" y2="${y.toFixed(1)}" stroke="color-mix(in srgb,var(--text) 7%,transparent)" stroke-width="1" vector-effect="non-scaling-stroke"/>`;
   }).join("");
-  const alertH = (alertPct / 100) * ch;
-  const alertLine = `<line x1="${pL}" y1="${(pT + ch - alertH).toFixed(1)}" x2="${W - pR}" y2="${(pT + ch - alertH).toFixed(1)}" stroke="var(--err)" stroke-width="1.2" stroke-dasharray="4 4" opacity="0.5"/>`;
-  const resetLines = resetIndices.map(ri => {
-    const rx = pL + (ri / N) * cw;
-    return `<line x1="${rx.toFixed(1)}" y1="${pT}" x2="${rx.toFixed(1)}" y2="${pT + ch}" stroke="color-mix(in srgb,var(--text) 16%,transparent)" stroke-width="1" stroke-dasharray="3 3"/>`;
-  }).join("");
-  const startLbl = range === "24h" ? "24h ago" : range === "7d" ? "7d ago" : "30d ago";
-  const midLbl = range === "24h" ? "12h ago" : range === "7d" ? "3.5d ago" : "15d ago";
-  const xAxisLbls = `<text x="${pL}" y="${H - 5}" font-size="9" fill="var(--text-3)" font-family="var(--mono)">${startLbl}</text><text x="${(pL + cw / 2).toFixed(1)}" y="${H - 5}" text-anchor="middle" font-size="9" fill="var(--text-3)" font-family="var(--mono)">${midLbl}</text><text x="${W - pR}" y="${H - 5}" text-anchor="end" font-size="9" fill="var(--text-3)" font-family="var(--mono)">Now</text>`;
+  const alertY = (1 - alertPct / 100) * H;
+  const alertLine = `<line x1="0" y1="${alertY.toFixed(1)}" x2="${W}" y2="${alertY.toFixed(1)}" stroke="var(--err)" stroke-width="1" stroke-dasharray="4 4" opacity="0.34" vector-effect="non-scaling-stroke"/>`;
+  const xTicks = range === "24h"
+    ? ["24h ago", "18h ago", "12h ago", "6h ago", "Now"]
+    : range === "7d"
+      ? ["7d ago", "5d ago", "3.5d ago", "2d ago", "Now"]
+      : ["30d ago", "22d ago", "15d ago", "7d ago", "Now"];
 
-  const tlDefs = validSel.map(s => `<linearGradient id="ins-g-${s.id}" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="${s.col}" stop-opacity="0.16"/><stop offset="100%" stop-color="${s.col}" stop-opacity="0.01"/></linearGradient>`).join("");
+  const tlDefs = validSel.map(s => `<linearGradient id="ins-g-${s.id}" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="${s.col}" stop-opacity="0.14"/><stop offset="100%" stop-color="${s.col}" stop-opacity="0.00"/></linearGradient>`).join("");
   const tlSeries = validSel.map(s => {
     const entry = seriesMap.get(s.id);
     if (!entry) return "";
-    const polys = entry.segPolys.map(coords => {
-      const lineStr = coords.map(c => `${c.x.toFixed(1)},${c.y.toFixed(1)}`).join(" ");
-      const areaStr = `${coords[0].x.toFixed(1)},${(pT + ch).toFixed(1)} ${lineStr} ${coords[coords.length - 1].x.toFixed(1)},${(pT + ch).toFixed(1)}`;
-      return `<polygon points="${areaStr}" fill="url(#ins-g-${s.id})"/>`;
+    const parts = entry.segPolys.map(coords => {
+      const curve = smoothPath(coords);
+      const first = coords[0], last = coords[coords.length - 1];
+      const area = `${curve} L${last.x.toFixed(1)},${H} L${first.x.toFixed(1)},${H} Z`;
+      return `<path d="${area}" fill="url(#ins-g-${s.id})"/><path d="${curve}" fill="none" stroke="${s.col}" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" vector-effect="non-scaling-stroke"/>`;
     }).join("");
-    const dParts = [];
-    entry.segPolys.forEach((coords, idx) => {
-      coords.forEach((c, ci) => {
-        if (idx > 0 && ci === 0) dParts.push(`L${c.x.toFixed(1)},${c.y.toFixed(1)}`);
-        else dParts.push(`${idx === 0 && ci === 0 ? "M" : "L"}${c.x.toFixed(1)},${c.y.toFixed(1)}`);
-      });
-    });
-    const lastSeg = entry.segPolys[entry.segPolys.length - 1];
-    const last = lastSeg[lastSeg.length - 1];
-    return `${polys}<path d="${dParts.join(" ")}" fill="none" stroke="${s.col}" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><circle cx="${last.x.toFixed(1)}" cy="${last.y.toFixed(1)}" r="4" fill="${s.col}" stroke="var(--card-solid)" stroke-width="2"/>`;
+    const jumps = entry.resetJumps.map(j => `<line x1="${j.x.toFixed(1)}" y1="${j.yLow.toFixed(1)}" x2="${j.x.toFixed(1)}" y2="0" stroke="${s.col}" stroke-width="1.2" stroke-dasharray="2 3" opacity="0.34" vector-effect="non-scaling-stroke"/>`).join("");
+    return `${parts}${jumps}`;
   }).join("");
-  const hitMarkers = limitHitPts.map(pt => `<circle cx="${pt.x.toFixed(1)}" cy="${pt.y.toFixed(1)}" r="3.8" fill="var(--err)" stroke="var(--card-solid)" stroke-width="1.5"/>`).join("");
+  const endDots = validSel.map(s => {
+    const topPct = Math.max(0, Math.min(100, 100 - s.q.remaining));
+    return `<span class="ins-tl-dot" style="left:100%;top:${topPct.toFixed(1)}%;background:${s.col};box-shadow:0 0 0 3px color-mix(in srgb,${s.col} 22%,transparent)"></span>`;
+  }).join("");
+  const hitMarkers = limitHitPts.map(pt => `<span class="ins-tl-hit-dot" style="left:${((pt.i / N) * 100).toFixed(2)}%;top:100%"></span>`).join("");
 
   const tlHits = Array.from({ length: N + 1 }, (_, i) => {
-    const x = pL + (i / N) * cw;
-    const stepW = cw / N;
-    const hx = i === 0 ? pL : x - stepW / 2;
+    const x = (i / N) * W;
+    const stepW = W / N;
+    const hx = i === 0 ? 0 : x - stepW / 2;
     const hw = i === 0 || i === N ? stepW / 2 : stepW;
     const frac = 1 - i / N;
     const lbl = i === N ? "Now" : resetSet.has(i) ? "Reset" : range === "24h"
@@ -2090,7 +2105,7 @@ function pageInsights() {
       const dTxt = resetSet.has(i) ? "reset" : v === 0 ? "0% hit" : "";
       return `${s.id}|${PROVIDERS[s.id].short}|${s.col}|${v}%|${dTxt}`;
     }).join(";;");
-    return `<rect class="ins-tl-hit" x="${hx.toFixed(1)}" y="${pT}" width="${hw.toFixed(1)}" height="${ch}" fill="transparent" data-ins-x="${x.toFixed(1)}" data-ins-pct="${((x / W) * 100).toFixed(2)}" data-ins-lbl="${esc(lbl)}" data-ins-rows="${esc(rows)}"/>`;
+    return `<rect class="ins-tl-hit" x="${hx.toFixed(1)}" y="0" width="${hw.toFixed(1)}" height="${H}" fill="transparent" data-ins-x="${x.toFixed(1)}" data-ins-pct="${((x / W) * 100).toFixed(2)}" data-ins-lbl="${esc(lbl)}" data-ins-rows="${esc(rows)}"/>`;
   }).join("");
 
   const legendShown = validSel.slice(0, 4);
@@ -2162,18 +2177,27 @@ function pageInsights() {
               ${legendExtra > 0 ? `<span class="mono" style="color:var(--text-3);font-size:10.5px">+${legendExtra}</span>` : ""}
             </div>
           </div>
-          <span class="mono" style="font-size:10.5px;color:var(--text-3);padding:2px 7px;border-radius:6px;border:1px solid var(--stroke);background:color-mix(in srgb,var(--text) 3%,transparent)">${win === 0 ? "5h" : "Weekly"} · Alert ${alertPct}%</span>
+          <span class="ins-tl-pill">${win === 0 ? "5h" : "Weekly"} · ${range}</span>
         </div>
-        <div class="ins-chart-well">
-          ${tlEmpty ? `<span style="font-size:12px;color:var(--text-3)">No recorded readings yet.</span>` : `
-          <svg class="chart-svg" viewBox="0 0 ${W} ${H}" style="width:100%;height:100%;max-height:245px;display:block">
-            <defs>${tlDefs}</defs>
-            ${tlGrid}${alertLine}${resetLines}${tlSeries}${hitMarkers}${xAxisLbls}
-            <line id="ins-tl-crosshair" x1="0" y1="${pT}" x2="0" y2="${pT + ch}" stroke="var(--text)" stroke-width="1" stroke-dasharray="3 3" opacity="0" style="pointer-events:none"/>
-            ${tlHits}
-          </svg>
-          <div class="ins-tl-tip hidden" id="ins-tl-tip"></div>`}
-        </div>
+        ${tlEmpty ? `<div style="flex:1;display:flex;align-items:center;justify-content:center;font-size:12px;color:var(--text-3)">No recorded readings yet.</div>` : `
+        <div class="ins-tl-shell">
+          <div class="ins-tl-body">
+            <div class="ins-tl-yaxis"><span>100%</span><span>50%</span><span>0%</span></div>
+            <div class="ins-tl-plot">
+              <svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" style="width:100%;height:100%;display:block;overflow:visible">
+                <defs>${tlDefs}</defs>
+                ${tlGrid}${alertLine}${tlSeries}
+                <line id="ins-tl-crosshair" x1="0" y1="0" x2="0" y2="${H}" stroke="var(--text)" stroke-width="1" stroke-dasharray="3 3" opacity="0" vector-effect="non-scaling-stroke" style="pointer-events:none"/>
+                ${tlHits}
+              </svg>
+              <span class="ins-tl-alert-lbl" style="bottom:calc(${alertPct}% + 4px)">Alert ${alertPct}%</span>
+              ${hitMarkers}
+              ${endDots}
+              <div class="ins-tl-tip hidden" id="ins-tl-tip"></div>
+            </div>
+          </div>
+          <div class="ins-tl-xaxis">${xTicks.map(t => `<span>${t}</span>`).join("")}</div>
+        </div>`}
       </section>
 
       <div class="ins-bottom-row">
