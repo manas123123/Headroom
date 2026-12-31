@@ -1222,9 +1222,6 @@ input[type="range"] { width: 100%; accent-color: var(--accent); cursor: pointer;
       <button type="button" class="nav-btn" data-action="nav" data-page="studio" title="Studio">
         <span class="nav-btn-l"><span class="nav-ico"><svg viewBox="0 0 20 20" fill="none"><path d="M10 3C6.13 3 3 6.13 3 10C3 13.87 6.13 17 10 17C11.1 17 12 16.1 12 15C12 14.5 11.8 14.1 11.5 13.7C11.2 13.4 11.1 13 11.1 12.5C11.1 11.4 12 10.5 13.1 10.5H14.5C15.9 10.5 17 9.4 17 8C17 5.2 13.9 3 10 3Z" stroke="currentColor" stroke-width="1.5"/><circle cx="7" cy="9" r="1" fill="currentColor"/><circle cx="10" cy="6.8" r="1" fill="currentColor"/><circle cx="13.2" cy="8.2" r="1" fill="currentColor"/></svg></span>Studio</span>
       </button>
-      <button type="button" class="nav-btn" data-action="nav" data-page="studio-lab" title="Studio Lab">
-        <span class="nav-btn-l"><span class="nav-ico"><svg viewBox="0 0 20 20" fill="none" aria-hidden="true"><path d="M8 3h4M9 3v4.2L4.6 14.7A1.6 1.6 0 0 0 6 17h8a1.6 1.6 0 0 0 1.4-2.3L11 7.2V3" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/><path d="M6.8 12.2h6.4" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" opacity="0.65"/></svg></span>Studio Lab</span>
-      </button>
     </nav>
     <div class="nav-foot">
       <button type="button" class="nav-btn" data-action="nav" data-page="settings" title="Settings">
@@ -2470,133 +2467,6 @@ function pageProviders() {
 function pageStudio() {
   const th = activeTheme();
   const activePos = POSITIONS.find(p => p.id === st.corner);
-  let rightBody = "";
-  if (st.studioTab === "themes") {
-    const isLightTheme = (t) => {
-      const h = (t.bg || "").replace("#", "");
-      if (h.length !== 6) return false;
-      const r = parseInt(h.slice(0, 2), 16), g = parseInt(h.slice(2, 4), 16), b = parseInt(h.slice(4, 6), 16);
-      return (0.299 * r + 0.587 * g + 0.114 * b) > 128;
-    };
-    const filteredThemes = Object.entries(THEMES).filter(([, t]) => st.themeFilter === "All" || (st.themeFilter === "Light" ? isLightTheme(t) : !isLightTheme(t)));
-    const renderMiniTheme = (id, t) => `<button type="button" class="theme-card ${st.themeId===id?'active':''}" data-action="theme" data-id="${id}">
-      <div class="theme-mini" style="background:${t.bg}">
-        <div style="display:flex;justify-content:space-between;align-items:center"><span style="font-size:9px;font-weight:700;color:${t.text};opacity:0.8">Headroom</span><span style="width:6px;height:6px;border-radius:99px;background:${t.alert}"></span></div>
-        <div class="theme-mini-card" style="background:${t.card}">
-          <div class="theme-mini-bar" style="background:${t.text}22"><div class="theme-mini-fill" style="width:68%;background:${t.accent}"></div></div>
-          <div class="theme-mini-bar" style="background:${t.text}22"><div class="theme-mini-fill" style="width:42%;background:${t.accent}"></div></div>
-        </div>
-      </div>
-      <div style="display:flex;justify-content:space-between;align-items:center;gap:4px"><strong style="font-size:12px">${t.name}</strong>${st.themeId===id?`<span class="badge ok">Active</span>`:''}</div>
-    </button>`;
-    rightBody = `<div class="slab-sec-head">
-      <div class="f-seg">${[["All","All"],["Dark","Dark"],["Light","Light"]].map(([k,l])=>`<button type="button" class="f-seg-btn ${st.themeFilter===k?'active':''}" data-action="theme-filter" data-f="${k}">${l}</button>`).join("")}</div>
-      <button type="button" class="f-btn sm ${st.themeId==='custom'?'accent':''}" data-action="theme" data-id="custom">${st.themeId==='custom'?'Custom colors ✓':'Custom colors'}</button>
-    </div>
-    <div class="acc-wrap ${st.themeId==='custom'?'open':''}" data-acc="custom-bar"><div class="acc-inner"><div class="custom-bar">${[["bg","Background"],["card","Card"],["accent","Accent"],["text","Text"],["alert","Low-quota"]].map(([k,l])=>`<label class="c-item"><span class="c-item-meta"><span class="c-item-lbl">${l}</span><span class="c-item-hex">${st.custom[k]}</span></span><span class="c-swatch" style="background:${st.custom[k]}"><input type="color" data-custom-color="${k}" value="${st.custom[k]}"/></span></label>`).join("")}</div></div></div>
-    <div class="slab-theme-grid">
-      ${filteredThemes.map(([id,t])=>renderMiniTheme(id,t)).join("")}
-    </div>`;
-  } else if (st.studioTab === "skins") {
-    const filtered = SKINS.filter(s => st.skinFilter==="All" || s.cat===st.skinFilter);
-    rightBody = `<div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap">
-      <div class="f-seg">${[["All","All"],["Minimal","Minimal"],["Data","Data & Charts"],["Compact","Compact"]].map(([k,l])=>`<button type="button" class="f-seg-btn ${st.skinFilter===k?'active':''}" data-action="skin-filter" data-f="${k}">${l}</button>`).join("")}</div>
-    </div>
-    <div class="slab-skin-grid">${filtered.map(s=>`<div class="skin-card ${st.skin===s.id?'active':''}" role="button" tabindex="0" data-action="skin" data-id="${s.id}"><div style="display:flex;justify-content:space-between;align-items:center"><strong>${s.name}</strong><span class="badge ${st.skin===s.id?'ok':''}">${st.skin===s.id?'Active':'Use'}</span></div><div class="skin-well">${renderPopup(s.id,{live:false})}</div></div>`).join("")}</div>`;
-  } else if (st.studioTab === "taskbar") {
-    rightBody = `<div class="slab-sec-head"><strong style="font-size:13px">Readout Style</strong></div>
-    <div class="slab-rd-grid">${READOUTS.map(r=>`<button type="button" class="rd-card ${st.readout===r.id?'active':''}" data-action="readout" data-id="${r.id}">
-      <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;width:100%"><strong>${r.name}</strong>${st.readout===r.id?`<span class="badge ok">Active</span>`:''}</div>
-      <div class="tb-sim"><span class="tb-sim-l"><span class="tb-app-dot"></span><span class="tb-app-dot"></span></span><span class="tb-sim-r"><span style="display:inline-flex;align-items:center;padding:4px 8px;border-radius:5px;background:${th.bg};white-space:nowrap">${renderReadout(r.id,true)}</span><span class="tb-clock">3:42 PM</span></span></div>
-    </button>`).join("")}</div>`;
-  } else {
-    const miniPill = `<span class="slab-mini-pill"><i></i><i></i><i></i></span>`;
-    const miniApps = `<span class="slab-mini-c"><span class="slab-mini-app"></span><span class="slab-mini-app"></span><span class="slab-mini-app"></span></span>`;
-    rightBody = `<div class="slab-sec-head"><strong style="font-size:13px">Taskbar Placement</strong></div>
-    <div class="slab-place-grid">
-      <button type="button" class="slab-place-card ${!st.trayOnly?'active':''}" data-action="tray-only" data-v="false">
-        <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;width:100%"><strong style="font-size:12.5px">Bottom-left</strong>${!st.trayOnly?`<span class="badge ok">Active</span>`:''}</div>
-        <div class="slab-mini-tb"><span class="slab-mini-l">${miniPill}</span>${miniApps}<span class="slab-mini-r"><span class="slab-mini-clock"></span></span></div>
-      </button>
-      <button type="button" class="slab-place-card ${st.trayOnly?'active':''}" data-action="tray-only" data-v="true">
-        <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;width:100%"><strong style="font-size:12.5px">System tray</strong>${st.trayOnly?`<span class="badge ok">Active</span>`:''}</div>
-        <div class="slab-mini-tb"><span class="slab-mini-l"></span>${miniApps}<span class="slab-mini-r">${miniPill}<span class="slab-mini-clock"></span></span></div>
-      </button>
-    </div>
-    <div class="slab-divider"></div>
-    <div style="display:flex;justify-content:space-between;align-items:center;gap:12px">
-      <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap"><strong style="font-size:13px">Hot Corners &amp; Edges</strong><span class="badge ${st.hot ? 'ok' : ''}">${st.hot ? activePos.label : 'Off'}</span></div>
-      <button type="button" class="f-sw" role="switch" aria-checked="${st.hot}" data-action="toggle-hot"></button>
-    </div>
-    <div class="studio-hot-body ${st.hot ? '' : 'disabled'}" style="gap:12px">
-      <div class="monitor" style="aspect-ratio:16/10;width:100%">${POSITIONS.map(p=>`<button type="button" class="ez ${p.id} ${st.corner===p.id?'active':''}" data-action="corner" data-c="${p.id}" title="${p.label}">${p.s}</button>`).join("")}<div class="mon-tb"></div></div>
-      <div class="slab-fmt-grid">
-        <div class="slab-fmt-tile">
-          <strong style="font-size:12.5px">Trigger delay</strong>
-          <div class="f-seg" style="align-self:flex-start">${[200,350,600].map(ms=>`<button type="button" class="f-seg-btn ${st.delayMs===ms?'active':''}" data-action="delay" data-ms="${ms}">${ms} ms</button>`).join("")}</div>
-        </div>
-        <div class="slab-fmt-tile">
-          <strong style="font-size:12.5px">Display</strong>
-          <div class="f-seg" style="align-self:flex-start"><button type="button" class="f-seg-btn ${!st.secondDisplay?'active':''}" data-action="display" data-v="false">Primary</button><button type="button" class="f-seg-btn ${st.secondDisplay?'active':''}" data-action="display" data-v="true">Second</button></div>
-        </div>
-      </div>
-    </div>
-    <div class="slab-divider"></div>
-    <div class="slab-sec-head"><strong style="font-size:13px">Display &amp; Formatting</strong></div>
-    <div class="slab-fmt-grid">
-      <div class="slab-fmt-tile">
-        <strong style="font-size:12.5px">Quota display</strong>
-        <div class="f-seg" style="align-self:flex-start"><button type="button" class="f-seg-btn ${!st.showUsed?'active':''}" data-action="used" data-v="false">Remaining</button><button type="button" class="f-seg-btn ${st.showUsed?'active':''}" data-action="used" data-v="true">Used</button></div>
-      </div>
-      <div class="slab-fmt-tile">
-        <strong style="font-size:12.5px">Reset time</strong>
-        <div class="f-seg" style="align-self:flex-start"><button type="button" class="f-seg-btn ${!st.showClock?'active':''}" data-action="clock" data-v="false">Countdown</button><button type="button" class="f-seg-btn ${st.showClock?'active':''}" data-action="clock" data-v="true">Clock</button></div>
-      </div>
-      <div class="slab-fmt-tile row">
-        <strong style="font-size:12.5px">Resets &amp; credits</strong>
-        <button type="button" class="f-sw" role="switch" aria-checked="${st.showCredits}" data-action="credits"></button>
-      </div>
-      <div class="slab-fmt-tile row">
-        <strong style="font-size:12.5px">Reduced motion</strong>
-        <button type="button" class="f-sw" role="switch" aria-checked="${st.reducedMotion}" data-action="reduced"></button>
-      </div>
-    </div>`;
-  }
-  const readoutPill = `<span id="studio-live-readout" style="padding:3px 8px;border-radius:5px;background:${th.bg}">${renderReadout(st.readout,false)}</span>`;
-  return `<div style="display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap">
-    <h1>Studio</h1>
-    <button type="button" class="f-btn" data-action="restore">Restore defaults</button>
-  </div>
-  <div class="slab-grid">
-    <div class="slab-left-frame">
-      <div class="slab-stage">
-        <div class="stage-scale-box" id="studio-live-popup">${renderPopup(st.skin,{live:true,scaled:true})}</div>
-        <div class="tb-sim">
-          <span class="tb-sim-l">${!st.trayOnly?readoutPill:''}<span class="tb-app-dot"></span><span class="tb-app-dot"></span><span class="tb-app-dot"></span></span>
-          <span class="tb-sim-r">${st.trayOnly?readoutPill:''}<span class="tb-clock">3:42 PM</span></span>
-        </div>
-      </div>
-      <div class="slab-dock">
-        <div class="slider-top"><span style="font-weight:600">Popup size</span><div style="display:inline-flex;align-items:center;gap:6px"><span class="mono" data-scale-lbl style="font-size:11.5px;color:var(--accent)">${st.popupScale}%</span><button type="button" class="f-btn ghost sm" style="padding:1px 5px;font-size:10px" data-action="reset-scale" title="Reset to 100%">Reset</button></div></div>
-        <input type="range" min="75" max="125" step="5" value="${st.popupScale}" data-range="scale" aria-label="Popup size"/>
-        <div class="slab-actions">
-          <button type="button" class="f-btn accent" data-action="toggle-popup">Float popup</button>
-          <button type="button" class="f-btn" data-action="test-hot" ${st.hot?'':'disabled'}>Test notch</button>
-        </div>
-      </div>
-    </div>
-    <div class="slab-right-frame">
-      <div class="slab-tabs-bar">
-        <div class="slab-tabs">${[["themes","Themes"],["skins","Skins"],["taskbar","Taskbar"],["layout","Layout"]].map(([k,l])=>`<button type="button" class="slab-tab ${st.studioTab===k?'active':''}" data-action="stab" data-t="${k}">${l}</button>`).join("")}</div>
-      </div>
-      <div class="slab-scroll">${rightBody}</div>
-    </div>
-  </div>`;
-}
-
-function pageStudioLab() {
-  const th = activeTheme();
-  const activePos = POSITIONS.find(p => p.id === st.corner);
   const readoutPill = `<span id="studio-live-readout" style="padding:3px 8px;border-radius:5px;background:${th.bg}">${renderReadout(st.readout,false)}</span>`;
   let headRight = "";
   let dockBody = "";
@@ -2668,7 +2538,7 @@ function pageStudioLab() {
   }
   return `<div class="page-center-body">
   <div class="page-center-head" style="justify-content:space-between">
-    <h1>Studio Lab</h1>
+    <h1>Studio</h1>
     <button type="button" class="f-btn sm" data-action="restore">Restore defaults</button>
   </div>
   <div class="stlab-wrap">
@@ -2883,7 +2753,7 @@ function render() {
   const changedPage = lastRenderedPage !== st.page;
   lastRenderedPage = st.page;
   pr.classList.remove("page-enter");
-  pr.innerHTML=st.page==="overview"?pageOverview():st.page==="insights"?pageInsights():st.page==="providers"?pageProviders():st.page==="studio"?pageStudio():st.page==="studio-lab"?pageStudioLab():pageSettings();
+  pr.innerHTML=st.page==="overview"?pageOverview():st.page==="insights"?pageInsights():st.page==="providers"?pageProviders():st.page==="studio"?pageStudio():pageSettings();
   if(changedPage){ void pr.offsetWidth; pr.classList.add("page-enter"); }
   const pop=document.getElementById("sc-pop");
   if(st.scOpen){ clearTimeout(scCloseT); pop.classList.remove("closing"); }
