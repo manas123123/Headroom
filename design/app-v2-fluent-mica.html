@@ -3159,7 +3159,24 @@ function morphPopupPage(nextPage, dir, scopeSel) {
   const prevW = prevPop ? prevPop.offsetWidth : 0;
   const prevH = prevPop ? prevPop.offsetHeight : 0;
   st.popupPage = nextPage;
-  render();
+  if (scopeSel === ".dash-surface-stage" && prevPop?.parentElement) {
+    const wrap = prevPop.parentElement;
+    const ids = activeProviders();
+    const ovSkinMeta = SKINS.find(s => s.id === st.skin) || SKINS[0];
+    const ovVisCount = Math.min(4, Math.max(1, ids.slice(nextPage * 4, (nextPage + 1) * 4).length));
+    const ovIsStacked = ovSkinMeta.stacked || st.skin === "CompactRows";
+    const ovPopScale = ovIsStacked
+      ? (ovVisCount >= 4 ? 0.58 : ovVisCount === 3 ? 0.72 : 0.86)
+      : (ovVisCount >= 3 ? 0.74 : 0.88);
+    if (!st.reducedMotion) wrap.style.transition = "transform 260ms var(--spring)";
+    wrap.style.transform = `scale(${ovPopScale})`;
+    wrap.innerHTML = renderPopup(st.skin, { live: true });
+  } else if (scopeSel === "#popup-host") {
+    const host = document.getElementById("popup-host");
+    if (host) host.innerHTML = renderPopup(st.skin, { live: true, fillets: st.popupMode === "notch" ? st.popupAnchor : null, scaled: true });
+  } else {
+    render();
+  }
   if (st.reducedMotion) return;
   const nextPop = document.querySelector(`${scopeSel} .hr-popup`);
   if (!nextPop) return;
