@@ -507,7 +507,8 @@ body[data-reduced-motion="true"] .prov-logo,
 body[data-reduced-motion="true"] .prov-add-btn,
 body[data-reduced-motion="true"] .set-anim-in,
 body[data-reduced-motion="true"] .set-card,
-body[data-reduced-motion="true"] .set-item { transition: none !important; animation: none !important; }
+body[data-reduced-motion="true"] .set-item,
+body[data-reduced-motion="true"] .toast-prog { transition: none !important; animation: none !important; }
 .ov-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 16px; }
 .qbtn { display: flex; flex-direction: column; gap: 7px; width: 100%; padding: 12px 14px; border-radius: 9px; background: var(--card-solid); border: 1px solid var(--stroke); text-align: left; transition: border-color 160ms var(--ease), background 160ms var(--ease), transform 160ms var(--ease), box-shadow 160ms var(--ease); }
 .qbtn:hover { border-color: var(--stroke-strong); background: var(--card-hover); transform: translateY(-1px); }
@@ -901,8 +902,16 @@ input[type="range"] { width: 100%; accent-color: var(--accent); cursor: pointer;
 .sc-pop { position: fixed; top: 50px; right: 24px; width: min(440px, calc(100vw - 28px)); max-height: 75vh; overflow-y: auto; z-index: 40; padding: 14px; border-radius: 12px; background: var(--card); border: 1px solid var(--stroke-strong); box-shadow: 0 20px 46px rgba(0,0,0,0.4); display: flex; flex-direction: column; gap: 11px; }
 .sc-pill { padding: 3px 9px; border-radius: 5px; font-size: 11px; background: var(--card-solid); border: 1px solid var(--stroke); color: var(--text-2); }
 .sc-pill.active { background: var(--accent); color: var(--accent-text); border-color: var(--accent); }
-.toast { position: fixed; right: 18px; bottom: 18px; z-index: 80; width: 320px; padding: 13px 15px; border-radius: 12px; background: var(--card); border: 1px solid var(--stroke-strong); border-left: 3px solid var(--accent); box-shadow: 0 18px 42px rgba(0,0,0,0.42); display: flex; gap: 10px; animation: toastIn 240ms var(--spring) both; }
+.toast { position: fixed; right: 20px; bottom: 20px; z-index: 80; width: 336px; padding: 12px 13px; border-radius: 14px; background: color-mix(in srgb, var(--card) 92%, transparent); backdrop-filter: blur(14px); border: 1px solid var(--stroke-strong); box-shadow: 0 20px 48px rgba(0,0,0,0.52); display: flex; align-items: center; gap: 11px; overflow: hidden; animation: toastIn 260ms var(--spring) both; }
 .toast.closing { animation: toastOut 190ms var(--ease) both; pointer-events: none; }
+.toast-ico { width: 32px; height: 32px; border-radius: 9px; flex: none; display: inline-flex; align-items: center; justify-content: center; background: color-mix(in srgb, var(--err) 15%, transparent); color: #ff6b6b; }
+.toast-body { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.toast-title { font-weight: 620; color: var(--text); font-size: 12.5px; line-height: 1.2; }
+.toast-msg { font-size: 12px; color: var(--text-2); line-height: 1.35; }
+.toast-close { width: 24px; height: 24px; border-radius: 999px; flex: none; display: inline-flex; align-items: center; justify-content: center; color: var(--text-3); background: transparent; cursor: pointer; align-self: flex-start; transition: background 120ms var(--ease), color 120ms var(--ease); }
+.toast-close:hover { background: color-mix(in srgb, var(--text) 10%, transparent); color: var(--text); }
+.toast-prog { position: absolute; left: 0; right: 0; bottom: 0; height: 2px; background: color-mix(in srgb, var(--err) 75%, var(--accent)); transform-origin: left center; animation: toastProg 4500ms linear forwards; }
+@keyframes toastProg { from { transform: scaleX(1); } to { transform: scaleX(0); } }
 @keyframes toastIn { from { opacity: 0; transform: translateX(18px) scale(0.96); } to { opacity: 1; transform: translateX(0) scale(1); } }
 @keyframes toastOut { from { opacity: 1; transform: translateX(0) scale(1); } to { opacity: 0; transform: translateX(20px) scale(0.96); } }
 .quit-overlay { position: fixed; inset: 0; z-index: 100; display: flex; align-items: center; justify-content: center; background: color-mix(in srgb, var(--mica) 92%, transparent); backdrop-filter: blur(10px); animation: backdropIn 200ms var(--ease) both; }
@@ -1312,7 +1321,7 @@ function showToast(t, b) {
   clearTimeout(toastT); clearTimeout(toastCloseT);
   el.classList.remove("closing","hidden");
   el.style.animation="none"; void el.offsetWidth; el.style.animation="";
-  el.innerHTML=`<div style="flex:1"><div style="font-weight:600;font-size:12.5px">${esc(t)}</div><div style="font-size:11.5px;color:var(--text-2);margin-top:2px">${esc(b)}</div></div><button type="button" class="f-btn sm" data-action="close-toast">✕</button>`;
+  el.innerHTML=`<span class="toast-ico" aria-hidden="true"><svg viewBox="0 0 20 20" width="16" height="16" fill="none"><path d="M10 3a4.5 4.5 0 0 0-4.5 4.5v2.9L4 12.8v.7h12v-.7l-1.5-2.4V7.5A4.5 4.5 0 0 0 10 3Z" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/><path d="M8.3 15.2a1.8 1.8 0 0 0 3.4 0" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg></span><div class="toast-body"><div class="toast-title">${esc(t)}</div><div class="toast-msg">${esc(b)}</div></div><button type="button" class="toast-close" data-action="close-toast" aria-label="Dismiss alert"><svg viewBox="0 0 12 12" width="11" height="11" fill="none"><path d="M2.5 2.5l7 7M9.5 2.5l-7 7" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/></svg></button><span class="toast-prog" aria-hidden="true"></span>`;
   toastT=setTimeout(()=>closeToastAnimated(),4500);
 }
 function closeToastAnimated() {
