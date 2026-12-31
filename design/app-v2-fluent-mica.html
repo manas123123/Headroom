@@ -1947,6 +1947,18 @@ function pageInsights() {
     }
   }
 
+  let projAtReset = { val: "—", sub: "No active readings", tone: "" };
+  if (tightest) {
+    if (tightest.q.remaining === 0) {
+      projAtReset = { val: "0%", sub: `${PROVIDERS[tightest.id].short} · resets ${fmtReset(tightest.q)}`, tone: "var(--err)" };
+    } else if (tightest.hitsWall) {
+      projAtReset = { val: "0%", sub: `${PROVIDERS[tightest.id].short} · hits 0% in ${runway.val}`, tone: tightest.hrsToEmpty < tightest.remHrs * 0.4 ? "var(--err)" : "var(--warn)" };
+    } else {
+      const est = Math.max(0, Math.min(100, Math.round(tightest.q.remaining - tightest.burnPerHr * tightest.remHrs)));
+      projAtReset = { val: `~${est}%`, sub: `${PROVIDERS[tightest.id].short} left at reset`, tone: "var(--ok)" };
+    }
+  }
+
   // Daily usage (Mon–Sun), cleanly capped 0–100%
   const dayNames = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
   const dailyData = dayNames.map((name, d) => {
@@ -2101,10 +2113,10 @@ function pageInsights() {
     <div class="ins-frame">
       <div class="ins-kpi-row">
         <div class="ins-kpi">
-          <span class="ins-kpi-lbl">Runway</span>
+          <span class="ins-kpi-lbl">Projected at reset</span>
           <div class="ins-kpi-bot">
-            <span class="ins-kpi-val" style="color:${runway.tone || 'var(--text)'}">${runway.val}</span>
-            <span class="ins-kpi-sub">${esc(runway.sub)}</span>
+            <span class="ins-kpi-val" style="color:${projAtReset.tone || 'var(--text)'}">${projAtReset.val}</span>
+            <span class="ins-kpi-sub">${esc(projAtReset.sub)}</span>
           </div>
         </div>
         <div class="ins-kpi">
