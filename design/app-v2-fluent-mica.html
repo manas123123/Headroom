@@ -1601,7 +1601,8 @@ function renderPopup(skinId, opts = { live: false, fillets: null, scaled: false 
   const curPage = sample ? 0 : Math.min(st.popupPage, totalPages - 1);
   if (!sample && st.popupPage !== curPage) st.popupPage = curPage;
   const ids = sample ? allIds : allIds.slice(curPage * pageSize, (curPage + 1) * pageSize);
-  const baseW=sample?Math.min(meta.w,282):meta.w;
+  const singleColCompact = !sample && !meta.stacked && ids.length <= 1 && skinId !== "CompactRows" && skinId !== "QuotaColumns";
+  const baseW = sample ? Math.min(meta.w, 282) : singleColCompact ? Math.min(meta.w, 214) : meta.w;
   const scaleCss = opts.scaled ? `zoom:${(st.popupScale/100).toFixed(2)};` : "";
   const two=!meta.stacked&&ids.length>=2&&skinId!=="CompactRows";
   let body="";
@@ -2593,7 +2594,7 @@ function pageStudioLab() {
           <div class="theme-mini-bar" style="background:${t.text}22"><div class="theme-mini-fill" style="width:42%;background:${t.accent}"></div></div>
         </div>
       </div>
-      <div style="display:flex;justify-content:space-between;align-items:center;gap:4px"><strong style="font-size:12px">${t.name}</strong>${st.themeId===id?`<span class="badge ok">Active</span>`:''}</div>
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:4px"><strong style="font-size:12px">${t.name}</strong></div>
     </button>`;
     headRight = `<div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
       <div class="f-seg">${[["All","All"],["Dark","Dark"],["Light","Light"]].map(([k,l])=>`<button type="button" class="f-seg-btn ${st.themeFilter===k?'active':''}" data-action="theme-filter" data-f="${k}">${l}</button>`).join("")}</div>
@@ -2604,11 +2605,11 @@ function pageStudioLab() {
   } else if (st.studioTab === "skins") {
     const filtered = SKINS.filter(s => st.skinFilter==="All" || s.cat===st.skinFilter);
     headRight = `<div class="f-seg">${[["All","All"],["Minimal","Minimal"],["Data","Data"],["Compact","Compact"]].map(([k,l])=>`<button type="button" class="f-seg-btn ${st.skinFilter===k?'active':''}" data-action="skin-filter" data-f="${k}">${l}</button>`).join("")}</div>`;
-    dockBody = `<div class="stlab-strip">${filtered.map(s=>`<div class="skin-card ${st.skin===s.id?'active':''}" role="button" tabindex="0" data-action="skin" data-id="${s.id}"><div style="display:flex;justify-content:space-between;align-items:center"><strong>${s.name}</strong><span class="badge ${st.skin===s.id?'ok':''}">${st.skin===s.id?'Active':'Use'}</span></div><div class="skin-well">${renderPopup(s.id,{live:false})}</div></div>`).join("")}</div>`;
+    dockBody = `<div class="stlab-strip">${filtered.map(s=>`<div class="skin-card ${st.skin===s.id?'active':''}" role="button" tabindex="0" data-action="skin" data-id="${s.id}"><div style="display:flex;justify-content:space-between;align-items:center"><strong>${s.name}</strong></div><div class="skin-well">${renderPopup(s.id,{live:false})}</div></div>`).join("")}</div>`;
   } else if (st.studioTab === "taskbar") {
     headRight = `<div class="f-seg"><button type="button" class="f-seg-btn ${!st.trayOnly?'active':''}" data-action="tray-only" data-v="false">Bottom-left</button><button type="button" class="f-seg-btn ${st.trayOnly?'active':''}" data-action="tray-only" data-v="true">System tray</button></div>`;
     dockBody = `<div class="stlab-strip">${READOUTS.map(r=>`<button type="button" class="rd-card ${st.readout===r.id?'active':''}" data-action="readout" data-id="${r.id}">
-      <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;width:100%"><strong>${r.name}</strong>${st.readout===r.id?`<span class="badge ok">Active</span>`:''}</div>
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;width:100%"><strong>${r.name}</strong></div>
       <div class="tb-sim"><span class="tb-sim-l"><span class="tb-app-dot"></span><span class="tb-app-dot"></span></span><span class="tb-sim-r"><span style="display:inline-flex;align-items:center;padding:4px 8px;border-radius:5px;background:${th.bg};white-space:nowrap">${renderReadout(r.id,true)}</span><span class="tb-clock">3:42 PM</span></span></div>
     </button>`).join("")}</div>`;
   } else {
