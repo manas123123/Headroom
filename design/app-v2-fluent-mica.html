@@ -1947,18 +1947,6 @@ function pageInsights() {
     }
   }
 
-  let projAtReset = { val: "—", sub: "No active readings", tone: "" };
-  if (tightest) {
-    if (tightest.q.remaining === 0) {
-      projAtReset = { val: "0%", sub: `${PROVIDERS[tightest.id].short} · resets ${fmtReset(tightest.q)}`, tone: "var(--err)" };
-    } else if (tightest.hitsWall) {
-      projAtReset = { val: "0%", sub: `${PROVIDERS[tightest.id].short} · hits 0% in ${runway.val}`, tone: tightest.hrsToEmpty < tightest.remHrs * 0.4 ? "var(--err)" : "var(--warn)" };
-    } else {
-      const est = Math.max(0, Math.min(100, Math.round(tightest.q.remaining - tightest.burnPerHr * tightest.remHrs)));
-      projAtReset = { val: `~${est}%`, sub: `${PROVIDERS[tightest.id].short} left at reset`, tone: "var(--ok)" };
-    }
-  }
-
   // Daily usage (Mon–Sun), cleanly capped 0–100%
   const dayNames = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
   const dailyData = dayNames.map((name, d) => {
@@ -1975,6 +1963,7 @@ function pageInsights() {
     return { d, name, val, prev };
   });
   const avgDay = Math.round(dailyData.reduce((s, x) => s + x.val, 0) / 7);
+  const peakDay = [...dailyData].sort((a, b) => b.val - a.val)[0] || { name: "—", val: 0 };
   const avgPrev = Math.round(dailyData.reduce((s, x) => s + x.prev, 0) / 7);
   const avgUtil = selStats.length ? Math.round(selStats.reduce((s, x) => s + x.used, 0) / selStats.length) : 0;
   const kpiAvgVal = win === 0 ? avgDay : avgUtil;
@@ -2113,10 +2102,10 @@ function pageInsights() {
     <div class="ins-frame">
       <div class="ins-kpi-row">
         <div class="ins-kpi">
-          <span class="ins-kpi-lbl">Projected at reset</span>
+          <span class="ins-kpi-lbl">Peak day</span>
           <div class="ins-kpi-bot">
-            <span class="ins-kpi-val" style="color:${projAtReset.tone || 'var(--text)'}">${projAtReset.val}</span>
-            <span class="ins-kpi-sub">${esc(projAtReset.sub)}</span>
+            <span class="ins-kpi-val" style="color:${peakDay.val >= 85 ? 'var(--warn)' : 'var(--text)'}">${peakDay.val}%</span>
+            <span class="ins-kpi-sub">${peakDay.name} · busiest this week</span>
           </div>
         </div>
         <div class="ins-kpi">
