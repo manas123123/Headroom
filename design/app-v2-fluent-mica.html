@@ -2689,7 +2689,10 @@ function pageSettingsLab() {
       <section class="set-card${animCls}" style="--stagger:2">
         <div class="set-card-head no-border">
           <span class="set-card-title"><span class="set-ico">${icoBell}</span>Quota Alerts${dndBadge}</span>
-          <button type="button" class="f-sw" role="switch" aria-checked="${st.alertEnabled}" data-action="toggle-alert"></button>
+          <div style="display:flex;align-items:center;gap:10px">
+            <button type="button" class="f-btn sm" data-action="al-test-toast" ${st.alertEnabled?'':'style="display:none"'}>Test</button>
+            <button type="button" class="f-sw" role="switch" aria-checked="${st.alertEnabled}" data-action="toggle-alert"></button>
+          </div>
         </div>
         <div class="acc-wrap ${st.alertEnabled?'open':''}" data-acc="alert"><div class="acc-inner">
           <div class="set-alert-body">
@@ -2731,9 +2734,6 @@ function pageSettingsLab() {
                 <span class="set-win-pct" data-al-lbl="wk">${ruleWkPct}%</span>
               </div>
               <input type="range" min="5" max="95" step="1" value="${ruleWkPct}" data-range="al-wk" aria-label="Weekly alert threshold" ${(!ruleWkOn || locked)?'disabled':''}/>
-            </div>
-            <div style="display:flex;justify-content:flex-end;align-items:center">
-              <button type="button" class="f-btn sm" data-action="al-test-toast">Test alert</button>
             </div>
             <div style="display:flex;justify-content:space-between;align-items:center;gap:12px;padding-top:12px;border-top:1px solid var(--stroke)">
               <span class="set-item-lbl">Notify on 100% reset</span>
@@ -2972,7 +2972,7 @@ function handle(el) {
   else if(a==="prov-act"){const id=+el.dataset.p;const p=PROVIDERS[id]||PROVIDERS[0];const slug=p.short.toLowerCase().replace(/[^a-z0-9]+/g,"-");const c=getConn(id);if(c==="SignedOut"){st.connections[id]="Ready";st.notice={m:`Signed in (simulated). Setup guide: https://headroom.app/guides/${slug}`};}else if(c==="Outage"){st.notice={m:"Would open status page."};}else{st.connections[id]="Checking";render();setTimeout(()=>{st.connections[id]=(id===0&&st.scenario==="RetryFailure")?"Error":"Ready";render();},st.reducedMotion?20:360);return;}}
   else if(a==="tray-only")st.trayOnly=el.dataset.v==="true";else if(a==="hover-open")st.hoverOpen=!st.hoverOpen;else if(a==="toggle-hot"){st.hot=!st.hot;}
   else if(a==="corner")st.corner=el.dataset.c;else if(a==="delay")st.delayMs=+el.dataset.ms;else if(a==="display")st.secondDisplay=el.dataset.v==="true";else if(a==="launch")st.launch=!st.launch;
-  else if(a==="toggle-alert"){st.alertEnabled=!st.alertEnabled;const w=document.querySelector('.acc-wrap[data-acc="alert"]');if(w){el.setAttribute("aria-checked",String(st.alertEnabled));w.classList.toggle("open",st.alertEnabled);return;}}else if(a==="threshold")st.alertThreshold=+el.dataset.v;else if(a==="alert-scope")st.alertScope=el.dataset.v;else if(a==="alert-reset")st.alertReset=!st.alertReset;
+  else if(a==="toggle-alert"){st.alertEnabled=!st.alertEnabled;const w=document.querySelector('.acc-wrap[data-acc="alert"]');if(w){el.setAttribute("aria-checked",String(st.alertEnabled));w.classList.toggle("open",st.alertEnabled);const tb=document.querySelector('[data-action="al-test-toast"]');if(tb)tb.style.display=st.alertEnabled?"":"none";return;}}else if(a==="threshold")st.alertThreshold=+el.dataset.v;else if(a==="alert-scope")st.alertScope=el.dataset.v;else if(a==="alert-reset")st.alertReset=!st.alertReset;
   else if(a==="alert-dnd"){st.alertDnd=el.dataset.v;}
   else if(a==="al-target"){st.alertTarget=el.dataset.v==="all"?"all":+el.dataset.v;}
   else if(a==="al-ov-toggle"){const pid=+el.dataset.p;if(st.alertOverrides[pid]){delete st.alertOverrides[pid];}else{st.alertOverrides[pid]={enabled5h:st.alert5hOn,pct5h:st.alert5hPct,enabledWk:st.alertWkOn,pctWk:st.alertWkPct,muted:false};}}
