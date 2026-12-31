@@ -1153,15 +1153,20 @@ input[type="range"] { width: 100%; accent-color: var(--accent); cursor: pointer;
 .stlab-act-btn.primary { background: var(--accent); border-color: var(--accent); color: var(--accent-text); font-weight: 600; }
 .stlab-act-btn.primary:hover:not(:disabled) { filter: brightness(1.06); background: var(--accent); color: var(--accent-text); }
 .stlab-stage-canvas {
-  position: relative; min-height: clamp(230px, 32vh, 300px); padding: 18px 20px 14px;
+  position: relative; height: clamp(290px, 38vh, 370px); padding: 14px 20px 14px;
   background: radial-gradient(120% 260px at 50% 0%, color-mix(in srgb, var(--accent) 9%, transparent), transparent 68%), repeating-linear-gradient(-45deg, color-mix(in srgb, var(--text) 3.5%, transparent) 0 1px, transparent 1px 10px), var(--card-solid);
-  display: flex; flex-direction: column; align-items: center; justify-content: space-between; gap: 14px; overflow: hidden;
+  display: flex; flex-direction: column; align-items: center; justify-content: space-between; gap: 12px; overflow: hidden;
 }
-.stlab-stage-canvas > .stage-scale-box { margin: auto 0; max-width: 100%; }
+.stlab-pop-well {
+  position: relative; flex: 1; width: 100%; min-height: 0; overflow: hidden;
+  display: flex; align-items: center; justify-content: center;
+}
+.stlab-pop-well > .stage-scale-box {
+  position: absolute; inset: 0; display: flex; align-items: center; justify-content: center;
+}
 .stlab-pages-row {
-  display: flex; align-items: flex-start; justify-content: center; gap: 18px;
-  max-width: 100%; overflow-x: auto; padding: 2px 6px 4px;
-  scrollbar-width: none; -ms-overflow-style: none;
+  display: flex; align-items: center; justify-content: center; gap: 18px;
+  padding: 2px 6px 4px;
 }
 .stlab-pages-row::-webkit-scrollbar { display: none; }
 .stlab-page-col { display: flex; flex-direction: column; align-items: center; gap: 6px; flex: none; }
@@ -1668,10 +1673,20 @@ function renderPopup(skinId, opts = { live: false, fillets: null, scaled: false 
   const tv = opts.theme ? `--p-bg:${opts.theme.bg};--p-card:${opts.theme.card};--p-accent:${opts.theme.accent};--p-text:${opts.theme.text};--p-alert:${opts.theme.alert}` : themeVars();
   return `<div class="hr-popup" style="${tv};${scaleCss}width:${baseW}px;max-width:100%">${opts.fillets?notchFillets(opts.fillets):""}${head}<div class="hr-cards ${two?'two':''}">${body}</div>${pager}</div>`;
 }
+function studioStageScale() {
+  const ids = activeProviders();
+  const meta = SKINS.find(s => s.id === st.skin) || SKINS[0];
+  const maxPageCards = Math.min(4, Math.max(1, ids.length));
+  const isStacked = meta.stacked || st.skin === "CompactRows";
+  const fitBase = isStacked
+    ? (maxPageCards >= 4 ? 0.54 : maxPageCards === 3 ? 0.70 : 0.88)
+    : (maxPageCards >= 3 ? 0.74 : 0.88);
+  return +(fitBase * (st.popupScale / 100)).toFixed(3);
+}
 function renderStudioPages() {
   const totalPages = Math.max(1, Math.ceil(activeProviders().length / 4));
-  if (totalPages <= 1) return renderPopup(st.skin, { live: true, scaled: true });
-  return `<div class="stlab-pages-row">${Array.from({ length: totalPages }, (_, i) => `<div class="stlab-page-col">${renderPopup(st.skin, { live: true, scaled: true, pageIdx: i })}</div>`).join("")}</div>`;
+  if (totalPages <= 1) return renderPopup(st.skin, { live: true, scaled: false });
+  return `<div class="stlab-pages-row">${Array.from({ length: totalPages }, (_, i) => `<div class="stlab-page-col">${renderPopup(st.skin, { live: true, scaled: false, pageIdx: i })}</div>`).join("")}</div>`;
 }
 
 function renderYearlyHeatmapCard(sel, win, fullSpan = false) {
@@ -2604,7 +2619,9 @@ function pageStudio() {
         </div>
       </div>
       <div class="stlab-stage-canvas">
-        <div class="stage-scale-box" id="studio-live-popup">${renderStudioPages()}</div>
+        <div class="stlab-pop-well">
+          <div class="stage-scale-box" id="studio-live-popup" style="transform:scale(${studioStageScale()});transform-origin:center center">${renderStudioPages()}</div>
+        </div>
         <div class="tb-sim">
           <span class="tb-sim-l">${!st.trayOnly?readoutPill:''}<span class="tb-app-dot"></span><span class="tb-app-dot"></span><span class="tb-app-dot"></span></span>
           <span class="tb-sim-r">${st.trayOnly?readoutPill:''}<span class="tb-clock">3:42 PM</span></span>
@@ -3103,7 +3120,7 @@ document.addEventListener("input",(e)=>{
   if(e.target.dataset.customColor){
     st.custom[e.target.dataset.customColor]=e.target.value;
     const vars=themeVars(); const th=activeTheme();
-    document.querySelectorAll("#studio-live-popup .hr-popup").forEach(lp => lp.setAttribute("style",`${vars};zoom:${(st.popupScale/100).toFixed(2)};width:${lp.style.width};max-width:100%`));
+    document.querySelectorAll("#studio-live-popup .hr-popup").forEach(lp => lp.setAttribute("style",`${vars};width:${lp.style.width};max-width:100%`));
     const lr=document.getElementById("studio-live-readout"); if(lr){lr.style.background=th.bg;lr.innerHTML=renderReadout(st.readout,false);}
     const hex=e.target.closest("label")?.querySelector(".mono"); if(hex) hex.textContent=e.target.value;
     return;
@@ -3112,7 +3129,7 @@ document.addEventListener("input",(e)=>{
     st.popupScale=+e.target.value;
     document.querySelectorAll("[data-scale-lbl]").forEach(el=>el.textContent=`${st.popupScale}%`);
     document.querySelectorAll("[data-range='scale']").forEach(el=>{if(el!==e.target)el.value=st.popupScale;});
-    document.querySelectorAll("#studio-live-popup .hr-popup").forEach(lp => { lp.style.zoom=(st.popupScale/100).toFixed(2); });
+    const lpWrap = document.getElementById("studio-live-popup"); if (lpWrap) lpWrap.style.transform = `scale(${studioStageScale()})`;
     return;
   }
   if(e.target.dataset.range==="threshold"){
@@ -3316,7 +3333,8 @@ function refreshStudioLivePreview(skipFlip) {
       const first = firstRects.get(id);
       if (!first) return;
       const last = el.getBoundingClientRect();
-      const dx = first.left - last.left, dy = first.top - last.top;
+      const s = studioStageScale() || 1;
+      const dx = (first.left - last.left) / s, dy = (first.top - last.top) / s;
       if (Math.abs(dx) < 1 && Math.abs(dy) < 1) return;
       el.style.transition = "none";
       el.style.transform = `translate(${dx}px, ${dy}px)`;
