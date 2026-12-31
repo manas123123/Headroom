@@ -510,7 +510,9 @@ body[data-reduced-motion="true"] .prov-add-btn,
 body[data-reduced-motion="true"] .set-anim-in,
 body[data-reduced-motion="true"] .set-card,
 body[data-reduced-motion="true"] .set-item,
-body[data-reduced-motion="true"] .toast-prog { transition: none !important; animation: none !important; }
+body[data-reduced-motion="true"] .toast-prog,
+body[data-reduced-motion="true"] .hr-cards.morph-next,
+body[data-reduced-motion="true"] .hr-cards.morph-prev { transition: none !important; animation: none !important; }
 .ov-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 16px; }
 .qbtn { display: flex; flex-direction: column; gap: 7px; width: 100%; padding: 12px 14px; border-radius: 9px; background: var(--card-solid); border: 1px solid var(--stroke); text-align: left; transition: border-color 160ms var(--ease), background 160ms var(--ease), transform 160ms var(--ease), box-shadow 160ms var(--ease); }
 .qbtn:hover { border-color: var(--stroke-strong); background: var(--card-hover); transform: translateY(-1px); }
@@ -849,6 +851,10 @@ input[type="range"] { width: 100%; accent-color: var(--accent); cursor: pointer;
 #studio-live-popup .hr-pager-dot.drop-target { transform: scale(1.6); background: var(--p-accent); border-color: var(--p-accent); }
 #studio-live-popup .hr-pager-dot { position: relative; }
 #studio-live-popup .hr-pager-dot::before { content: ""; position: absolute; inset: -10px -8px; }
+@keyframes popMorphNext { from { opacity: 0; transform: translateX(14px) scale(0.97); } to { opacity: 1; transform: translateX(0) scale(1); } }
+@keyframes popMorphPrev { from { opacity: 0; transform: translateX(-14px) scale(0.97); } to { opacity: 1; transform: translateX(0) scale(1); } }
+.hr-cards.morph-next { animation: popMorphNext 240ms var(--spring) both; }
+.hr-cards.morph-prev { animation: popMorphPrev 240ms var(--spring) both; }
 .stlab-edge-drop {
   position: absolute; top: 14px; bottom: 54px; width: 64px; z-index: 20;
   border-radius: 12px; border: 1.5px dashed color-mix(in srgb, var(--text) 18%, transparent);
@@ -3049,7 +3055,7 @@ function handle(el) {
   else if(a==="refresh")st.notice={m:"Quotas refreshed (mock)."};
   else if(a==="toggle-popup"){if(st.popupOpen){closePopupAnimated();return;}clearTimeout(popupCloseT);st.popupMode="tray";st.popupAnchor=st.trayOnly?"bottom-right":"bottom-left";st.popupOpen=true;st.popupMenu=false;st.scOpen=false;}
   else if(a==="test-hot"){clearTimeout(popupCloseT);st.popupMode="notch";st.popupAnchor=st.corner;st.popupOpen=false;st.popupMenu=false;document.getElementById("popup-host")?.classList.remove("closing");document.getElementById("backdrop")?.classList.remove("closing");render();requestAnimationFrame(()=>{st.popupOpen=true;render();});return;}
-  else if(a==="pop-page"){st.popupPage=+el.dataset.pg;}
+  else if(a==="pop-page"){const next=+el.dataset.pg;const dir=next>=st.popupPage?1:-1;const scope=el.closest("#popup-host")?"#popup-host":el.closest(".dash-surface-stage")?".dash-surface-stage":"#studio-live-popup";morphPopupPage(next,dir,scope);return;}
   else if(a==="toggle-pin"){st.popupPinned=!st.popupPinned;}
   else if(a==="win-min"){st.notice={m:"Window minimized to tray (simulated)."};}
   else if(a==="win-max"){st.notice={m:"Window maximize toggled (simulated)."};}
@@ -3148,6 +3154,34 @@ document.addEventListener("keydown",(e)=>{
   }
 });
 let wheelLock = false;
+function morphPopupPage(nextPage, dir, scopeSel) {
+  const prevPop = document.querySelector(`${scopeSel} .hr-popup`);
+  const prevW = prevPop ? prevPop.offsetWidth : 0;
+  const prevH = prevPop ? prevPop.offsetHeight : 0;
+  st.popupPage = nextPage;
+  render();
+  if (st.reducedMotion) return;
+  const nextPop = document.querySelector(`${scopeSel} .hr-popup`);
+  if (!nextPop) return;
+  const cards = nextPop.querySelector(".hr-cards");
+  if (cards) cards.classList.add(dir >= 0 ? "morph-next" : "morph-prev");
+  if (prevH > 0 && prevW > 0) {
+    const nextW = nextPop.offsetWidth;
+    const nextH = nextPop.offsetHeight;
+    if (Math.abs(nextH - prevH) > 2 || Math.abs(nextW - prevW) > 2) {
+      nextPop.style.overflow = "hidden";
+      nextPop.style.height = `${prevH}px`;
+      nextPop.style.width = `${prevW}px`;
+      void nextPop.offsetHeight;
+      nextPop.style.transition = "height 260ms var(--spring), width 260ms var(--spring)";
+      nextPop.style.height = `${nextH}px`;
+      nextPop.style.width = `${nextW}px`;
+      const cleanup = () => { nextPop.style.transition = ""; nextPop.style.height = ""; nextPop.style.width = ""; nextPop.style.overflow = ""; };
+      nextPop.addEventListener("transitionend", cleanup, { once: true });
+      setTimeout(cleanup, 320);
+    }
+  }
+}
 document.addEventListener("wheel",(e)=>{
   const pop = e.target.closest("#popup-host .hr-popup, #studio-live-popup .hr-popup, .dash-surface-stage .hr-popup");
   if(!pop) return;
@@ -3158,9 +3192,11 @@ document.addEventListener("wheel",(e)=>{
   if(wheelLock) return;
   wheelLock = true;
   const delta = Math.abs(e.deltaX) > Math.abs(e.deltaY) ? e.deltaX : e.deltaY;
-  st.popupPage = (st.popupPage + (delta > 0 ? 1 : -1) + totalPages) % totalPages;
-  render();
-  setTimeout(()=>{ wheelLock = false; }, 160);
+  const dir = delta > 0 ? 1 : -1;
+  const nextPage = (st.popupPage + dir + totalPages) % totalPages;
+  const scope = pop.closest("#popup-host") ? "#popup-host" : pop.closest(".dash-surface-stage") ? ".dash-surface-stage" : "#studio-live-popup";
+  morphPopupPage(nextPage, dir, scope);
+  setTimeout(()=>{ wheelLock = false; }, 220);
 },{ passive: false });
 
 // Live follow-the-cursor FLIP drag-and-drop for enabled provider cards
