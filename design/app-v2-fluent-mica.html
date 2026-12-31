@@ -1118,7 +1118,6 @@ input[type="range"] { width: 100%; accent-color: var(--accent); cursor: pointer;
       </button>
       <button type="button" class="nav-btn" data-action="nav" data-page="providers" title="Providers">
         <span class="nav-btn-l"><span class="nav-ico"><svg viewBox="0 0 20 20" fill="none"><circle cx="6.5" cy="6.5" r="3" stroke="currentColor" stroke-width="1.5"/><circle cx="13.5" cy="13.5" r="3" stroke="currentColor" stroke-width="1.5"/><path d="M13.5 4V8M11.5 6H15.5M4.5 14H8.5M6.5 12V16" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/></svg></span>Providers</span>
-        <span class="nav-count" id="nav-prov-count">1</span>
       </button>
       <button type="button" class="nav-btn" data-action="nav" data-page="studio" title="Studio">
         <span class="nav-btn-l"><span class="nav-ico"><svg viewBox="0 0 20 20" fill="none"><path d="M10 3C6.13 3 3 6.13 3 10C3 13.87 6.13 17 10 17C11.1 17 12 16.1 12 15C12 14.5 11.8 14.1 11.5 13.7C11.2 13.4 11.1 13 11.1 12.5C11.1 11.4 12 10.5 13.1 10.5H14.5C15.9 10.5 17 9.4 17 8C17 5.2 13.9 3 10 3Z" stroke="currentColor" stroke-width="1.5"/><circle cx="7" cy="9" r="1" fill="currentColor"/><circle cx="10" cy="6.8" r="1" fill="currentColor"/><circle cx="13.2" cy="8.2" r="1" fill="currentColor"/></svg></span>Studio</span>
@@ -2770,8 +2769,6 @@ function render() {
   document.body.dataset.shell=st.shell; document.body.dataset.reducedMotion=String(st.reducedMotion);
   document.querySelector(".win")?.classList.toggle("collapsed", st.sidebarCollapsed);
   document.querySelectorAll(".nav-btn").forEach(el=>el.classList.toggle("active",el.dataset.page===st.page));
-  const activeIds = activeProviders();
-  document.getElementById("nav-prov-count").textContent=activeIds.length;
   const dndDot = document.getElementById("nav-dnd-dot");
   if (dndDot) dndDot.hidden = st.alertDnd === "off";
   document.getElementById("ins-hm-tip")?.classList.remove("show");
