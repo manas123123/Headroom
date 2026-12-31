@@ -1771,6 +1771,14 @@ function pageOverview() {
   const dCirc = 2 * Math.PI * 30;
   const okLen = (healthyCnt/totalCnt)*dCirc, warnLen = (warnCnt/totalCnt)*dCirc, errLen = (errCnt/totalCnt)*dCirc;
   const cornerLabel = (POSITIONS.find(c=>c.id===st.corner)||{}).label || st.corner;
+  const ovSkinMeta = SKINS.find(s => s.id === st.skin) || SKINS[0];
+  const ovTotalPages = Math.max(1, Math.ceil(ids.length / 4));
+  const ovCurPage = Math.min(st.popupPage, ovTotalPages - 1);
+  const ovVisCount = Math.min(4, Math.max(1, ids.slice(ovCurPage * 4, (ovCurPage + 1) * 4).length));
+  const ovIsStacked = ovSkinMeta.stacked || st.skin === "CompactRows";
+  const ovPopScale = ovIsStacked
+    ? (ovVisCount >= 4 ? 0.58 : ovVisCount === 3 ? 0.72 : 0.86)
+    : (ovVisCount >= 3 ? 0.74 : 0.88);
   return `<div class="page-center-body">
   <div class="page-center-head"><h1>Overview</h1></div>
   ${ids.length ? `
@@ -1815,8 +1823,10 @@ function pageOverview() {
           <button type="button" class="ov-cap-btn chev" data-action="ov-studio" data-t="skins" aria-label="Customize popup skin"><svg viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M6.2 3.8L10.4 8L6.2 12.2" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
         </div>
       </div>
-      <div class="dash-surface-stage" style="padding:10px;flex:none;height:248px;overflow:hidden">
-        <div style="transform:scale(0.64);transform-origin:center center;display:flex;align-items:center;justify-content:center">${renderPopup(st.skin,{live:true})}</div>
+      <div class="dash-surface-stage" style="padding:0;min-height:280px;overflow:hidden">
+        <div style="position:absolute;inset:0;display:flex;align-items:center;justify-content:center">
+          <div style="transform:scale(${ovPopScale});transform-origin:center center">${renderPopup(st.skin,{live:true})}</div>
+        </div>
       </div>
     </div>
     <div class="dash-surface-stack">
