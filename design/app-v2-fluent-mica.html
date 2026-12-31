@@ -1413,7 +1413,7 @@ const st = {
   alertEnabled: true, alertThreshold: 20, alertScope: "both", alertReset: true, alertDnd: "off",
   alertTarget: "all", alert5hOn: true, alert5hPct: 20, alertWkOn: true, alertWkPct: 40, alertOverrides: {},
   hotkey: "Ctrl+Shift+H", recordingHotkey: false, modal: null, updateState: "idle",
-  refreshSec: 120, retentionDays: 30, recordHistory: true,
+  refreshSec: 120, retentionDays: 30, recordHistory: true, debugLog: false,
   scenario: "CodexOnly", scOpen: false, openSrcMenu: null, popupOpen: false, popupPinned: false, popupMode: "tray", popupAnchor: "bottom-right", popupMenu: false, popupPage: 0, notice: null, running: true,
 };
 let toastT = null;
@@ -2751,8 +2751,22 @@ function pageSettings() {
             <div class="f-seg">${[[7,"7d"],[30,"30d"],[90,"90d"],[0,"Forever"]].map(([d,l])=>`<button type="button" class="f-seg-btn ${st.retentionDays===d?'active':''}" data-action="retention" data-v="${d}">${l}</button>`).join("")}</div>
           </div>
           <div class="set-item">
-            <span class="set-item-lbl">Backup</span>
-            <button type="button" class="f-btn sm" data-action="export-settings">Export JSON</button>
+            <span class="set-item-lbl">Settings backup</span>
+            <div style="display:flex;align-items:center;gap:6px">
+              <button type="button" class="f-btn sm" data-action="import-settings">Import</button>
+              <button type="button" class="f-btn sm" data-action="export-settings">Export JSON</button>
+            </div>
+          </div>
+          <div class="set-item">
+            <span class="set-item-lbl">Local storage</span>
+            <div style="display:flex;align-items:center;gap:8px">
+              <span style="font-family:var(--mono);font-size:11.5px;color:var(--text-3)">2.4 MB</span>
+              <button type="button" class="f-btn sm" data-action="open-data-folder">Open folder</button>
+            </div>
+          </div>
+          <div class="set-item">
+            <span class="set-item-lbl">Debug logging</span>
+            <button type="button" class="f-sw" role="switch" aria-checked="${st.debugLog}" data-action="debug-log"></button>
           </div>
         </div>
         <div class="set-danger-bar">
@@ -3113,7 +3127,7 @@ function handle(el) {
   else if(a==="record-hotkey"){st.recordingHotkey=!st.recordingHotkey;}
   else if(a==="reset-hotkey"){st.hotkey="Ctrl+Shift+H";st.recordingHotkey=false;st.notice={m:"Global hotkey reset to Ctrl+Shift+H."};}
   else if(a==="export-settings"){
-    const payload = JSON.stringify({ themeId: st.themeId, skin: st.skin, readout: st.readout, popupScale: st.popupScale, showUsed: st.showUsed, showClock: st.showClock, showCredits: st.showCredits, reducedMotion: st.reducedMotion, trayOnly: st.trayOnly, hoverOpen: st.hoverOpen, hot: st.hot, corner: st.corner, delayMs: st.delayMs, taskbarDisplays: st.taskbarDisplays, hotDisplays: st.hotDisplays, launch: st.launch, hotkey: st.hotkey, alertEnabled: st.alertEnabled, alert5hOn: st.alert5hOn, alert5hPct: st.alert5hPct, alertWkOn: st.alertWkOn, alertWkPct: st.alertWkPct, alertOverrides: st.alertOverrides, alertReset: st.alertReset, alertDnd: st.alertDnd, refreshSec: st.refreshSec, retentionDays: st.retentionDays, recordHistory: st.recordHistory }, null, 2);
+    const payload = JSON.stringify({ themeId: st.themeId, skin: st.skin, readout: st.readout, popupScale: st.popupScale, showUsed: st.showUsed, showClock: st.showClock, showCredits: st.showCredits, reducedMotion: st.reducedMotion, trayOnly: st.trayOnly, hoverOpen: st.hoverOpen, hot: st.hot, corner: st.corner, delayMs: st.delayMs, taskbarDisplays: st.taskbarDisplays, hotDisplays: st.hotDisplays, launch: st.launch, hotkey: st.hotkey, alertEnabled: st.alertEnabled, alert5hOn: st.alert5hOn, alert5hPct: st.alert5hPct, alertWkOn: st.alertWkOn, alertWkPct: st.alertWkPct, alertOverrides: st.alertOverrides, alertReset: st.alertReset, alertDnd: st.alertDnd, refreshSec: st.refreshSec, retentionDays: st.retentionDays, recordHistory: st.recordHistory, debugLog: st.debugLog }, null, 2);
     if(navigator.clipboard?.writeText) navigator.clipboard.writeText(payload).catch(()=>{});
     st.notice={m:"Exported Headroom settings JSON to clipboard."};
   }
@@ -3124,14 +3138,16 @@ function handle(el) {
     return;
   }
   else if(a==="close-toast"){closeToastAnimated();return;}
-  else if(a==="refresh-sec")st.refreshSec=+el.dataset.v;else if(a==="retention")st.retentionDays=+el.dataset.v;else if(a==="record")st.recordHistory=!st.recordHistory;
+  else if(a==="refresh-sec")st.refreshSec=+el.dataset.v;else if(a==="retention")st.retentionDays=+el.dataset.v;else if(a==="record")st.recordHistory=!st.recordHistory;else if(a==="debug-log")st.debugLog=!st.debugLog;
+  else if(a==="import-settings"){ showNotice("Import settings opens a JSON file picker in the desktop app."); return; }
+  else if(a==="open-data-folder"){ showNotice("Opened local data folder (%APPDATA%\\Headroom)."); return; }
   else if(a==="ask-clear"){st.modal="clear-history";}
   else if(a==="ask-reset-all"){st.modal="reset-settings";}
   else if(a==="close-modal"){closeModalAnimated();return;}
   else if(a==="cancel-clear"){closeModalAnimated();return;}
   else if(a==="confirm-clear"){st.historyCleared=true;st.confirmClear=false;st.modal=null;st.notice={m:"Recorded history cleared."};}
   else if(a==="confirm-reset-all"){
-    Object.assign(st, { themeId:"mono", skin:"Inline", readout:"Rings", popupScale:100, showUsed:false, showClock:false, showCredits:true, reducedMotion:false, hot:true, corner:"top-center", delayMs:350, secondDisplay:false, taskbarDisplays:[1], hotDisplays:[1], trayOnly:false, hoverOpen:true, launch:false, alertEnabled:true, alertTarget:"all", alert5hOn:true, alert5hPct:20, alertWkOn:true, alertWkPct:40, alertOverrides:{}, alertReset:true, alertDnd:"off", hotkey:"Ctrl+Shift+H", recordingHotkey:false, refreshSec:120, retentionDays:30, recordHistory:true, modal:null });
+    Object.assign(st, { themeId:"mono", skin:"Inline", readout:"Rings", popupScale:100, showUsed:false, showClock:false, showCredits:true, reducedMotion:false, hot:true, corner:"top-center", delayMs:350, secondDisplay:false, taskbarDisplays:[1], hotDisplays:[1], trayOnly:false, hoverOpen:true, launch:false, alertEnabled:true, alertTarget:"all", alert5hOn:true, alert5hPct:20, alertWkOn:true, alertWkPct:40, alertOverrides:{}, alertReset:true, alertDnd:"off", hotkey:"Ctrl+Shift+H", recordingHotkey:false, refreshSec:120, retentionDays:30, recordHistory:true, debugLog:false, modal:null });
     st.notice={m:"All settings restored to factory defaults."};
   }
   else if(a==="dismiss-notice"){closeNoticeAnimated();return;}
