@@ -951,6 +951,16 @@ input[type="range"] { width: 100%; accent-color: var(--accent); cursor: pointer;
 .set-alert-body { padding: 16px 18px; border-top: 1px solid var(--stroke); display: flex; flex-direction: column; gap: 14px; }
 .set-th-hero { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; }
 .set-th-num { font-family: var(--mono); font-size: 26px; font-weight: 680; letter-spacing: -0.03em; line-height: 1; }
+.set-th-presets { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; }
+.set-th-pill {
+  padding: 4px 0; border-radius: 6px; font-family: var(--mono); font-size: 11px; font-weight: 560;
+  color: var(--text-3); background: color-mix(in srgb, var(--text) 4%, transparent);
+  border: 1px solid var(--stroke); text-align: center; cursor: pointer;
+  transition: background 140ms var(--ease), color 140ms var(--ease), border-color 140ms var(--ease), transform 120ms var(--ease);
+}
+.set-th-pill:hover { color: var(--text); background: color-mix(in srgb, var(--text) 8%, transparent); border-color: var(--stroke-strong); }
+.set-th-pill.active { color: var(--accent-text); background: var(--accent); border-color: var(--accent); font-weight: 650; }
+.set-th-pill:active { transform: scale(0.96); }
 .set-dnd-bar { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 4px; padding: 3px; border-radius: 8px; background: var(--card-solid); border: 1px solid var(--stroke); }
 .set-dnd-btn { padding: 5px 6px; border-radius: 6px; font-size: 11.5px; font-weight: 500; color: var(--text-2); text-align: center; cursor: pointer; transition: background 140ms var(--ease), color 140ms var(--ease); }
 .set-dnd-btn:hover { color: var(--text); }
@@ -2525,8 +2535,8 @@ function pageSettings() {
               <span class="set-th-num" data-th-lbl>${st.alertThreshold}%</span>
             </div>
             <div style="display:flex;flex-direction:column;gap:8px">
-              <div class="th-bar"><div class="th-sample"></div><div class="th-zone" id="th-zone" style="width:${st.alertThreshold}%"></div></div>
               <input type="range" min="5" max="50" step="1" value="${st.alertThreshold}" data-range="threshold" aria-label="Alert threshold"/>
+              <div class="set-th-presets">${[10,20,30,40].map(v=>`<button type="button" class="set-th-pill ${st.alertThreshold===v?'active':''}" data-action="threshold" data-v="${v}">${v}%</button>`).join("")}</div>
             </div>
             <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px">
               <div class="f-seg">${[["5h","5h"],["weekly","Weekly"],["both","Both"]].map(([k,l])=>`<button type="button" class="f-seg-btn ${st.alertScope===k?'active':''}" data-action="alert-scope" data-v="${k}">${l}</button>`).join("")}</div>
@@ -2867,7 +2877,7 @@ document.addEventListener("input",(e)=>{
   if(e.target.dataset.range==="threshold"){
     st.alertThreshold=+e.target.value;
     const lbl=document.querySelector("[data-th-lbl]"); if(lbl) lbl.textContent=`${st.alertThreshold}%`;
-    const zone=document.getElementById("th-zone"); if(zone) zone.style.width=`${st.alertThreshold}%`;
+    document.querySelectorAll('.set-th-pill[data-action="threshold"]').forEach(b=>b.classList.toggle("active",+b.dataset.v===st.alertThreshold));
     return;
   }
 });
