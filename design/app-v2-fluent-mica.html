@@ -3169,6 +3169,8 @@ function morphPopupPage(nextPage, dir, scopeSel) {
     const nextW = nextPop.offsetWidth;
     const nextH = nextPop.offsetHeight;
     if (Math.abs(nextH - prevH) > 2 || Math.abs(nextW - prevW) > 2) {
+      const origWidth = nextPop.style.width;
+      const origOverflow = nextPop.style.overflow;
       nextPop.style.overflow = "hidden";
       nextPop.style.height = `${prevH}px`;
       nextPop.style.width = `${prevW}px`;
@@ -3176,7 +3178,7 @@ function morphPopupPage(nextPage, dir, scopeSel) {
       nextPop.style.transition = "height 260ms var(--spring), width 260ms var(--spring)";
       nextPop.style.height = `${nextH}px`;
       nextPop.style.width = `${nextW}px`;
-      const cleanup = () => { nextPop.style.transition = ""; nextPop.style.height = ""; nextPop.style.width = ""; nextPop.style.overflow = ""; };
+      const cleanup = () => { nextPop.style.transition = ""; nextPop.style.height = ""; nextPop.style.width = origWidth; nextPop.style.overflow = origOverflow; };
       nextPop.addEventListener("transitionend", cleanup, { once: true });
       setTimeout(cleanup, 320);
     }
