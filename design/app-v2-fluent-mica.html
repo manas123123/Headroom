@@ -1123,7 +1123,7 @@ input[type="range"] { width: 100%; accent-color: var(--accent); cursor: pointer;
 }
 .stlab-stage-canvas > .stage-scale-box { margin: auto 0; }
 .stlab-stage-canvas .tb-sim { width: 100%; max-width: 440px; }
-.stlab-dock-body { height: clamp(260px, 30vh, 304px); padding: 14px; display: flex; flex-direction: column; gap: 12px; overflow: hidden; }
+.stlab-dock-body { height: clamp(304px, 34vh, 336px); padding: 14px; display: flex; flex-direction: column; gap: 12px; overflow: hidden; }
 .stlab-strip {
   flex: 1; min-height: 0;
   display: flex; align-items: stretch; gap: 10px; flex-wrap: nowrap;
@@ -1131,12 +1131,11 @@ input[type="range"] { width: 100%; accent-color: var(--accent); cursor: pointer;
   padding: 2px 4px 4px 2px;
 }
 .stlab-strip::-webkit-scrollbar { display: none; }
-.stlab-strip > .theme-card { flex: 0 0 184px; height: 100%; justify-content: space-between; padding: 12px; }
-.stlab-strip > .theme-card .theme-mini { flex: 1; justify-content: space-between; padding: 12px; gap: 8px; }
-.stlab-strip > .theme-card .theme-mini-card { flex: 1; justify-content: center; padding: 10px; gap: 7px; }
-.stlab-strip > .theme-card .theme-mini-bar { height: 6px; }
-.stlab-strip > .skin-card { flex: 0 0 286px; height: 100%; overflow: hidden; }
-.stlab-strip > .skin-card .skin-well { flex: 1; height: auto; min-height: 0; padding: 10px; align-items: center; overflow: hidden; }
+.stlab-strip > .theme-card,
+.stlab-strip > .skin-card { flex: 0 0 286px; height: 100%; overflow: hidden; padding: 12px; }
+.stlab-strip > .theme-card .skin-well,
+.stlab-strip > .skin-card .skin-well { flex: 1; height: auto; min-height: 0; width: 100%; padding: 10px; align-items: center; overflow: hidden; }
+.stlab-strip > .theme-card .skin-well > .hr-popup,
 .stlab-strip > .skin-card .skin-well > .hr-popup { transform: scale(0.86); transform-origin: center center; pointer-events: none; flex: none; }
 .stlab-strip > .rd-card { flex: 0 0 286px; height: 100%; justify-content: space-between; padding: 14px; }
 .stlab-rd-stage {
@@ -1161,8 +1160,8 @@ input[type="range"] { width: 100%; accent-color: var(--accent); cursor: pointer;
   background: var(--card-solid); border: 1px solid var(--stroke); overflow: hidden;
 }
 .stlab-fmt-row {
-  flex: 1; display: flex; align-items: center; justify-content: space-between; gap: 12px;
-  padding: 9px 14px; transition: background 120ms var(--ease), opacity 160ms var(--ease);
+  flex: 1; min-height: 0; display: flex; align-items: center; justify-content: space-between; gap: 12px;
+  padding: 6px 14px; transition: background 120ms var(--ease), opacity 160ms var(--ease);
 }
 .stlab-fmt-row + .stlab-fmt-row { border-top: 1px solid var(--stroke); }
 .stlab-fmt-row:hover { background: color-mix(in srgb, var(--text) 2.5%, transparent); }
@@ -1624,7 +1623,8 @@ function renderPopup(skinId, opts = { live: false, fillets: null, scaled: false 
   const pager = (!sample && totalPages > 1)
     ? `<div class="hr-pager" role="tablist" aria-label="Provider pages">${Array.from({length:totalPages},(_,i)=>`<button type="button" class="hr-pager-dot ${i===curPage?'active':''}" data-action="pop-page" data-pg="${i}" aria-label="Page ${i+1}"></button>`).join("")}</div>`
     : "";
-  return `<div class="hr-popup" style="${themeVars()};${scaleCss}width:${baseW}px;max-width:100%">${opts.fillets?notchFillets(opts.fillets):""}${head}<div class="hr-cards ${two?'two':''}">${body}</div>${pager}</div>`;
+  const tv = opts.theme ? `--p-bg:${opts.theme.bg};--p-card:${opts.theme.card};--p-accent:${opts.theme.accent};--p-text:${opts.theme.text};--p-alert:${opts.theme.alert}` : themeVars();
+  return `<div class="hr-popup" style="${tv};${scaleCss}width:${baseW}px;max-width:100%">${opts.fillets?notchFillets(opts.fillets):""}${head}<div class="hr-cards ${two?'two':''}">${body}</div>${pager}</div>`;
 }
 
 function renderYearlyHeatmapCard(sel, win, fullSpan = false) {
@@ -2597,14 +2597,8 @@ function pageStudioLab() {
     };
     const filteredThemes = Object.entries(THEMES).filter(([, t]) => st.themeFilter === "All" || (st.themeFilter === "Light" ? isLightTheme(t) : !isLightTheme(t)));
     const renderMiniTheme = (id, t) => `<button type="button" class="theme-card ${st.themeId===id?'active':''}" data-action="theme" data-id="${id}">
-      <div class="theme-mini" style="background:${t.bg}">
-        <div style="display:flex;justify-content:space-between;align-items:center"><span style="font-size:9px;font-weight:700;color:${t.text};opacity:0.8">Headroom</span><span style="width:6px;height:6px;border-radius:99px;background:${t.alert}"></span></div>
-        <div class="theme-mini-card" style="background:${t.card}">
-          <div class="theme-mini-bar" style="background:${t.text}22"><div class="theme-mini-fill" style="width:68%;background:${t.accent}"></div></div>
-          <div class="theme-mini-bar" style="background:${t.text}22"><div class="theme-mini-fill" style="width:42%;background:${t.accent}"></div></div>
-        </div>
-      </div>
-      <div style="display:flex;justify-content:space-between;align-items:center;gap:4px"><strong style="font-size:12px">${t.name}</strong></div>
+      <div style="display:flex;justify-content:space-between;align-items:center;width:100%"><strong style="font-size:12.5px">${t.name}</strong></div>
+      <div class="skin-well">${renderPopup("Inline",{live:false,theme:t})}</div>
     </button>`;
     headRight = `<div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
       <div class="f-seg">${[["All","All"],["Dark","Dark"],["Light","Light"]].map(([k,l])=>`<button type="button" class="f-seg-btn ${st.themeFilter===k?'active':''}" data-action="theme-filter" data-f="${k}">${l}</button>`).join("")}</div>
