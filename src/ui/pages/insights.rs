@@ -26,7 +26,6 @@ struct TimelineSeries {
     id: ProviderId,
     col: u32,
     end_rem: u8,
-    pts: Vec<u8>,
     seg_polys: Vec<Vec<(f32, f32)>>,
     reset_jumps: Vec<(f32, f32)>,
 }
@@ -153,7 +152,6 @@ pub fn render_insights(
 
     for &(id, end_rem, unused, col) in &valid_sel {
         let base_used = 100u8.saturating_sub(end_rem);
-        let mut pts = vec![100u8; n + 1];
         let mut seg_polys = Vec::new();
         let mut reset_jumps = Vec::new();
 
@@ -220,9 +218,6 @@ pub fn render_insights(
                     raw.round().clamp(f32::from(target_min), f32::from(prev)) as u8
                 };
                 prev = v;
-                if i == a || i < b || is_last {
-                    pts[i] = v;
-                }
                 coords.push((
                     (i as f32 / n as f32) * w_svg,
                     (1.0 - f32::from(v) / 100.0) * h_svg,
@@ -244,7 +239,6 @@ pub fn render_insights(
             id,
             col,
             end_rem,
-            pts,
             seg_polys,
             reset_jumps,
         });

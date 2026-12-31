@@ -1,3 +1,5 @@
+#![allow(dead_code)]
+
 use crate::domain::ProviderId;
 
 #[allow(dead_code)]

@@ -1,3 +1,5 @@
+#![allow(dead_code)]
+
 use crate::domain::{InsightsRange, ProviderId};
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]

@@ -37,6 +37,7 @@ pub fn paint_polyline(
     }
 }
 
+#[allow(dead_code)]
 pub fn paint_dashed_line(
     w: &mut Window,
     b: Bounds<Pixels>,
@@ -339,6 +340,7 @@ pub fn history_chart_svg(
 }
 
 /// Renders the Overview history line chart as a cached HiDPI SVG sprite (zero 4x MSAA paths).
+#[allow(dead_code)]
 pub fn history_chart_svg_el(
     series: &[(u32, Vec<(f32, f32)>)],
     grid_col: u32,
@@ -532,6 +534,7 @@ pub fn burndown_chart_svg(
 
 /// Renders the Insights Burn-Down Forecast chart as a cached HiDPI SVG sprite (zero 4x MSAA paths).
 #[allow(clippy::too_many_arguments)]
+#[allow(dead_code)]
 pub fn burndown_chart_svg_el(
     tracks: &[BurnDownSeriesSvg],
     alert_y: f32,

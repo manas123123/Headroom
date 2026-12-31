@@ -910,4 +910,90 @@ mod tests {
         );
         assert!(s.open_src_menu.is_none());
     }
+
+    #[test]
+    fn alert_dnd_silences_test_toast_and_resumes() {
+        let mut s = AppState::new();
+        reduce(&mut s, Action::SetAlertDnd(AlertDnd::H1));
+        reduce(&mut s, Action::SendTestToast);
+        assert!(s.toast.is_none());
+        assert!(s.notice.as_deref().is_some_and(|m| m.contains("paused")));
+
+        reduce(&mut s, Action::SetAlertDnd(AlertDnd::Off));
+        reduce(&mut s, Action::SendTestToast);
+        assert!(s.toast.is_some());
+    }
+
+    #[test]
+    fn per_provider_alert_override_lifecycle() {
+        let mut s = AppState::new();
+        let pid = ProviderId(0);
+        reduce(&mut s, Action::SetAlertTarget(Some(pid)));
+        reduce(&mut s, Action::ToggleAlertOverride(pid));
+        assert_eq!(s.alert_overrides_count(), 1);
+
+        reduce(&mut s, Action::SetAlert5hPct(35));
+        reduce(&mut s, Action::SetAlertWkPct(60));
+        reduce(&mut s, Action::ToggleAlertOverrideMute(pid));
+        let ov = s.alert_overrides[0].unwrap();
+        assert_eq!(ov.pct_5h, 35);
+        assert_eq!(ov.pct_wk, 60);
+        assert!(ov.muted);
+        // Global defaults remain untouched
+        assert_eq!(s.alert_5h_pct, 20);
+        assert_eq!(s.alert_wk_pct, 40);
+
+        reduce(&mut s, Action::ResetAlertOverride(pid));
+        assert_eq!(s.alert_overrides_count(), 0);
+    }
+
+    #[test]
+    fn multi_display_selection_and_summary() {
+        use crate::domain::format_display_summary;
+        let mut s = AppState::new();
+        assert_eq!(format_display_summary(&s.taskbar_displays), "Primary display");
+
+        reduce(&mut s, Action::ToggleTaskbarDisplay(2));
+        assert_eq!(format_display_summary(&s.taskbar_displays), "Displays 1, 2");
+
+        reduce(&mut s, Action::ToggleTaskbarDisplay(3));
+        assert_eq!(s.taskbar_displays, None);
+        assert_eq!(format_display_summary(&s.taskbar_displays), "All displays");
+
+        reduce(&mut s, Action::ToggleHotDisplay(2));
+        assert_eq!(format_display_summary(&s.hot_displays), "Displays 1, 2");
+        reduce(&mut s, Action::SelectAllHotDisplays);
+        assert_eq!(format_display_summary(&s.hot_displays), "All displays");
+    }
+
+    #[test]
+    fn reset_all_settings_restores_defaults_and_preserves_providers() {
+        let mut s = AppState::new();
+        reduce(&mut s, Action::ToggleProvider(ProviderId(1)));
+        reduce(&mut s, Action::SetTheme(ThemeId::Obs));
+        reduce(&mut s, Action::SetAlert5hPct(55));
+        reduce(&mut s, Action::SetAlertWkPct(75));
+        reduce(&mut s, Action::ToggleDebugLog);
+        reduce(&mut s, Action::SelectAllTaskbarDisplays);
+        reduce(&mut s, Action::AskResetAllSettings);
+        assert_eq!(s.active_modal, Some(AppModal::ResetAll));
+
+        reduce(&mut s, Action::ConfirmResetAllSettings);
+        assert!(s.active_modal.is_none());
+        assert_eq!(s.theme_id, ThemeId::Mono);
+        assert_eq!(s.alert_5h_pct, 20);
+        assert_eq!(s.alert_wk_pct, 40);
+        assert!(!s.debug_log);
+        assert_eq!(s.taskbar_displays, Some(vec![1]));
+        assert_eq!(s.enabled_order.len(), 2);
+    }
+
+    #[test]
+    fn yearly_heatmap_has_52_weeks_by_7_days() {
+        use crate::analytics::heatmap::compute_yearly_heatmap;
+        let hm = compute_yearly_heatmap(&[(ProviderId(0), Some(68))], false);
+        assert_eq!(hm.cols.len(), 52);
+        assert!(hm.cols.iter().all(|c| c.len() == 7));
+        assert!(!hm.month_labels.is_empty());
+    }
 }

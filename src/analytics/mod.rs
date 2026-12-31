@@ -1,3 +1,5 @@
+#![allow(dead_code)]
+
 pub mod burndown;
 pub mod daily_burn;
 pub mod heatmap;

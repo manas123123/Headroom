@@ -296,6 +296,7 @@ impl AppState {
         meta.sources.get(idx).copied().unwrap_or(meta.sources[0])
     }
 
+    #[allow(dead_code)]
     pub fn refresh_label(&self) -> String {
         if self.refresh_sec >= 60 {
             format!("{}m", self.refresh_sec / 60)

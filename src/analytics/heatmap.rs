@@ -1,3 +1,5 @@
+#![allow(dead_code)]
+
 use crate::domain::ProviderId;
 
 pub const HM_DAYS: [&str; 7] = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];

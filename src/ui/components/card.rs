@@ -14,6 +14,7 @@ pub fn f_card(t: ShellTokens) -> Div {
         .shadow(card_shadows(t))
 }
 
+#[allow(dead_code)]
 pub fn f_row(t: ShellTokens) -> Div {
     div()
         .flex()

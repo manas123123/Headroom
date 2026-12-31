@@ -370,7 +370,7 @@ pub fn render_providers(
 
     if !available.is_empty() {
         page = page.child(section_lbl("Available", t));
-        let mut grid = div().grid().grid_cols(avail_cols).gap(px(10.)).w_full();
+        let mut grid = div().grid().grid_cols(avail_cols).gap(px(12.)).w_full();
         for &id in &available {
             let meta = registry::get(id).meta;
             let cb = on_action.clone();
@@ -384,23 +384,28 @@ pub fn render_providers(
                     .justify_between()
                     .gap(px(10.))
                     .p(px(14.))
-                    .rounded(px(8.))
+                    .rounded(px(12.))
                     .bg(c(t.card))
                     .border_1()
                     .border_color(c(t.stroke))
-                    .shadow(crate::design::card_shadows(t))
-                    .hover(move |s| s.border_color(c(t.stroke_strong)).bg(c(t.card_hover)))
+                    .cursor_pointer()
+                    .hover(move |s| {
+                        s.border_color(rgb_a(meta.brand_hex, 0.55))
+                            .bg(c(t.card_hover))
+                    })
+                    .on_click(move |_, w, cx| cb(Action::ToggleProvider(id), w, cx))
                     .child(
                         div()
                             .flex()
                             .items_center()
                             .gap(px(10.))
                             .min_w_0()
-                            .child(provider_mark_for_bg(id, 30., t.is_light()))
+                            .child(provider_logo_tile(id, 34., t))
                             .child(
                                 div()
                                     .flex()
                                     .flex_col()
+                                    .gap(px(2.))
                                     .min_w_0()
                                     .child(
                                         div()
@@ -412,20 +417,25 @@ pub fn render_providers(
                                     )
                                     .child(
                                         div()
-                                            .text_size(px(11.))
+                                            .text_size(px(10.5))
                                             .text_color(c(t.text_3))
                                             .child(meta.category.label()),
                                     ),
                             ),
                     )
                     .child(
-                        toggle_switch(
-                            gpui::ElementId::Name(format!("ptog-off-{}", id.0).into()),
-                            false,
-                            state.reduced_motion,
-                            t,
-                        )
-                        .on_click(move |_, w, cx| cb(Action::ToggleProvider(id), w, cx)),
+                        div()
+                            .px(px(10.))
+                            .py(px(4.))
+                            .rounded_full()
+                            .bg(rgb_a(t.text >> 8, 0.08))
+                            .border_1()
+                            .border_color(c(t.stroke_strong))
+                            .text_size(px(11.))
+                            .font_weight(FontWeight::SEMIBOLD)
+                            .text_color(c(t.text))
+                            .whitespace_nowrap()
+                            .child("+ Add"),
                     ),
             );
         }
@@ -468,15 +478,14 @@ fn render_enabled_card(
     let menu_open = state.open_src_menu == Some(id);
     let menu_closing = !menu_open && closing.src_menu == Some(id);
 
-    let mut foot_right = div().flex().items_center().gap(px(4.)).child(
+    let mut foot_right = div().flex().items_center().gap(px(6.)).child(
         f_btn(
             gpui::ElementId::Name(format!("pguide-{}", id.0).into()),
             "Guide",
-            BtnVariant::Ghost,
+            BtnVariant::Default,
             BtnSize::Sm,
             t,
         )
-        .child(external_arrow_icon(t.text_2, 11.))
         .on_click(move |_, w, cx| on_guide(Action::OpenAuthGuide(id), w, cx)),
     );
     if let Some(act_lbl) = conn.action_label() {
@@ -500,10 +509,11 @@ fn render_enabled_card(
         f_btn(
             gpui::ElementId::Name(format!("pdash-{}", id.0).into()),
             "",
-            BtnVariant::Ghost,
+            BtnVariant::Default,
             BtnSize::Sm,
             t,
         )
+        .px(px(7.))
         .child(external_arrow_icon(t.text_2, 12.))
         .on_click(move |_, w, cx| on_dash(Action::OpenDashboard(id), w, cx)),
     );
@@ -654,12 +664,12 @@ fn render_enabled_card(
                         .gap(px(8.))
                         .min_w_0()
                         .child(drag_grip(t))
-                        .child(provider_mark_for_bg(id, 30., t.is_light()))
+                        .child(provider_logo_tile(id, 38., t))
                         .child(
                             div()
                                 .flex()
                                 .flex_col()
-                                .gap(px(2.))
+                                .gap(px(3.))
                                 .min_w_0()
                                 .child(
                                     div()
@@ -669,7 +679,14 @@ fn render_enabled_card(
                                         .truncate()
                                         .child(meta.name),
                                 )
-                                .child(badge_sm(conn.label(), tone, true, t)),
+                                .child(
+                                    div()
+                                        .flex()
+                                        .items_center()
+                                        .gap(px(5.))
+                                        .child(badge_sm(conn.label(), tone, true, t))
+                                        .child(badge_sm(meta.category.label(), BadgeTone::Neutral, false, t)),
+                                ),
                         ),
                 )
                 .child(
@@ -682,37 +699,69 @@ fn render_enabled_card(
                     .on_click(move |_, w, cx| on_tog(Action::ToggleProvider(id), w, cx)),
                 ),
         )
-        .child(
-            div()
-                .flex()
-                .items_center()
-                .gap(px(8.))
-                .child(
+        .child({
+            let mut meters = div().flex().flex_col().gap(px(8.));
+            for (wi, lbl) in [(0usize, "5h"), (1usize, "Weekly")] {
+                let q = state.quota(id, wi, false);
+                let alert_lim = if wi == 0 {
+                    state.alert_5h_pct
+                } else {
+                    state.alert_wk_pct
+                };
+                let fill_col = match q.remaining {
+                    Some(r) if r <= alert_lim => t.err,
+                    Some(r) if r <= 35 => t.warn,
+                    _ => t.accent,
+                };
+                meters = meters.child(
                     div()
-                        .flex_1()
-                        .h(px(6.))
-                        .rounded_full()
-                        .bg(rgb_a(t.text >> 8, 0.14))
-                        .overflow_hidden()
+                        .flex()
+                        .flex_col()
+                        .gap(px(4.))
                         .child(
                             div()
-                                .h_full()
-                                .w(relative(f32::from(q5.remaining.unwrap_or(0)) / 100.0))
+                                .flex()
+                                .items_center()
+                                .justify_between()
+                                .text_size(px(11.))
+                                .child(div().text_color(c(t.text_2)).child(lbl))
+                                .child(
+                                    div()
+                                        .flex()
+                                        .items_center()
+                                        .gap(px(8.))
+                                        .child(
+                                            div()
+                                                .text_color(c(t.text_3))
+                                                .child(q.reset.unwrap_or("—")),
+                                        )
+                                        .child(
+                                            div()
+                                                .font_weight(FontWeight::SEMIBOLD)
+                                                .text_color(c(t.text))
+                                                .child(q.fmt_pct(state.show_used)),
+                                        ),
+                                ),
+                        )
+                        .child(
+                            div()
+                                .w_full()
+                                .h(px(5.))
                                 .rounded_full()
-                                .bg(c(bar_col)),
+                                .bg(rgb_a(t.text >> 8, 0.12))
+                                .overflow_hidden()
+                                .child(
+                                    div()
+                                        .h_full()
+                                        .w(relative(f32::from(q.remaining.unwrap_or(0)) / 100.0))
+                                        .rounded_full()
+                                        .bg(c(fill_col)),
+                                ),
                         ),
-                )
-                .child(
-                    div()
-                        .w(px(34.))
-                        .flex()
-                        .justify_end()
-                        .text_size(px(11.5))
-                        .font_weight(FontWeight::SEMIBOLD)
-                        .text_color(c(t.text_2))
-                        .child(q5.fmt_pct(state.show_used)),
-                ),
-        )
+                );
+            }
+            meters
+        })
         .child(
             div()
                 .flex()
@@ -726,4 +775,28 @@ fn render_enabled_card(
                 .child(foot_right),
         )
         .into_any_element()
+}
+
+fn provider_logo_tile(id: ProviderId, size_px: f32, t: ShellTokens) -> gpui::Div {
+    let (bg, light_icon) = match id.0 {
+        0 | 1 => (0xffff_ffff, true),
+        5 => (0x0000_00ff, false),
+        7 => (0x0b12_15ff, false),
+        _ => (0x1818_1bff, false),
+    };
+    div()
+        .size(px(size_px))
+        .flex_none()
+        .rounded(px((size_px * 0.26).round()))
+        .bg(c(bg))
+        .border_1()
+        .border_color(if light_icon {
+            rgb_a(0xffffff, 0.22)
+        } else {
+            c(t.stroke_strong)
+        })
+        .flex()
+        .items_center()
+        .justify_center()
+        .child(provider_mark_for_bg(id, (size_px * 0.56).round(), light_icon))
 }

@@ -1,19 +1,17 @@
 use crate::{
-    design::{ShellTokens, c, popup_theme, rgb_a},
-    domain::{ReadoutId, SkinFilter, SkinId, StudioTab, ThemeId},
-    state::{Action, AppState},
+    design::{ShellTokens, c, hsv_to_rgb, popup_theme, rgb_a, rgb_to_hsv},
+    domain::{HotPosition, ReadoutId, SkinFilter, SkinId, StudioTab, ThemeFilter, ThemeId},
+    state::{Action, AppState, CustomColorSlot},
     surfaces::{
         popup::{PopupOpts, render_popup},
         readout::render_readout,
     },
     ui::components::{
-        BadgeTone, BtnSize, BtnVariant, badge_sm, f_btn, f_card, page_title, seg_btn, seg_group,
-        step_slider, toggle_switch, zebra_well,
+        BtnSize, BtnVariant, f_btn, f_card, page_title, seg_btn, seg_group, step_slider,
+        toggle_switch, zebra_well,
     },
 };
-use gpui::{
-    Animation, AnimationExt, AnyElement, FontWeight, div, ease_out_quint, prelude::*, px, rgb,
-};
+use gpui::{AnyElement, FontWeight, div, prelude::*, px, rgb};
 
 pub fn render_studio(
     state: &AppState,
@@ -23,8 +21,6 @@ pub fn render_studio(
     let th = state.active_theme();
     let on_restore = on_action.clone();
     let on_reset_scale = on_action.clone();
-    let on_cred = on_action.clone();
-    let on_rm = on_action.clone();
     let on_scale = on_action.clone();
     let on_float = on_action.clone();
     let on_notch = on_action.clone();
@@ -40,34 +36,73 @@ pub fn render_studio(
                 "st-restore",
                 "Restore defaults",
                 BtnVariant::Default,
-                BtnSize::Md,
+                BtnSize::Sm,
                 t,
             )
             .on_click(move |_, w, cx| on_restore(Action::RestoreStudioDefaults, w, cx)),
         );
 
-    let summary_line = |label: &'static str, val: &'static str| {
-        div()
-            .flex()
-            .items_center()
-            .gap(px(4.))
-            .text_size(px(12.5))
-            .child(div().text_color(c(t.text_2)).child(format!("{label}:")))
-            .child(
-                div()
-                    .font_weight(FontWeight::SEMIBOLD)
-                    .text_color(c(t.text))
-                    .child(val),
-            )
-    };
+    // Top Live Stage
+    let active_ids = state.active_providers();
+    let total_pages = active_ids.len().div_ceil(4).max(1);
+
+    let mut popups_row = div()
+        .id("st-popups-row")
+        .flex()
+        .items_center()
+        .justify_center()
+        .gap(px(14.))
+        .overflow_x_scroll();
+    if total_pages > 1 {
+        for p_idx in 0..total_pages {
+            let mut page_state = state.clone();
+            page_state.popup_page = p_idx;
+            popups_row = popups_row.child(render_popup(
+                &page_state,
+                PopupOpts {
+                    skin: state.skin,
+                    live: true,
+                    interactive: false,
+                    fillets: None,
+                    external_fillets: false,
+                    scaled: true,
+                    id_prefix: "st-live",
+                    max_width: Some(292.),
+                    fill_window: false,
+                },
+                on_action.clone(),
+            ));
+        }
+    } else {
+        let single_w = if active_ids.len() == 1 && !state.skin.stacked() {
+            214.
+        } else {
+            310.
+        };
+        popups_row = popups_row.child(render_popup(
+            state,
+            PopupOpts {
+                skin: state.skin,
+                live: true,
+                interactive: false,
+                fillets: None,
+                external_fillets: false,
+                scaled: true,
+                id_prefix: "st-live",
+                max_width: Some(single_w),
+                fill_window: false,
+            },
+            on_action.clone(),
+        ));
+    }
 
     let mock_taskbar = div()
         .w_full()
         .max_w(px(360.))
         .px(px(12.))
-        .py(px(8.))
+        .py(px(7.))
         .rounded(px(8.))
-        .bg(c(t.card_solid))
+        .bg(rgb_a(t.card_solid >> 8, 0.96))
         .border_1()
         .border_color(c(t.stroke))
         .flex()
@@ -77,906 +112,935 @@ pub fn render_studio(
             div()
                 .flex()
                 .items_center()
-                .gap(px(7.))
-                .child(
-                    div()
-                        .size(px(14.))
-                        .rounded(px(3.))
-                        .bg(rgb_a(t.text >> 8, 0.14)),
-                )
-                .child(
-                    div()
-                        .size(px(14.))
-                        .rounded(px(3.))
-                        .bg(rgb_a(t.text >> 8, 0.14)),
-                )
-                .child(
-                    div()
-                        .size(px(14.))
-                        .rounded(px(3.))
-                        .bg(rgb_a(t.text >> 8, 0.14)),
-                ),
-        )
-        .child(
-            div()
-                .flex()
-                .items_center()
-                .gap(px(10.))
+                .gap(px(8.))
                 .child(
                     div()
                         .px(px(8.))
-                        .py(px(4.))
+                        .py(px(3.))
                         .rounded(px(6.))
                         .bg(rgb(th.bg))
                         .child(render_readout(state, state.readout, false)),
                 )
                 .child(
                     div()
-                        .text_size(px(10.5))
-                        .text_color(c(t.text_3))
-                        .child("3:42 PM"),
+                        .size(px(12.))
+                        .rounded(px(3.))
+                        .bg(rgb_a(t.text >> 8, 0.14)),
+                )
+                .child(
+                    div()
+                        .size(px(12.))
+                        .rounded(px(3.))
+                        .bg(rgb_a(t.text >> 8, 0.14)),
                 ),
+        )
+        .child(
+            div()
+                .text_size(px(10.5))
+                .text_color(c(t.text_3))
+                .child("3:42 PM"),
         );
 
-    let stage = f_card(t).p(px(16.)).gap(px(14.)).child(
-        div()
-            .flex()
-            .gap(px(18.))
-            .w_full()
-            .child(
-                zebra_well(t)
-                    .flex_1()
-                    .min_w_0()
-                    .min_h(px(280.))
-                    .p(px(20.))
-                    .flex()
-                    .flex_col()
-                    .items_center()
-                    .justify_between()
-                    .gap(px(16.))
-                    .overflow_hidden()
-                    .child(render_popup(
-                        state,
-                        PopupOpts {
-                            skin: state.skin,
-                            live: true,
-                            interactive: false,
-                            fillets: None,
-                            external_fillets: false,
-                            scaled: true,
-                            id_prefix: "st-live",
-                            max_width: Some(330.),
-                            fill_window: false,
-                        },
-                        on_action.clone(),
-                    ))
-                    .child(mock_taskbar),
-            )
-            .child(
-                div()
-                    .w(px(280.))
-                    .flex_none()
-                    .flex()
-                    .flex_col()
-                    .justify_between()
-                    .gap(px(14.))
-                    .child(
-                        div()
-                            .flex()
-                            .flex_col()
-                            .gap(px(5.))
-                            .child(summary_line("Theme", state.theme_id.name()))
-                            .child(summary_line("Skin", state.skin.name()))
-                            .child(summary_line("Readout", state.readout.name())),
-                    )
-                    .child(
-                        div()
-                            .flex()
-                            .flex_col()
-                            .gap(px(8.))
-                            .p(px(12.))
-                            .rounded(px(8.))
-                            .bg(c(t.card_solid))
-                            .border_1()
-                            .border_color(c(t.stroke))
-                            .child(
+    let stage_card = f_card(t)
+        .p(px(14.))
+        .gap(px(12.))
+        .child(
+            div()
+                .flex()
+                .flex_wrap()
+                .items_center()
+                .justify_between()
+                .gap(px(12.))
+                .child(
+                    div()
+                        .flex()
+                        .items_center()
+                        .gap(px(10.))
+                        .px(px(12.))
+                        .py(px(6.))
+                        .rounded(px(999.))
+                        .bg(rgb_a(t.text >> 8, 0.04))
+                        .border_1()
+                        .border_color(c(t.stroke))
+                        .child(
+                            div()
+                                .text_size(px(11.5))
+                                .font_weight(FontWeight::MEDIUM)
+                                .text_color(c(t.text_2))
+                                .child("Popup size"),
+                        )
+                        .child(div().w(px(124.)).child(step_slider(
+                            "st-scale",
+                            75,
+                            125,
+                            state.popup_scale,
+                            11,
+                            t,
+                            move |v, w, cx| {
+                                let snapped =
+                                    (((v.clamp(75, 125) - 75 + 2) / 5) * 5 + 75).min(125);
+                                on_scale(Action::SetPopupScale(snapped), w, cx);
+                            },
+                        )))
+                        .child(
+                            div()
+                                .text_size(px(11.5))
+                                .font_weight(FontWeight::SEMIBOLD)
+                                .text_color(c(t.text))
+                                .child(format!("{}%", state.popup_scale)),
+                        )
+                        .when(state.popup_scale != 100, |d| {
+                            d.child(
                                 div()
-                                    .flex()
-                                    .items_center()
-                                    .justify_between()
-                                    .text_size(px(12.))
-                                    .child(
-                                        div()
-                                            .font_weight(FontWeight::SEMIBOLD)
-                                            .text_color(c(t.text))
-                                            .child("Popup size"),
-                                    )
-                                    .child(
-                                        div()
-                                            .flex()
-                                            .items_center()
-                                            .gap(px(6.))
-                                            .child(
-                                                div()
-                                                    .font_weight(FontWeight::SEMIBOLD)
-                                                    .text_color(c(t.accent))
-                                                    .child(format!("{}%", state.popup_scale)),
-                                            )
-                                            .child(
-                                                f_btn(
-                                                    "st-scale-reset",
-                                                    "Reset",
-                                                    BtnVariant::Ghost,
-                                                    BtnSize::Sm,
-                                                    t,
-                                                )
-                                                .on_click(move |_, w, cx| {
-                                                    on_reset_scale(Action::ResetPopupScale, w, cx)
-                                                }),
-                                            ),
-                                    ),
+                                    .id("st-scale-reset")
+                                    .text_size(px(11.))
+                                    .text_color(c(t.text_3))
+                                    .cursor_pointer()
+                                    .hover(move |s| s.text_color(c(t.text)))
+                                    .on_click(move |_, w, cx| {
+                                        on_reset_scale(Action::ResetPopupScale, w, cx)
+                                    })
+                                    .child("Reset"),
                             )
-                            .child(step_slider(
-                                "st-scale",
-                                75,
-                                125,
-                                state.popup_scale,
-                                11,
+                        }),
+                )
+                .child(
+                    div()
+                        .flex()
+                        .items_center()
+                        .gap(px(8.))
+                        .child(
+                            f_btn(
+                                "st-open-pop",
+                                "Open popup",
+                                BtnVariant::Accent,
+                                BtnSize::Sm,
                                 t,
-                                move |v, w, cx| {
-                                    let snapped =
-                                        (((v.clamp(75, 125) - 75 + 2) / 5) * 5 + 75).min(125);
-                                    on_scale(Action::SetPopupScale(snapped), w, cx);
-                                },
-                            )),
-                    )
-                    .child(
-                        div()
-                            .flex()
-                            .flex_col()
-                            .gap(px(9.))
-                            .child(
-                                div()
-                                    .flex()
-                                    .items_center()
-                                    .justify_between()
-                                    .text_size(px(12.))
-                                    .text_color(c(t.text_2))
-                                    .child("Show resets & credits")
-                                    .child(
-                                        toggle_switch(
-                                            "st-cred",
-                                            state.show_credits,
-                                            state.reduced_motion,
-                                            t,
-                                        )
-                                        .on_click(
-                                            move |_, w, cx| on_cred(Action::ToggleCredits, w, cx),
-                                        ),
-                                    ),
                             )
-                            .child(
-                                div()
-                                    .flex()
-                                    .items_center()
-                                    .justify_between()
-                                    .text_size(px(12.))
-                                    .text_color(c(t.text_2))
-                                    .child("Reduced motion")
-                                    .child(
-                                        toggle_switch(
-                                            "st-rm",
-                                            state.reduced_motion,
-                                            state.reduced_motion,
-                                            t,
-                                        )
-                                        .on_click(
-                                            move |_, w, cx| {
-                                                on_rm(Action::ToggleReducedMotion, w, cx)
-                                            },
-                                        ),
-                                    ),
-                            ),
-                    )
-                    .child(
-                        div()
-                            .flex()
-                            .flex_col()
-                            .gap(px(8.))
-                            .child(
-                                f_btn(
-                                    "st-float-pop",
-                                    "Float popup",
-                                    BtnVariant::Accent,
-                                    BtnSize::Md,
-                                    t,
-                                )
-                                .w_full()
-                                .on_click(move |_, w, cx| on_float(Action::TogglePopup, w, cx)),
+                            .on_click(move |_, w, cx| on_float(Action::TogglePopup, w, cx)),
+                        )
+                        .child(
+                            f_btn(
+                                "st-prev-notch",
+                                "Preview notch",
+                                BtnVariant::Default,
+                                BtnSize::Sm,
+                                t,
                             )
-                            .child(
-                                f_btn(
-                                    "st-test-notch",
-                                    "Test notch",
-                                    BtnVariant::Default,
-                                    BtnSize::Md,
-                                    t,
-                                )
-                                .w_full()
-                                .on_click(move |_, w, cx| on_notch(Action::TestNotch, w, cx)),
-                            ),
-                    ),
-            ),
-    );
+                            .on_click(move |_, w, cx| on_notch(Action::TestNotch, w, cx)),
+                        ),
+                ),
+        )
+        .child(
+            zebra_well(t)
+                .min_h(px(300.))
+                .p(px(18.))
+                .flex()
+                .flex_col()
+                .items_center()
+                .justify_between()
+                .gap(px(14.))
+                .child(popups_row)
+                .child(mock_taskbar),
+        );
 
-    let mut pivot = div()
-        .flex()
-        .gap(px(24.))
-        .border_b_1()
-        .border_color(c(t.stroke));
+    // Bottom Tabbed Dock
+    let mut tabs = div().flex().items_center().gap(px(4.));
     for tab in StudioTab::ALL {
         let active = state.studio_tab == tab;
         let cb = on_action.clone();
-        pivot = pivot.child(
+        tabs = tabs.child(
             div()
                 .id(gpui::ElementId::Name(
                     format!("st-tab-{}", tab.label()).into(),
                 ))
-                .relative()
-                .py(px(8.))
-                .text_size(px(13.))
+                .px(px(12.))
+                .py(px(6.))
+                .rounded(px(7.))
+                .text_size(px(12.5))
                 .cursor_pointer()
                 .when(active, |d| {
-                    d.text_color(c(t.text))
+                    d.bg(rgb_a(t.text >> 8, 0.09))
+                        .text_color(c(t.text))
                         .font_weight(FontWeight::SEMIBOLD)
-                        .child(tab.label())
-                        .child(
-                            div()
-                                .absolute()
-                                .left_0()
-                                .right_0()
-                                .bottom(px(-1.))
-                                .h(px(3.))
-                                .rounded_full()
-                                .bg(c(t.accent)),
-                        )
                 })
                 .when(!active, |d| {
                     d.text_color(c(t.text_2))
                         .hover(move |s| s.text_color(c(t.text)))
-                        .child(tab.label())
                 })
-                .on_click(move |_, w, cx| cb(Action::SetStudioTab(tab), w, cx)),
+                .on_click(move |_, w, cx| cb(Action::SetStudioTab(tab), w, cx))
+                .child(tab.label()),
         );
     }
 
-    let tab_body = match state.studio_tab {
-        StudioTab::Themes => render_theme_tab(state, t, on_action),
-        StudioTab::Skins => render_skins_tab(state, t, on_action),
-        StudioTab::Taskbar | StudioTab::Layout => render_readout_tab(state, t, on_action),
+    let dock_right: AnyElement = match state.studio_tab {
+        StudioTab::Themes => {
+            let mut fseg = seg_group(t);
+            for tf in ThemeFilter::ALL {
+                let cb = on_action.clone();
+                fseg = fseg.child(
+                    seg_btn(
+                        gpui::ElementId::Name(format!("st-tf-{}", tf.label()).into()),
+                        tf.label(),
+                        state.theme_filter == tf,
+                        t,
+                    )
+                    .on_click(move |_, w, cx| cb(Action::SetThemeFilter(tf), w, cx)),
+                );
+            }
+            let on_cust = on_action.clone();
+            div()
+                .flex()
+                .items_center()
+                .gap(px(8.))
+                .child(fseg)
+                .child(
+                    f_btn(
+                        "st-cust-btn",
+                        "Custom",
+                        if state.custom_open {
+                            BtnVariant::Accent
+                        } else {
+                            BtnVariant::Default
+                        },
+                        BtnSize::Sm,
+                        t,
+                    )
+                    .on_click(move |_, w, cx| on_cust(Action::ToggleCustomThemePanel, w, cx)),
+                )
+                .into_any_element()
+        }
+        StudioTab::Skins => {
+            let mut fseg = seg_group(t);
+            for sf in SkinFilter::ALL {
+                let cb = on_action.clone();
+                fseg = fseg.child(
+                    seg_btn(
+                        gpui::ElementId::Name(format!("skf-{}", sf.label()).into()),
+                        sf.label(),
+                        state.skin_filter == sf,
+                        t,
+                    )
+                    .on_click(move |_, w, cx| cb(Action::SetSkinFilter(sf), w, cx)),
+                );
+            }
+            fseg.into_any_element()
+        }
+        StudioTab::Taskbar => {
+            let on_tb0 = on_action.clone();
+            let on_tb1 = on_action.clone();
+            seg_group(t)
+                .child(
+                    seg_btn("st-tb-left", "Bottom-left", !state.tray_only, t)
+                        .on_click(move |_, w, cx| on_tb0(Action::SetTrayOnly(false), w, cx)),
+                )
+                .child(
+                    seg_btn("st-tb-tray", "System tray", state.tray_only, t)
+                        .on_click(move |_, w, cx| on_tb1(Action::SetTrayOnly(true), w, cx)),
+                )
+                .into_any_element()
+        }
+        StudioTab::Layout => {
+            let on_hot = on_action.clone();
+            div()
+                .flex()
+                .items_center()
+                .gap(px(8.))
+                .child(
+                    div()
+                        .text_size(px(12.))
+                        .text_color(c(t.text_2))
+                        .child("Hot corner"),
+                )
+                .child(
+                    toggle_switch("st-hot-sw", state.hot_enabled, state.reduced_motion, t)
+                        .on_click(move |_, w, cx| on_hot(Action::ToggleHotCorner, w, cx)),
+                )
+                .into_any_element()
+        }
     };
+
+    let dock_body = match state.studio_tab {
+        StudioTab::Themes => render_themes_dock(state, t, on_action),
+        StudioTab::Skins => render_skins_dock(state, t, on_action),
+        StudioTab::Taskbar => render_taskbar_dock(state, t, on_action),
+        StudioTab::Layout => render_layout_dock(state, t, on_action),
+    };
+
+    let dock_card = f_card(t)
+        .p(px(14.))
+        .gap(px(14.))
+        .min_h(px(308.))
+        .child(
+            div()
+                .flex()
+                .flex_wrap()
+                .items_center()
+                .justify_between()
+                .gap(px(10.))
+                .pb(px(10.))
+                .border_b_1()
+                .border_color(c(t.stroke))
+                .child(tabs)
+                .child(dock_right),
+        )
+        .child(dock_body);
 
     div()
         .flex()
         .flex_col()
-        .gap(px(18.))
+        .gap(px(14.))
         .child(header)
-        .child(stage)
-        .child(pivot)
-        .child(
-            div().child(tab_body).with_animation(
-                gpui::ElementId::Name(format!("studio-tab-{:?}", state.studio_tab).into()),
-                Animation::new(crate::design::dur_ms(180, state.reduced_motion))
-                    .with_easing(ease_out_quint()),
-                |el, d| el.opacity(d).mt(px(-5. * (1.0 - d))),
-            ),
-        )
+        .child(stage_card)
+        .child(dock_card)
         .into_any_element()
 }
 
-fn render_theme_tab(
+fn render_themes_dock(
     state: &AppState,
     t: ShellTokens,
     on_action: &(impl Fn(Action, &mut gpui::Window, &mut gpui::App) + 'static + Clone),
 ) -> AnyElement {
-    let mut all_ids = ThemeId::CURATED.to_vec();
-    all_ids.push(ThemeId::Custom);
-
-    let mut grid = div().flex().flex_col().gap(px(10.));
-    for chunk in all_ids.chunks(4) {
-        let mut row = div().flex().gap(px(10.)).w_full();
-        for &tid in chunk {
+    let themes: Vec<ThemeId> = ThemeId::CURATED
+        .into_iter()
+        .filter(|&tid| {
             let pt = popup_theme(tid, state.custom_theme);
-            let active = state.theme_id == tid;
-            let cb = on_action.clone();
-            row = row.child(
-                div()
-                    .id(gpui::ElementId::Name(format!("th-{}", tid.name()).into()))
-                    .flex_1()
-                    .min_w_0()
-                    .flex()
-                    .flex_col()
-                    .gap(px(8.))
-                    .p(px(10.))
-                    .rounded(px(8.))
-                    .bg(c(t.card))
-                    .border_1()
-                    .border_color(c(if active { t.accent } else { t.stroke }))
-                    .cursor_pointer()
-                    .hover(move |s| {
-                        s.border_color(c(if active { t.accent } else { t.stroke_strong }))
-                    })
-                    .on_click(move |_, w, cx| cb(Action::SetTheme(tid), w, cx))
-                    .child(
-                        div()
-                            .p(px(8.))
-                            .rounded(px(6.))
-                            .bg(rgb(pt.bg))
-                            .border_1()
-                            .border_color(rgb_a(0x808080, 0.22))
-                            .flex()
-                            .flex_col()
-                            .gap(px(5.))
-                            .child(
-                                div()
-                                    .flex()
-                                    .items_center()
-                                    .justify_between()
-                                    .child(
-                                        div()
-                                            .text_size(px(9.))
-                                            .font_weight(FontWeight::BOLD)
-                                            .text_color(rgb_a(pt.text, 0.80))
-                                            .child("Headroom"),
-                                    )
-                                    .child(div().size(px(6.)).rounded_full().bg(rgb(pt.alert))),
-                            )
-                            .child(
-                                div()
-                                    .p(px(6.))
-                                    .rounded(px(4.))
-                                    .bg(rgb(pt.card))
-                                    .flex()
-                                    .flex_col()
-                                    .gap(px(4.))
-                                    .child(
-                                        div()
-                                            .h(px(4.))
-                                            .rounded_full()
-                                            .bg(rgb_a(pt.text, 0.14))
-                                            .child(
-                                                div()
-                                                    .h_full()
-                                                    .w(px(64.))
-                                                    .rounded_full()
-                                                    .bg(rgb(pt.accent)),
-                                            ),
-                                    )
-                                    .child(
-                                        div()
-                                            .h(px(4.))
-                                            .rounded_full()
-                                            .bg(rgb_a(pt.text, 0.14))
-                                            .child(
-                                                div()
-                                                    .h_full()
-                                                    .w(px(38.))
-                                                    .rounded_full()
-                                                    .bg(rgb(pt.accent)),
-                                            ),
-                                    ),
-                            ),
-                    )
-                    .child(
-                        div()
-                            .flex()
-                            .items_center()
-                            .justify_between()
-                            .child(
-                                div()
-                                    .text_size(px(12.5))
-                                    .font_weight(FontWeight::SEMIBOLD)
-                                    .text_color(c(t.text))
-                                    .child(tid.name()),
-                            )
-                            .when(active, |d| {
-                                d.child(badge_sm("Active", BadgeTone::Ok, false, t))
-                            }),
-                    ),
-            );
-        }
-        for _ in chunk.len()..4 {
-            row = row.child(div().flex_1());
-        }
-        grid = grid.child(row);
-    }
+            match state.theme_filter {
+                ThemeFilter::All => true,
+                ThemeFilter::Dark => !pt.is_light(),
+                ThemeFilter::Light => pt.is_light(),
+            }
+        })
+        .collect();
 
-    let mut card = f_card(t).child(grid);
-    if state.theme_id == ThemeId::Custom {
-        use crate::state::CustomColorSlot;
-        let ct = state.custom_theme;
-        let active_slot = state.custom_slot;
-        let slots = [
-            (CustomColorSlot::Bg, "Background", ct.bg),
-            (CustomColorSlot::Card, "Card", ct.card),
-            (CustomColorSlot::Accent, "Accent", ct.accent),
-            (CustomColorSlot::Text, "Text", ct.text),
-            (CustomColorSlot::Alert, "Low-quota", ct.alert),
-        ];
-        let mut bar = div()
-            .flex()
-            .flex_wrap()
-            .gap(px(8.))
-            .p(px(12.))
-            .rounded(px(8.))
-            .bg(c(t.card_solid))
-            .border_1()
-            .border_color(c(t.stroke));
-        for (slot, lbl, hex) in slots {
-            let sel = active_slot == slot;
-            let cb = on_action.clone();
-            bar = bar.child(
-                div()
-                    .id(gpui::ElementId::Name(format!("cslot-{lbl}").into()))
-                    .flex_1()
-                    .min_w(px(140.))
-                    .flex()
-                    .items_center()
-                    .justify_between()
-                    .px(px(11.))
-                    .py(px(8.))
-                    .rounded(px(7.))
-                    .bg(c(t.card))
-                    .border_1()
-                    .border_color(c(if sel { t.accent } else { t.stroke }))
-                    .cursor_pointer()
-                    .hover(move |s| s.border_color(c(if sel { t.accent } else { t.stroke_strong })))
-                    .on_click(move |_, w, cx| cb(Action::SetCustomSlot(slot), w, cx))
-                    .child(
-                        div()
-                            .flex()
-                            .flex_col()
-                            .child(
-                                div()
-                                    .text_size(px(12.))
-                                    .font_weight(FontWeight::MEDIUM)
-                                    .text_color(c(t.text))
-                                    .child(lbl),
-                            )
-                            .child(
-                                div()
-                                    .text_size(px(10.5))
-                                    .text_color(c(t.text_3))
-                                    .child(format!("#{hex:06X}")),
-                            ),
-                    )
-                    .child(
-                        div()
-                            .size(px(26.))
-                            .rounded(px(7.))
-                            .bg(rgb(hex))
-                            .border_1()
-                            .border_color(c(t.stroke_strong)),
-                    ),
-            );
-        }
+    let mut strip = div()
+        .id("st-themes-strip")
+        .flex()
+        .gap(px(12.))
+        .overflow_x_scroll()
+        .pb(px(4.));
+    for tid in themes {
+        let active = state.theme_id == tid;
+        let cb = on_action.clone();
+        let mut preview_state = state.clone();
+        preview_state.theme_id = tid;
+        preview_state.popup_page = 0;
 
-        let palette: &[u32] = match active_slot {
-            CustomColorSlot::Bg => &[
-                0x0b0e14, 0x10141c, 0x141413, 0x18181b, 0x0f172a, 0x111a18, 0x1d1a16, 0x1e2028,
-                0xffffff, 0xf8fafc, 0xf5f5f0, 0xf3f6f4,
-            ],
-            CustomColorSlot::Card => &[
-                0x141923, 0x18202c, 0x1f1e1b, 0x242428, 0x1e293b, 0x192824, 0x2a241e, 0x282c37,
-                0xf4f4f5, 0xeef2f6, 0xecebe4, 0xe5ece8,
-            ],
-            CustomColorSlot::Accent => &[
-                0x60cdff, 0x38bdf8, 0x4ade80, 0xa3e635, 0x2dd4bf, 0xf59e0b, 0xf97316, 0xc084fc,
-                0x818cf8, 0xf43f5e, 0x1a1a1a, 0xf1f5f9,
-            ],
-            CustomColorSlot::Text => &[
-                0xffffff, 0xf1f5f9, 0xe2e8f0, 0xd4d4d8, 0xebe8df, 0xdcfce7, 0x111827, 0x1a1a1a,
-                0x27272a, 0x334155, 0x14532d, 0x3b2f24,
-            ],
-            CustomColorSlot::Alert => &[
-                0xfb7185, 0xf87171, 0xef4444, 0xdc2626, 0xf97316, 0xfb923c, 0xf59e0b, 0xfacc15,
-                0xe879f9, 0xc084fc, 0xec4899, 0xbe123c,
-            ],
-        };
-        let active_hex = match active_slot {
-            CustomColorSlot::Bg => ct.bg,
-            CustomColorSlot::Card => ct.card,
-            CustomColorSlot::Accent => ct.accent,
-            CustomColorSlot::Text => ct.text,
-            CustomColorSlot::Alert => ct.alert,
-        };
-        let mut swatches = div().flex().flex_wrap().items_center().gap(px(8.));
-        for &hex in palette {
-            let cb = on_action.clone();
-            let chosen = active_hex == hex;
-            swatches = swatches.child(
-                div()
-                    .id(gpui::ElementId::Name(format!("csw-{hex:06x}").into()))
-                    .size(px(26.))
-                    .rounded(px(6.))
-                    .bg(rgb(hex))
-                    .border_2()
-                    .border_color(if chosen {
-                        c(t.accent)
-                    } else {
-                        rgb_a(0x808080, 0.28)
-                    })
-                    .cursor_pointer()
-                    .on_click(move |_, w, cx| {
-                        cb(
-                            Action::SetCustomColor {
-                                slot: active_slot,
-                                hex,
-                            },
-                            w,
-                            cx,
-                        )
-                    }),
-            );
-        }
-        let (h, s, v) = crate::design::rgb_to_hsv(active_hex);
-        let on_h = on_action.clone();
-        let on_s = on_action.clone();
-        let on_v = on_action.clone();
-        let hsv_row = |lbl: &'static str, val_text: String, slider_el: gpui::Div| {
+        strip = strip.child(
             div()
-                .flex()
-                .items_center()
-                .gap(px(12.))
-                .child(
-                    div()
-                        .w(px(74.))
-                        .text_size(px(11.5))
-                        .text_color(c(t.text_2))
-                        .child(lbl),
-                )
-                .child(div().flex_1().child(slider_el))
-                .child(
-                    div()
-                        .w(px(40.))
-                        .flex()
-                        .justify_end()
-                        .text_size(px(11.))
-                        .text_color(c(t.text_3))
-                        .child(val_text),
-                )
-        };
-        let hsv_panel = div()
-            .flex()
-            .flex_col()
-            .gap(px(6.))
-            .px(px(12.))
-            .py(px(10.))
-            .rounded(px(8.))
-            .bg(c(t.card_solid))
-            .border_1()
-            .border_color(c(t.stroke))
-            .child(hsv_row(
-                "Hue",
-                format!("{}°", h.round() as u16),
-                step_slider(
-                    "hsv-h",
-                    0,
-                    360,
-                    h.round() as u16,
-                    36,
-                    t,
-                    move |nh, w, cx| {
-                        on_h(
-                            Action::SetCustomColor {
-                                slot: active_slot,
-                                hex: crate::design::hsv_to_rgb(nh as f32, s, v),
-                            },
-                            w,
-                            cx,
-                        )
-                    },
-                ),
-            ))
-            .child(hsv_row(
-                "Saturation",
-                format!("{}%", (s * 100.0).round() as u16),
-                step_slider(
-                    "hsv-s",
-                    0,
-                    100,
-                    (s * 100.0).round() as u16,
-                    20,
-                    t,
-                    move |ns, w, cx| {
-                        on_s(
-                            Action::SetCustomColor {
-                                slot: active_slot,
-                                hex: crate::design::hsv_to_rgb(h, ns as f32 / 100.0, v),
-                            },
-                            w,
-                            cx,
-                        )
-                    },
-                ),
-            ))
-            .child(hsv_row(
-                "Brightness",
-                format!("{}%", (v * 100.0).round() as u16),
-                step_slider(
-                    "hsv-v",
-                    0,
-                    100,
-                    (v * 100.0).round() as u16,
-                    20,
-                    t,
-                    move |nv, w, cx| {
-                        on_v(
-                            Action::SetCustomColor {
-                                slot: active_slot,
-                                hex: crate::design::hsv_to_rgb(h, s, nv as f32 / 100.0),
-                            },
-                            w,
-                            cx,
-                        )
-                    },
-                ),
-            ));
-
-        card = card.child(bar).child(hsv_panel).child(
-            div()
+                .id(gpui::ElementId::Name(format!("th-{}", tid.name()).into()))
+                .w(px(276.))
+                .flex_none()
                 .flex()
                 .flex_col()
-                .gap(px(8.))
-                .px(px(12.))
-                .py(px(10.))
+                .gap(px(10.))
+                .p(px(12.))
+                .rounded(px(12.))
+                .bg(c(t.card))
+                .border_1()
+                .border_color(c(if active { t.accent } else { t.stroke }))
+                .cursor_pointer()
+                .hover(move |s| {
+                    s.border_color(c(if active { t.accent } else { t.stroke_strong }))
+                })
+                .on_click(move |_, w, cx| cb(Action::SetTheme(tid), w, cx))
+                .child(
+                    div()
+                        .text_size(px(12.5))
+                        .font_weight(FontWeight::SEMIBOLD)
+                        .text_color(c(t.text))
+                        .child(tid.name()),
+                )
+                .child(
+                    zebra_well(t)
+                        .h(px(176.))
+                        .p(px(10.))
+                        .flex()
+                        .items_center()
+                        .justify_center()
+                        .overflow_hidden()
+                        .child(render_popup(
+                            &preview_state,
+                            PopupOpts {
+                                skin: SkinId::Inline,
+                                live: false,
+                                interactive: false,
+                                fillets: None,
+                                external_fillets: false,
+                                scaled: false,
+                                id_prefix: "th-prev",
+                                max_width: Some(252.),
+                                fill_window: false,
+                            },
+                            on_action.clone(),
+                        )),
+                ),
+        );
+    }
+
+    let mut wrap = div().flex().flex_col().gap(px(12.)).child(strip);
+    if state.custom_open {
+        wrap = wrap.child(render_custom_colors(state, t, on_action));
+    }
+    wrap.into_any_element()
+}
+
+fn render_custom_colors(
+    state: &AppState,
+    t: ShellTokens,
+    on_action: &(impl Fn(Action, &mut gpui::Window, &mut gpui::App) + 'static + Clone),
+) -> AnyElement {
+    let ct = state.custom_theme;
+    let active_slot = state.custom_slot;
+    let slots = [
+        (CustomColorSlot::Bg, "Background", ct.bg),
+        (CustomColorSlot::Card, "Card", ct.card),
+        (CustomColorSlot::Accent, "Accent", ct.accent),
+        (CustomColorSlot::Text, "Text", ct.text),
+        (CustomColorSlot::Alert, "Alert", ct.alert),
+    ];
+    let mut bar = div().flex().flex_wrap().gap(px(8.));
+    for (slot, lbl, hex) in slots {
+        let sel = active_slot == slot;
+        let cb = on_action.clone();
+        bar = bar.child(
+            div()
+                .id(gpui::ElementId::Name(format!("cslot-{lbl}").into()))
+                .flex_1()
+                .min_w(px(130.))
+                .flex()
+                .items_center()
+                .justify_between()
+                .px(px(10.))
+                .py(px(7.))
                 .rounded(px(8.))
                 .bg(c(t.card_solid))
                 .border_1()
-                .border_color(c(t.stroke))
+                .border_color(c(if sel { t.accent } else { t.stroke }))
+                .cursor_pointer()
+                .on_click(move |_, w, cx| cb(Action::SetCustomSlot(slot), w, cx))
                 .child(
                     div()
-                        .text_size(px(11.5))
-                        .text_color(c(t.text_2))
-                        .child("Quick swatches:"),
+                        .flex()
+                        .flex_col()
+                        .child(
+                            div()
+                                .text_size(px(11.5))
+                                .font_weight(FontWeight::MEDIUM)
+                                .text_color(c(t.text))
+                                .child(lbl),
+                        )
+                        .child(
+                            div()
+                                .text_size(px(10.))
+                                .text_color(c(t.text_3))
+                                .child(format!("#{hex:06X}")),
+                        ),
                 )
-                .child(swatches),
+                .child(
+                    div()
+                        .size(px(22.))
+                        .rounded(px(6.))
+                        .bg(rgb(hex))
+                        .border_1()
+                        .border_color(c(t.stroke_strong)),
+                ),
         );
     }
-    card.into_any_element()
+
+    let active_hex = match active_slot {
+        CustomColorSlot::Bg => ct.bg,
+        CustomColorSlot::Card => ct.card,
+        CustomColorSlot::Accent => ct.accent,
+        CustomColorSlot::Text => ct.text,
+        CustomColorSlot::Alert => ct.alert,
+    };
+    let (h, s, v) = rgb_to_hsv(active_hex);
+    let on_h = on_action.clone();
+    let on_s = on_action.clone();
+    let on_v = on_action.clone();
+    let hsv_row = |lbl: &'static str, val_text: String, slider_el: gpui::Div| {
+        div()
+            .flex()
+            .items_center()
+            .gap(px(10.))
+            .child(
+                div()
+                    .w(px(68.))
+                    .text_size(px(11.5))
+                    .text_color(c(t.text_2))
+                    .child(lbl),
+            )
+            .child(div().flex_1().child(slider_el))
+            .child(
+                div()
+                    .w(px(38.))
+                    .text_size(px(11.))
+                    .text_color(c(t.text_3))
+                    .child(val_text),
+            )
+    };
+    div()
+        .p(px(12.))
+        .rounded(px(10.))
+        .bg(rgb_a(t.text >> 8, 0.03))
+        .border_1()
+        .border_color(c(t.stroke))
+        .flex()
+        .flex_col()
+        .gap(px(10.))
+        .child(bar)
+        .child(hsv_row(
+            "Hue",
+            format!("{}°", h.round() as u16),
+            step_slider("hsv-h", 0, 360, h.round() as u16, 36, t, move |nh, w, cx| {
+                on_h(
+                    Action::SetCustomColor {
+                        slot: active_slot,
+                        hex: hsv_to_rgb(nh as f32, s, v),
+                    },
+                    w,
+                    cx,
+                )
+            }),
+        ))
+        .child(hsv_row(
+            "Saturation",
+            format!("{}%", (s * 100.0).round() as u16),
+            step_slider(
+                "hsv-s",
+                0,
+                100,
+                (s * 100.0).round() as u16,
+                20,
+                t,
+                move |ns, w, cx| {
+                    on_s(
+                        Action::SetCustomColor {
+                            slot: active_slot,
+                            hex: hsv_to_rgb(h, ns as f32 / 100.0, v),
+                        },
+                        w,
+                        cx,
+                    )
+                },
+            ),
+        ))
+        .child(hsv_row(
+            "Brightness",
+            format!("{}%", (v * 100.0).round() as u16),
+            step_slider(
+                "hsv-v",
+                0,
+                100,
+                (v * 100.0).round() as u16,
+                20,
+                t,
+                move |nv, w, cx| {
+                    on_v(
+                        Action::SetCustomColor {
+                            slot: active_slot,
+                            hex: hsv_to_rgb(h, s, nv as f32 / 100.0),
+                        },
+                        w,
+                        cx,
+                    )
+                },
+            ),
+        ))
+        .into_any_element()
 }
 
-fn render_skins_tab(
+fn render_skins_dock(
     state: &AppState,
     t: ShellTokens,
     on_action: &(impl Fn(Action, &mut gpui::Window, &mut gpui::App) + 'static + Clone),
 ) -> AnyElement {
-    let mut filter = seg_group(t);
-    for f in SkinFilter::ALL {
-        let cb = on_action.clone();
-        filter = filter.child(
-            seg_btn(
-                gpui::ElementId::Name(format!("skf-{}", f.label()).into()),
-                f.label(),
-                state.skin_filter == f,
-                t,
-            )
-            .on_click(move |_, w, cx| cb(Action::SetSkinFilter(f), w, cx)),
-        );
-    }
     let skins: Vec<SkinId> = SkinId::ALL
         .into_iter()
         .filter(|&s| state.skin_filter == SkinFilter::All || s.category() == state.skin_filter)
         .collect();
 
-    let mut grid = div().flex().flex_col().gap(px(12.));
-    for pair in skins.chunks(2) {
-        let mut row = div().flex().gap(px(12.)).w_full();
-        for &sk in pair {
-            let active = state.skin == sk;
-            let cb = on_action.clone();
-            row = row.child(
-                div()
-                    .id(gpui::ElementId::Name(format!("sk-{}", sk.name()).into()))
-                    .flex_1()
-                    .min_w_0()
-                    .flex()
-                    .flex_col()
-                    .gap(px(10.))
-                    .p(px(12.))
-                    .rounded(px(8.))
-                    .bg(c(t.card))
-                    .border_1()
-                    .border_color(c(if active { t.accent } else { t.stroke }))
-                    .cursor_pointer()
-                    .hover(move |s| {
-                        s.border_color(c(if active { t.accent } else { t.stroke_strong }))
-                    })
-                    .on_click(move |_, w, cx| cb(Action::SetSkin(sk), w, cx))
-                    .child(
-                        div()
-                            .flex()
-                            .items_center()
-                            .justify_between()
-                            .child(
-                                div()
-                                    .flex()
-                                    .flex_col()
-                                    .child(
-                                        div()
-                                            .font_weight(FontWeight::SEMIBOLD)
-                                            .text_color(c(t.text))
-                                            .child(sk.name()),
-                                    )
-                                    .child(
-                                        div()
-                                            .text_size(px(11.))
-                                            .text_color(c(t.text_3))
-                                            .child(sk.desc()),
-                                    ),
-                            )
-                            .child(badge_sm(
-                                if active { "Active" } else { "Use" },
-                                if active {
-                                    BadgeTone::Ok
-                                } else {
-                                    BadgeTone::Neutral
-                                },
-                                false,
-                                t,
-                            )),
-                    )
-                    .child(
-                        zebra_well(t)
-                            .p(px(12.))
-                            .flex()
-                            .justify_center()
-                            .overflow_hidden()
-                            .child(render_popup(
-                                state,
-                                PopupOpts {
-                                    skin: sk,
-                                    live: false,
-                                    interactive: false,
-                                    fillets: None,
-                                    external_fillets: false,
-                                    scaled: false,
-                                    id_prefix: "sk-prev",
-                                    max_width: Some(300.),
-                                    fill_window: false,
-                                },
-                                on_action.clone(),
-                            )),
-                    ),
-            );
-        }
-        if pair.len() == 1 {
-            row = row.child(div().flex_1());
-        }
-        grid = grid.child(row);
-    }
-
-    div()
+    let mut strip = div()
+        .id("st-skins-strip")
         .flex()
-        .flex_col()
         .gap(px(12.))
-        .child(div().flex().child(filter))
-        .child(grid)
-        .into_any_element()
+        .overflow_x_scroll()
+        .pb(px(4.));
+    for sk in skins {
+        let active = state.skin == sk;
+        let cb = on_action.clone();
+        strip = strip.child(
+            div()
+                .id(gpui::ElementId::Name(format!("sk-{}", sk.name()).into()))
+                .w(px(276.))
+                .flex_none()
+                .flex()
+                .flex_col()
+                .gap(px(10.))
+                .p(px(12.))
+                .rounded(px(12.))
+                .bg(c(t.card))
+                .border_1()
+                .border_color(c(if active { t.accent } else { t.stroke }))
+                .cursor_pointer()
+                .hover(move |s| {
+                    s.border_color(c(if active { t.accent } else { t.stroke_strong }))
+                })
+                .on_click(move |_, w, cx| cb(Action::SetSkin(sk), w, cx))
+                .child(
+                    div()
+                        .text_size(px(12.5))
+                        .font_weight(FontWeight::SEMIBOLD)
+                        .text_color(c(t.text))
+                        .child(sk.name()),
+                )
+                .child(
+                    zebra_well(t)
+                        .h(px(176.))
+                        .p(px(10.))
+                        .flex()
+                        .items_center()
+                        .justify_center()
+                        .overflow_hidden()
+                        .child(render_popup(
+                            state,
+                            PopupOpts {
+                                skin: sk,
+                                live: false,
+                                interactive: false,
+                                fillets: None,
+                                external_fillets: false,
+                                scaled: false,
+                                id_prefix: "sk-prev",
+                                max_width: Some(252.),
+                                fill_window: false,
+                            },
+                            on_action.clone(),
+                        )),
+                ),
+        );
+    }
+    strip.into_any_element()
 }
 
-fn render_readout_tab(
+fn render_taskbar_dock(
     state: &AppState,
     t: ShellTokens,
     on_action: &(impl Fn(Action, &mut gpui::Window, &mut gpui::App) + 'static + Clone),
 ) -> AnyElement {
     let th = state.active_theme();
-    let mut grid = div().flex().flex_col().gap(px(12.));
-    for pair in ReadoutId::ALL.chunks(2) {
-        let mut row = div().flex().gap(px(12.)).w_full();
-        for &rd in pair {
-            let active = state.readout == rd;
-            let cb = on_action.clone();
-            row = row.child(
-                div()
-                    .id(gpui::ElementId::Name(format!("rd-{}", rd.name()).into()))
-                    .flex_1()
-                    .min_w_0()
-                    .flex()
-                    .flex_col()
-                    .gap(px(10.))
-                    .p(px(14.))
-                    .rounded(px(8.))
-                    .bg(c(t.card))
-                    .border_1()
-                    .border_color(c(if active { t.accent } else { t.stroke }))
-                    .cursor_pointer()
-                    .hover(move |s| {
-                        s.border_color(c(if active { t.accent } else { t.stroke_strong }))
-                    })
-                    .on_click(move |_, w, cx| cb(Action::SetReadout(rd), w, cx))
-                    .child(
-                        div()
-                            .flex()
-                            .items_start()
-                            .justify_between()
-                            .child(
-                                div()
-                                    .flex()
-                                    .flex_col()
-                                    .child(
-                                        div()
-                                            .font_weight(FontWeight::SEMIBOLD)
-                                            .text_color(c(t.text))
-                                            .child(rd.name()),
-                                    )
-                                    .child(
-                                        div()
-                                            .text_size(px(11.))
-                                            .text_color(c(t.text_3))
-                                            .child(rd.desc()),
-                                    ),
-                            )
-                            .when(active, |d| {
-                                d.child(badge_sm("Active", BadgeTone::Ok, false, t))
-                            }),
-                    )
-                    .child(
-                        div()
-                            .w_full()
-                            .flex()
-                            .items_center()
-                            .justify_between()
-                            .px(px(12.))
-                            .py(px(7.))
-                            .rounded(px(6.))
-                            .bg(c(t.card_solid))
-                            .border_1()
-                            .border_color(c(t.stroke))
-                            .child(
-                                div()
-                                    .flex()
-                                    .gap(px(6.))
-                                    .child(
-                                        div()
-                                            .size(px(14.))
-                                            .rounded(px(3.))
-                                            .bg(rgb_a(t.text >> 8, 0.12)),
-                                    )
-                                    .child(
-                                        div()
-                                            .size(px(14.))
-                                            .rounded(px(3.))
-                                            .bg(rgb_a(t.text >> 8, 0.12)),
-                                    ),
-                            )
-                            .child(
-                                div()
-                                    .flex()
-                                    .items_center()
-                                    .gap(px(8.))
-                                    .child(
-                                        div()
-                                            .px(px(8.))
-                                            .py(px(4.))
-                                            .rounded(px(5.))
-                                            .bg(rgb(th.bg))
-                                            .child(render_readout(state, rd, true)),
-                                    )
-                                    .child(
-                                        div()
-                                            .text_size(px(10.))
-                                            .text_color(c(t.text_3))
-                                            .child("3:42 PM"),
-                                    ),
-                            ),
-                    ),
-            );
-        }
-        if pair.len() == 1 {
-            row = row.child(div().flex_1());
-        }
-        grid = grid.child(row);
+    let mut strip = div()
+        .id("st-taskbar-strip")
+        .flex()
+        .gap(px(12.))
+        .overflow_x_scroll()
+        .pb(px(4.));
+    for rd in ReadoutId::ALL {
+        let active = state.readout == rd;
+        let cb = on_action.clone();
+        strip = strip.child(
+            div()
+                .id(gpui::ElementId::Name(format!("rd-{}", rd.name()).into()))
+                .w(px(276.))
+                .flex_none()
+                .flex()
+                .flex_col()
+                .gap(px(10.))
+                .p(px(12.))
+                .rounded(px(12.))
+                .bg(c(t.card))
+                .border_1()
+                .border_color(c(if active { t.accent } else { t.stroke }))
+                .cursor_pointer()
+                .hover(move |s| {
+                    s.border_color(c(if active { t.accent } else { t.stroke_strong }))
+                })
+                .on_click(move |_, w, cx| cb(Action::SetReadout(rd), w, cx))
+                .child(
+                    div()
+                        .text_size(px(12.5))
+                        .font_weight(FontWeight::SEMIBOLD)
+                        .text_color(c(t.text))
+                        .child(rd.name()),
+                )
+                .child(
+                    zebra_well(t)
+                        .h(px(176.))
+                        .p(px(12.))
+                        .flex()
+                        .flex_col()
+                        .items_center()
+                        .justify_between()
+                        .child(
+                            div()
+                                .flex_1()
+                                .flex()
+                                .items_center()
+                                .justify_center()
+                                .child(
+                                    div()
+                                        .px(px(14.))
+                                        .py(px(10.))
+                                        .rounded(px(10.))
+                                        .bg(rgb(th.bg))
+                                        .border_1()
+                                        .border_color(c(t.stroke_strong))
+                                        .child(render_readout(state, rd, true)),
+                                ),
+                        )
+                        .child(
+                            div()
+                                .w_full()
+                                .px(px(10.))
+                                .py(px(6.))
+                                .rounded(px(6.))
+                                .bg(rgb_a(t.card_solid >> 8, 0.92))
+                                .border_1()
+                                .border_color(c(t.stroke))
+                                .flex()
+                                .items_center()
+                                .justify_between()
+                                .child(
+                                    div()
+                                        .flex()
+                                        .items_center()
+                                        .gap(px(6.))
+                                        .child(
+                                            div()
+                                                .px(px(6.))
+                                                .py(px(2.))
+                                                .rounded(px(4.))
+                                                .bg(rgb(th.bg))
+                                                .child(render_readout(state, rd, true)),
+                                        ),
+                                )
+                                .child(
+                                    div()
+                                        .text_size(px(9.5))
+                                        .text_color(c(t.text_3))
+                                        .child("3:42 PM"),
+                                ),
+                        ),
+                ),
+        );
     }
-    grid.into_any_element()
+    strip.into_any_element()
+}
+
+fn render_layout_dock(
+    state: &AppState,
+    t: ShellTokens,
+    on_action: &(impl Fn(Action, &mut gpui::Window, &mut gpui::App) + 'static + Clone),
+) -> AnyElement {
+    let on_u0 = on_action.clone();
+    let on_u1 = on_action.clone();
+    let on_c0 = on_action.clone();
+    let on_c1 = on_action.clone();
+    let on_cred = on_action.clone();
+    let on_rm = on_action.clone();
+
+    let mut delay_seg = seg_group(t);
+    for ms in [200u32, 350, 600] {
+        let cb = on_action.clone();
+        delay_seg = delay_seg.child(
+            seg_btn(
+                gpui::ElementId::Name(format!("st-delay-{ms}").into()),
+                format!("{ms} ms"),
+                state.delay_ms == ms,
+                t,
+            )
+            .on_click(move |_, w, cx| cb(Action::SetHotDelay(ms), w, cx)),
+        );
+    }
+
+    let row = |lbl: &'static str, ctrl: AnyElement, border_top: bool| {
+        div()
+            .flex()
+            .items_center()
+            .justify_between()
+            .gap(px(12.))
+            .py(px(10.))
+            .when(border_top, |d| d.border_t_1().border_color(c(t.stroke)))
+            .child(
+                div()
+                    .text_size(px(12.5))
+                    .text_color(c(t.text_2))
+                    .child(lbl),
+            )
+            .child(ctrl)
+    };
+
+    div()
+        .flex()
+        .gap(px(20.))
+        .items_center()
+        .child(interactive_monitor(
+            state.hot_enabled,
+            state.hot_position,
+            t,
+            on_action,
+        ))
+        .child(
+            div()
+                .flex_1()
+                .flex()
+                .flex_col()
+                .child(row(
+                    "Quota display",
+                    seg_group(t)
+                        .child(
+                            seg_btn("st-u-0", "Remaining", !state.show_used, t)
+                                .on_click(move |_, w, cx| on_u0(Action::SetShowUsed(false), w, cx)),
+                        )
+                        .child(
+                            seg_btn("st-u-1", "Used", state.show_used, t)
+                                .on_click(move |_, w, cx| on_u1(Action::SetShowUsed(true), w, cx)),
+                        )
+                        .into_any_element(),
+                    false,
+                ))
+                .child(row(
+                    "Reset time",
+                    seg_group(t)
+                        .child(
+                            seg_btn("st-c-0", "Countdown", !state.show_clock, t).on_click(
+                                move |_, w, cx| on_c0(Action::SetShowClock(false), w, cx),
+                            ),
+                        )
+                        .child(
+                            seg_btn("st-c-1", "Clock", state.show_clock, t)
+                                .on_click(move |_, w, cx| on_c1(Action::SetShowClock(true), w, cx)),
+                        )
+                        .into_any_element(),
+                    true,
+                ))
+                .child(row("Trigger delay", delay_seg.into_any_element(), true))
+                .child(row(
+                    "Resets & credits",
+                    toggle_switch("st-cred", state.show_credits, state.reduced_motion, t)
+                        .on_click(move |_, w, cx| on_cred(Action::ToggleCredits, w, cx))
+                        .into_any_element(),
+                    true,
+                ))
+                .child(row(
+                    "Reduced motion",
+                    toggle_switch("st-rm", state.reduced_motion, state.reduced_motion, t)
+                        .on_click(move |_, w, cx| on_rm(Action::ToggleReducedMotion, w, cx))
+                        .into_any_element(),
+                    true,
+                )),
+        )
+        .into_any_element()
+}
+
+fn interactive_monitor(
+    enabled: bool,
+    selected: HotPosition,
+    t: ShellTokens,
+    on_action: &(impl Fn(Action, &mut gpui::Window, &mut gpui::App) + 'static + Clone),
+) -> AnyElement {
+    let mut mon = div()
+        .relative()
+        .w(px(340.))
+        .h(px(210.))
+        .flex_none()
+        .rounded(px(10.))
+        .bg(c(t.mica))
+        .border_2()
+        .border_color(c(t.stroke_strong))
+        .overflow_hidden()
+        .when(!enabled, |d| d.opacity(0.42))
+        .child(
+            div()
+                .absolute()
+                .left_0()
+                .right_0()
+                .bottom_0()
+                .h(px(14.))
+                .bg(c(t.card_solid)),
+        );
+
+    for pos in HotPosition::ALL {
+        let active = selected == pos;
+        let cb = on_action.clone();
+        let mut z = div()
+            .id(gpui::ElementId::Name(
+                format!("mon-zone-{}", pos.short()).into(),
+            ))
+            .absolute()
+            .flex()
+            .items_center()
+            .justify_center()
+            .text_size(px(10.))
+            .font_weight(if active {
+                FontWeight::BOLD
+            } else {
+                FontWeight::MEDIUM
+            })
+            .border_1()
+            .cursor_pointer()
+            .when(active, |d| {
+                d.bg(c(t.accent))
+                    .text_color(c(t.accent_text))
+                    .border_color(c(t.accent))
+            })
+            .when(!active, |d| {
+                d.bg(c(t.layer))
+                    .text_color(c(t.text_3))
+                    .border_color(c(t.stroke_strong))
+                    .hover(move |s| s.border_color(c(t.accent)).text_color(c(t.text)))
+            })
+            .on_click(move |_, w, cx| cb(Action::SetHotPosition(pos), w, cx))
+            .child(pos.short());
+
+        z = match pos {
+            HotPosition::TopLeft => z.top_0().left_0().w(px(50.)).h(px(30.)).rounded_br(px(10.)),
+            HotPosition::TopCenter => z
+                .top_0()
+                .left(px(134.))
+                .w(px(72.))
+                .h(px(24.))
+                .rounded_b(px(10.)),
+            HotPosition::TopRight => z
+                .top_0()
+                .right_0()
+                .w(px(50.))
+                .h(px(30.))
+                .rounded_bl(px(10.)),
+            HotPosition::MiddleLeft => z
+                .left_0()
+                .top(px(70.))
+                .w(px(26.))
+                .h(px(62.))
+                .rounded_r(px(10.)),
+            HotPosition::MiddleRight => z
+                .right_0()
+                .top(px(70.))
+                .w(px(26.))
+                .h(px(62.))
+                .rounded_l(px(10.)),
+            HotPosition::BottomLeft => z
+                .bottom_0()
+                .left_0()
+                .w(px(50.))
+                .h(px(30.))
+                .rounded_tr(px(10.)),
+            HotPosition::BottomCenter => z
+                .bottom_0()
+                .left(px(134.))
+                .w(px(72.))
+                .h(px(24.))
+                .rounded_t(px(10.)),
+            HotPosition::BottomRight => z
+                .bottom_0()
+                .right_0()
+                .w(px(50.))
+                .h(px(30.))
+                .rounded_tl(px(10.)),
+        };
+        mon = mon.child(z);
+    }
+
+    mon.into_any_element()
 }

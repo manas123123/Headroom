@@ -1,3 +1,5 @@
+#![allow(dead_code)]
+
 use crate::{
     analytics::VelocityStat,
     domain::{ProviderId, QuotaWindow},

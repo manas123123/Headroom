@@ -139,6 +139,7 @@ impl ProviderPlugin for ProviderFixture {
     }
 }
 
+#[allow(dead_code)]
 pub fn provider_color(id: ProviderId, active: &[ProviderId]) -> u32 {
     const SERIES: [u32; 9] = [
         0x60cdff, 0x4ade80, 0xfacc15, 0xc084fc, 0xfb7185, 0x2dd4bf, 0xfb923c, 0x818cf8, 0xf472b6,
