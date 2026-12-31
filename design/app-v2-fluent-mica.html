@@ -1815,8 +1815,8 @@ function pageOverview() {
           <button type="button" class="ov-cap-btn chev" data-action="ov-studio" data-t="skins" aria-label="Customize popup skin"><svg viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M6.2 3.8L10.4 8L6.2 12.2" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
         </div>
       </div>
-      <div class="dash-surface-stage" style="padding:10px">
-        <div style="transform:scale(0.86);transform-origin:center center;pointer-events:none">${renderPopup(st.skin,{live:false})}</div>
+      <div class="dash-surface-stage" style="padding:12px;height:290px;overflow:hidden">
+        <div style="transform:scale(0.84);transform-origin:center center;pointer-events:none;display:flex;align-items:center;justify-content:center">${renderPopup(st.skin,{live:true,pageIdx:0})}</div>
       </div>
     </div>
     <div class="dash-surface-stack">
@@ -1825,8 +1825,8 @@ function pageOverview() {
           <span>Taskbar Readout · ${esc(st.readout)}</span>
           <div class="ov-cap"><button type="button" class="ov-cap-btn chev" data-action="ov-studio" data-t="taskbar" aria-label="Customize taskbar readout"><svg viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M6.2 3.8L10.4 8L6.2 12.2" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></button></div>
         </div>
-        <div class="dash-surface-stage" style="min-height:84px">
-          <div style="padding:9px 14px;border-radius:10px;background:var(--card-solid);border:1px solid var(--stroke-strong);box-shadow:0 8px 20px rgba(0,0,0,0.22);display:inline-flex;align-items:center">${renderReadout(st.readout, true)}</div>
+        <div class="dash-surface-stage" style="min-height:96px;padding:12px 16px;overflow:hidden">
+          <div style="padding:9px 14px;border-radius:10px;background:var(--card-solid);border:1px solid var(--stroke-strong);box-shadow:0 8px 20px rgba(0,0,0,0.22);display:inline-flex;align-items:center;max-width:100%;overflow:hidden">${renderReadout(st.readout, false)}</div>
         </div>
         <div class="dash-surface-foot">
           <span>${st.trayOnly?'Tray only':'Pinned taskbar'}</span>
