@@ -170,7 +170,7 @@ impl HeadroomApp {
                     self.closing.alert_panel = true;
                     cx.spawn(async move |this, cx| {
                         cx.background_executor()
-                            .timer(std::time::Duration::from_millis(150))
+                            .timer(std::time::Duration::from_millis(crate::design::MS_ACCORDION))
                             .await;
                         let _ = this.update(cx, |app, cx| {
                             app.closing.alert_panel = false;
@@ -245,18 +245,29 @@ impl HeadroomApp {
                 action,
                 Action::Navigate(_)
                     | Action::SetStudioTab(_)
+                    | Action::SetHotPosition(_)
+                    | Action::ToggleCustomThemePanel
                     | Action::InsightsSetHmMode(_)
+                    | Action::InsightsSetWindow(_)
+                    | Action::InsightsSetRange(_)
                     | Action::InsightsToggleCustomize
                     | Action::ToggleProvider(_)
+                    | Action::SetProviderFilter(_)
+                    | Action::ResetProviderFilters
                     | Action::ToggleSourceMenu(_)
                     | Action::ToggleHotCorner
                     | Action::ToggleAlert
                     | Action::ToggleAlertReset
+                    | Action::ToggleAlert5h
+                    | Action::ToggleAlertWk
+                    | Action::ToggleAlertOverride(_)
+                    | Action::ToggleAlertOverrideMute(_)
                     | Action::ToggleCredits
                     | Action::ToggleReducedMotion
                     | Action::ToggleHoverOpen
                     | Action::ToggleLaunchAtSignin
                     | Action::ToggleRecordHistory
+                    | Action::ToggleDebugLog
                     | Action::SendTestToast
                     | Action::DismissToast
                     | Action::ClosePopup
@@ -264,11 +275,20 @@ impl HeadroomApp {
                     | Action::TogglePopup
                     | Action::TogglePopupMenu
                     | Action::ToggleSidebar
+                    | Action::StepPopupPage(_)
+                    | Action::SetPopupPage(_)
+                    | Action::AskClearHistory
+                    | Action::AskResetAllSettings
+                    | Action::CancelModal
             ) {
-            260
+            420
         } else if matches!(
             action,
-            Action::SetPopupScale(_) | Action::SetAlertThreshold(_) | Action::SetCustomColor { .. }
+            Action::SetPopupScale(_)
+                | Action::SetAlertThreshold(_)
+                | Action::SetAlert5hPct(_)
+                | Action::SetAlertWkPct(_)
+                | Action::SetCustomColor { .. }
         ) {
             16
         } else {
@@ -468,6 +488,12 @@ impl HeadroomApp {
                         .size(px(6.))
                         .rounded_full()
                         .bg(rgb(0xf59e0b))
+                        .shadow(vec![gpui::BoxShadow {
+                            color: rgb_a(0xf59e0b, 0.65).into(),
+                            offset: gpui::point(px(0.), px(0.)),
+                            blur_radius: px(6.),
+                            spread_radius: px(0.),
+                        }])
                         .flex_none(),
                 );
             }
@@ -479,7 +505,13 @@ impl HeadroomApp {
                     .right(px(9.))
                     .size(px(6.))
                     .rounded_full()
-                    .bg(rgb(0xf59e0b)),
+                    .bg(rgb(0xf59e0b))
+                    .shadow(vec![gpui::BoxShadow {
+                        color: rgb_a(0xf59e0b, 0.65).into(),
+                        offset: gpui::point(px(0.), px(0.)),
+                        blur_radius: px(6.),
+                        spread_radius: px(0.),
+                    }]),
             );
         }
         row
@@ -641,8 +673,39 @@ impl Render for HeadroomApp {
                 })
         };
 
-        let sidebar = div()
-            .w(px(if collapsed { 58. } else { 204. }))
+        let sb_from_w = if collapsed { 204.0 } else { 58.0 };
+        let sb_to_w = if collapsed { 58.0 } else { 204.0 };
+        let sb_anim = {
+            use std::cell::RefCell;
+            use std::time::Instant;
+            thread_local! {
+                static SB_CACHE: RefCell<(bool, Option<Instant>)> = const { RefCell::new((false, None)) };
+            }
+            let dur = dur_ms(180, self.state.reduced_motion);
+            SB_CACHE.with(|c| {
+                let mut st = c.borrow_mut();
+                if st.0 != collapsed {
+                    st.0 = collapsed;
+                    if self.state.reduced_motion {
+                        st.1 = None;
+                        false
+                    } else {
+                        st.1 = Some(Instant::now());
+                        true
+                    }
+                } else if let Some(t0) = st.1 {
+                    if !self.state.reduced_motion && t0.elapsed() < dur {
+                        true
+                    } else {
+                        st.1 = None;
+                        false
+                    }
+                } else {
+                    false
+                }
+            })
+        };
+        let sidebar_base = div()
             .flex_none()
             .h_full()
             .flex()
@@ -652,6 +715,18 @@ impl Render for HeadroomApp {
             .child(sidebar_header)
             .child(nav)
             .child(nav_foot);
+        let sidebar = if sb_anim {
+            sidebar_base
+                .with_animation(
+                    gpui::ElementId::Name(format!("sb-w-{collapsed}").into()),
+                    Animation::new(dur_ms(180, self.state.reduced_motion))
+                        .with_easing(ease_out_quint()),
+                    move |el, d| el.w(px(sb_from_w + (sb_to_w - sb_from_w) * d)),
+                )
+                .into_any_element()
+        } else {
+            sidebar_base.w(px(sb_to_w)).into_any_element()
+        };
 
         // Top bar (clean Win11 caption controls)
         let on_min = on_action.clone();
@@ -747,10 +822,14 @@ impl Render for HeadroomApp {
 
         // Active page body (capped at 1320px centered canvas)
         let sidebar_w = if collapsed { 58. } else { 204. };
-        let content_width = (f32::from(window.viewport_size().width) - sidebar_w - 64.)
-            .min(1320.)
-            .max(320.);
+        let viewport_w = f32::from(window.viewport_size().width);
+        let viewport_h = f32::from(window.viewport_size().height) - 40.;
+        let content_width = (viewport_w - sidebar_w - 64.).min(1320.).max(320.);
         let scale_factor = window.scale_factor();
+        let center_page = matches!(
+            self.state.page,
+            Page::Overview | Page::Insights | Page::Studio | Page::Settings
+        );
         let page_el = match self.state.page {
             Page::Overview => {
                 render_overview(&self.state, t, content_width, scale_factor, &on_action)
@@ -776,7 +855,10 @@ impl Render for HeadroomApp {
             .mx_auto()
             .flex()
             .flex_col()
-            .gap(px(16.));
+            .gap(px(16.))
+            .when(center_page, |d| {
+                d.min_h(px((viewport_h - 44.).max(560.))).justify_center()
+            });
         let notice_is_closing = self.state.notice.is_none() && self.closing.notice.is_some();
         if let Some(msg) = self.state.notice.as_ref().or(self.closing.notice.as_ref()) {
             let on_dis = on_action.clone();
@@ -828,6 +910,10 @@ impl Render for HeadroomApp {
                 |el, d| el.opacity(0.25 + 0.75 * d).mt(px(8. * (1.0 - d))),
             ),
         );
+        if center_page {
+            // Balance the attached page title so the cards body sits truly centered vertically.
+            inner = inner.child(div().h(px(46.)).flex_none());
+        }
 
         let content_pane = div()
             .flex_1()
@@ -847,8 +933,8 @@ impl Render for HeadroomApp {
                     .flex_1()
                     .overflow_y_scroll()
                     .px(px(32.))
-                    .pt(px(6.))
-                    .pb(px(56.))
+                    .pt(px(12.))
+                    .pb(px(32.))
                     .child(inner),
             );
 
@@ -1140,7 +1226,19 @@ impl Render for HeadroomApp {
                                         f_btn("modal-confirm", confirm_lbl, BtnVariant::Danger, BtnSize::Sm, t)
                                             .on_click(move |_, w, cx| on_confirm(confirm_act.clone(), w, cx)),
                                     ),
+                            )
+                            .with_animation(
+                                gpui::ElementId::Name(format!("modal-in-{modal:?}").into()),
+                                Animation::new(dur_ms(200, self.state.reduced_motion))
+                                    .with_easing(ease_out_quint()),
+                                |el, d| el.opacity(d).mt(px(8. * (1.0 - d))),
                             ),
+                    )
+                    .with_animation(
+                        gpui::ElementId::Name(format!("modal-bd-in-{modal:?}").into()),
+                        Animation::new(dur_ms(160, self.state.reduced_motion))
+                            .with_easing(ease_out_quint()),
+                        |el, d| el.opacity(d),
                     ),
             );
         }

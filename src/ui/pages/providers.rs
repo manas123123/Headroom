@@ -360,10 +360,25 @@ pub fn render_providers(
             ((content_width - 12. * (enabled_cols - 1) as f32) / enabled_cols as f32).max(300.);
         page = page.child(section_lbl("Enabled", t));
         let mut grid = div().grid().grid_cols(enabled_cols).gap(px(12.)).w_full();
-        for &id in &enabled {
-            grid = grid.child(div().w_full().min_w_0().child(render_enabled_card(
-                state, id, card_w, t, closing, on_action,
-            )));
+        for (idx, &id) in enabled.iter().enumerate() {
+            let delay = (idx.min(8) as f32) * 0.05;
+            grid = grid.child(
+                div()
+                    .w_full()
+                    .min_w_0()
+                    .child(render_enabled_card(
+                        state, id, card_w, t, closing, on_action,
+                    ))
+                    .with_animation(
+                        gpui::ElementId::Name(format!("prov-en-in-{}", id.0).into()),
+                        Animation::new(dur_ms(280, state.reduced_motion))
+                            .with_easing(ease_out_quint()),
+                        move |el, d| {
+                            let p = ((d - delay) / (1.0 - delay)).clamp(0.0, 1.0);
+                            el.opacity(p).mt(px(10. * (1.0 - p)))
+                        },
+                    ),
+            );
         }
         page = page.child(grid);
     }
@@ -371,9 +386,10 @@ pub fn render_providers(
     if !available.is_empty() {
         page = page.child(section_lbl("Available", t));
         let mut grid = div().grid().grid_cols(avail_cols).gap(px(12.)).w_full();
-        for &id in &available {
+        for (idx, &id) in available.iter().enumerate() {
             let meta = registry::get(id).meta;
             let cb = on_action.clone();
+            let delay = (idx.min(8) as f32) * 0.04;
             grid = grid.child(
                 div()
                     .id(gpui::ElementId::Name(format!("pavail-{}", id.0).into()))
@@ -436,6 +452,15 @@ pub fn render_providers(
                             .text_color(c(t.text))
                             .whitespace_nowrap()
                             .child("+ Add"),
+                    )
+                    .with_animation(
+                        gpui::ElementId::Name(format!("prov-av-in-{}", id.0).into()),
+                        Animation::new(dur_ms(260, state.reduced_motion))
+                            .with_easing(ease_out_quint()),
+                        move |el, d| {
+                            let p = ((d - delay) / (1.0 - delay)).clamp(0.0, 1.0);
+                            el.opacity(p).mt(px(8. * (1.0 - p)))
+                        },
                     ),
             );
         }
@@ -753,9 +778,23 @@ fn render_enabled_card(
                                 .child(
                                     div()
                                         .h_full()
-                                        .w(relative(f32::from(q.remaining.unwrap_or(0)) / 100.0))
                                         .rounded_full()
-                                        .bg(c(fill_col)),
+                                        .bg(c(fill_col))
+                                        .with_animation(
+                                            gpui::ElementId::Name(
+                                                format!("prov-bar-{}-{wi}", id.0).into(),
+                                            ),
+                                            Animation::new(dur_ms(420, state.reduced_motion))
+                                                .with_easing(ease_out_quint()),
+                                            {
+                                                let target = f32::from(q.remaining.unwrap_or(0)) / 100.0;
+                                                let delay = 0.15 + (wi as f32) * 0.08;
+                                                move |el, d| {
+                                                    let p = ((d - delay) / (1.0 - delay)).clamp(0.0, 1.0);
+                                                    el.w(relative(target * p))
+                                                }
+                                            },
+                                        ),
                                 ),
                         ),
                 );

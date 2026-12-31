@@ -37,5 +37,6 @@ pub fn seg_btn(
             d.text_color(c(t.text_2))
                 .hover(move |s| s.text_color(c(t.text)))
         })
+        .active(move |s| s.opacity(0.82))
         .child(label.into())
 }

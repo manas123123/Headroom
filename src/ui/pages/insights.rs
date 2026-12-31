@@ -1,5 +1,5 @@
 use crate::{
-    design::{ShellTokens, c, rgb_a},
+    design::{ShellTokens, c, dur_ms, rgb_a},
     domain::{InsightsRange, Page, ProviderId},
     providers::registry,
     state::{Action, AppState},
@@ -9,7 +9,10 @@ use crate::{
         seg_group, subtitle, svg_hex_alpha, svg_icon,
     },
 };
-use gpui::{AnyElement, FontWeight, div, prelude::*, px, relative, rgb};
+use gpui::{
+    Animation, AnimationExt, AnyElement, FontWeight, div, ease_out_quint, prelude::*, px,
+    relative, rgb,
+};
 use std::f32::consts::PI;
 
 struct CycleEntry {
@@ -28,6 +31,7 @@ struct TimelineSeries {
     end_rem: u8,
     seg_polys: Vec<Vec<(f32, f32)>>,
     reset_jumps: Vec<(f32, f32)>,
+    step_vals: Vec<u8>,
 }
 
 pub fn render_insights(
@@ -154,6 +158,7 @@ pub fn render_insights(
         let base_used = 100u8.saturating_sub(end_rem);
         let mut seg_polys = Vec::new();
         let mut reset_jumps = Vec::new();
+        let mut step_vals = vec![end_rem; n + 1];
 
         for ci in 0..(seg_bounds.len() - 1) {
             let a = seg_bounds[ci];
@@ -218,6 +223,7 @@ pub fn render_insights(
                     raw.round().clamp(f32::from(target_min), f32::from(prev)) as u8
                 };
                 prev = v;
+                step_vals[i] = v;
                 coords.push((
                     (i as f32 / n as f32) * w_svg,
                     (1.0 - f32::from(v) / 100.0) * h_svg,
@@ -241,6 +247,7 @@ pub fn render_insights(
             end_rem,
             seg_polys,
             reset_jumps,
+            step_vals,
         });
     }
 
@@ -635,8 +642,129 @@ pub fn render_insights(
                 .bg(rgb(s.col)),
         );
     }
+    // Interactive hover columns & floating tooltip (matches HTML .ins-tl-tip)
+    let mut hover_layer = div().absolute().inset_0().flex();
+    for hi in 0..=crate::analytics::burndown::HIST_STEPS {
+        let on_enter = on_action.clone();
+        let on_leave = on_action.clone();
+        hover_layer = hover_layer.child(
+            div()
+                .id(gpui::ElementId::Name(format!("ins-tl-hv-{hi}").into()))
+                .flex_1()
+                .h_full()
+                .on_hover(move |hovered, w, cx| {
+                    if *hovered {
+                        on_enter(Action::InsightsHoverBurndownEnter(hi), w, cx);
+                    } else {
+                        on_leave(Action::InsightsHoverBurndownLeave(hi), w, cx);
+                    }
+                }),
+        );
+    }
+    plot = plot.child(hover_layer);
+    if let Some(hi) = state.ins_bd_hover
+        && !tl_empty
+    {
+        let frac = hi as f32 / crate::analytics::burndown::HIST_STEPS as f32;
+        let sample_idx = ((frac * n as f32).round() as usize).min(n);
+        let tip_hdr = if hi == crate::analytics::burndown::HIST_STEPS {
+            "Now".to_string()
+        } else {
+            let rem_f = 1.0 - frac;
+            match range {
+                InsightsRange::H24 => format!("{}h ago", (rem_f * 24.0).round().max(1.0) as u32),
+                InsightsRange::D7 => format!("{:.1}d ago", rem_f * 7.0),
+                InsightsRange::D30 => format!("{}d ago", (rem_f * 30.0).round().max(1.0) as u32),
+                InsightsRange::D90 => format!("{}d ago", (rem_f * 90.0).round().max(1.0) as u32),
+                InsightsRange::Y1 => format!("{}mo ago", (rem_f * 12.0).round().max(1.0) as u32),
+                InsightsRange::All => format!("{}mo ago", (rem_f * 18.0).round().max(1.0) as u32),
+            }
+        };
+        plot = plot.child(
+            div()
+                .absolute()
+                .top_0()
+                .bottom_0()
+                .left(relative(frac))
+                .w(px(1.))
+                .bg(rgb_a(t.text >> 8, 0.28)),
+        );
+        for s in &series_list {
+            let v = s.step_vals[sample_idx];
+            plot = plot.child(
+                div()
+                    .absolute()
+                    .left(relative(frac))
+                    .top(relative(1.0 - f32::from(v) / 100.0))
+                    .ml(px(-4.))
+                    .mt(px(-4.))
+                    .size(px(8.))
+                    .rounded_full()
+                    .bg(rgb(s.col))
+                    .border_1()
+                    .border_color(c(t.card)),
+            );
+        }
+        let mut tip = div()
+            .absolute()
+            .top(px(8.))
+            .min_w(px(138.))
+            .p(px(9.))
+            .rounded(px(8.))
+            .bg(rgb_a(t.card_solid >> 8, 0.96))
+            .border_1()
+            .border_color(c(t.stroke_strong))
+            .shadow_lg()
+            .flex()
+            .flex_col()
+            .gap(px(4.))
+            .child(
+                div()
+                    .pb(px(3.))
+                    .border_b_1()
+                    .border_color(c(t.stroke))
+                    .text_size(px(10.))
+                    .text_color(c(t.text_3))
+                    .child(tip_hdr),
+            );
+        if hi >= 7 {
+            tip = tip.right(px(12.));
+        } else {
+            tip = tip.left(relative((frac + 0.03).min(0.75)));
+        }
+        for s in series_list.iter().take(5) {
+            let v = s.step_vals[sample_idx];
+            tip = tip.child(
+                div()
+                    .flex()
+                    .items_center()
+                    .justify_between()
+                    .gap(px(10.))
+                    .text_size(px(11.))
+                    .child(
+                        div()
+                            .flex()
+                            .items_center()
+                            .gap(px(5.))
+                            .text_color(c(t.text_2))
+                            .child(div().size(px(6.)).rounded_full().bg(rgb(s.col)))
+                            .child(registry::get(s.id).meta.short),
+                    )
+                    .child(
+                        div()
+                            .font_weight(FontWeight::SEMIBOLD)
+                            .text_color(c(t.text))
+                            .child(format!("{v}%")),
+                    ),
+            );
+        }
+        plot = plot.child(tip);
+    }
 
     let hero_card = f_card(t)
+        .h(px(292.))
+        .flex_none()
+        .overflow_hidden()
         .p(px(16.))
         .gap(px(12.))
         .child(
@@ -731,7 +859,9 @@ pub fn render_insights(
     let on_show_all = on_action.clone();
     let share_card = f_card(t)
         .flex_1()
+        .h_full()
         .min_w_0()
+        .overflow_hidden()
         .p(px(16.))
         .gap(px(12.))
         .child(
@@ -781,7 +911,16 @@ pub fn render_insights(
             } else {
                 format!("{} selected", sel.len())
             };
-            let mut list = div().flex_1().min_w_0().flex().flex_col().gap(px(6.));
+            let mut list = div()
+                .id("ins-share-list")
+                .flex_1()
+                .h_full()
+                .min_w_0()
+                .min_h_0()
+                .overflow_y_scroll()
+                .flex()
+                .flex_col()
+                .gap(px(6.));
             for &(id, pct, col) in &share_data {
                 let is_sel = !is_all && sel.contains(&id);
                 let is_muted = !is_all && !sel.contains(&id);
@@ -937,8 +1076,15 @@ pub fn render_insights(
         });
 
     // Bottom Right: Recent Cycles compact log
-    let mut cyc_list = div().flex_1().flex().flex_col().gap(px(6.));
-    for ce in &recent_cycles {
+    let mut cyc_list = div()
+        .id("ins-cyc-list")
+        .flex_1()
+        .min_h_0()
+        .overflow_y_scroll()
+        .flex()
+        .flex_col()
+        .gap(px(6.));
+    for (ci, ce) in recent_cycles.iter().enumerate() {
         let meta = registry::get(ce.id).meta;
         let when_str = if ce.is_current {
             "Now".to_string()
@@ -978,6 +1124,10 @@ pub fn render_insights(
                 .bg(rgb_a(t.text >> 8, 0.03))
                 .border_1()
                 .border_color(c(t.stroke))
+                .hover(move |s| {
+                    s.border_color(c(t.stroke_strong))
+                        .bg(rgb_a(t.text >> 8, 0.055))
+                })
                 .child(
                     div()
                         .flex()
@@ -1021,9 +1171,19 @@ pub fn render_insights(
                         .child(
                             div()
                                 .h_full()
-                                .w(relative((f32::from(ce.used) / 100.0).max(0.04)))
                                 .rounded_full()
-                                .bg(bar_col),
+                                .bg(bar_col)
+                                .with_animation(
+                                    gpui::ElementId::Name(
+                                        format!("ins-cb-{win}-{range:?}-{ci}").into(),
+                                    ),
+                                    Animation::new(dur_ms(320, state.reduced_motion))
+                                        .with_easing(ease_out_quint()),
+                                    {
+                                        let target = (f32::from(ce.used) / 100.0).max(0.04);
+                                        move |el, d| el.w(relative(target * d))
+                                    },
+                                ),
                         ),
                 )
                 .child(
@@ -1052,7 +1212,9 @@ pub fn render_insights(
 
     let cycles_card = f_card(t)
         .flex_1()
+        .h_full()
         .min_w_0()
+        .overflow_hidden()
         .p(px(16.))
         .gap(px(12.))
         .child(
@@ -1106,6 +1268,8 @@ pub fn render_insights(
         .flex()
         .gap(px(14.))
         .w_full()
+        .h(px(268.))
+        .flex_none()
         .child(share_card)
         .child(cycles_card);
 
@@ -1114,9 +1278,27 @@ pub fn render_insights(
         .flex_col()
         .gap(px(14.))
         .child(header)
-        .child(kpi_row)
-        .child(hero_card)
-        .child(bottom_row)
+        .child(kpi_row.with_animation(
+            gpui::ElementId::Name(format!("ins-kpi-{win}-{range:?}").into()),
+            Animation::new(dur_ms(220, state.reduced_motion)).with_easing(ease_out_quint()),
+            |el, d| el.opacity(0.25 + 0.75 * d).mt(px(6. * (1.0 - d))),
+        ))
+        .child(hero_card.with_animation(
+            gpui::ElementId::Name(format!("ins-hero-{win}-{range:?}").into()),
+            Animation::new(dur_ms(260, state.reduced_motion)).with_easing(ease_out_quint()),
+            |el, d| {
+                let p = ((d - 0.1) / 0.9).clamp(0.0, 1.0);
+                el.opacity(0.2 + 0.8 * p).mt(px(6. * (1.0 - p)))
+            },
+        ))
+        .child(bottom_row.with_animation(
+            gpui::ElementId::Name(format!("ins-bot-{win}-{range:?}").into()),
+            Animation::new(dur_ms(300, state.reduced_motion)).with_easing(ease_out_quint()),
+            |el, d| {
+                let p = ((d - 0.18) / 0.82).clamp(0.0, 1.0);
+                el.opacity(0.2 + 0.8 * p).mt(px(6. * (1.0 - p)))
+            },
+        ))
         .into_any_element()
 }
 
@@ -1142,6 +1324,7 @@ fn ins_kpi_card(
         .bg(c(t.card))
         .border_1()
         .border_color(c(t.stroke))
+        .hover(move |s| s.border_color(c(t.stroke_strong)))
         .child(
             div()
                 .flex()

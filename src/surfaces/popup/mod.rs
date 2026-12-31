@@ -8,7 +8,12 @@ use crate::{
     state::{Action, AppState},
     surfaces::popup::{fillets::notch_fillets, skins::render_skin_vis},
 };
-use std::{cell::RefCell, collections::HashMap, sync::Arc};
+use std::{cell::RefCell, collections::HashMap, sync::Arc, time::Instant};
+
+thread_local! {
+    static POPUP_PAGE_CACHE: RefCell<HashMap<String, (usize, f32, Option<Instant>)>> =
+        RefCell::new(HashMap::new());
+}
 
 use gpui::{
     Animation, AnimationExt, AnyElement, FontWeight, Image, ImageFormat, div, ease_out_quint, img,
@@ -266,7 +271,59 @@ pub fn render_popup(
         );
     }
 
-    root = root.child(cards_wrap);
+    let morph_dir = if opts.live && total_pages > 1 {
+        let key = opts.id_prefix.to_string();
+        let dur = crate::design::dur_ms(240, state.reduced_motion);
+        POPUP_PAGE_CACHE.with(|cache| {
+            let mut map = cache.borrow_mut();
+            match map.get_mut(&key) {
+                None => {
+                    map.insert(key, (cur_page, 1.0, None));
+                    None
+                }
+                Some((prev_page, prev_dir, anim_start)) => {
+                    if *prev_page != cur_page {
+                        let dir = if cur_page > *prev_page { 1.0 } else { -1.0 };
+                        *prev_page = cur_page;
+                        *prev_dir = dir;
+                        if state.reduced_motion {
+                            *anim_start = None;
+                            None
+                        } else {
+                            *anim_start = Some(Instant::now());
+                            Some(dir)
+                        }
+                    } else if let Some(t0) = *anim_start {
+                        if !state.reduced_motion && t0.elapsed() < dur {
+                            Some(*prev_dir)
+                        } else {
+                            *anim_start = None;
+                            None
+                        }
+                    } else {
+                        None
+                    }
+                }
+            }
+        })
+    } else {
+        None
+    };
+
+    if let Some(dir) = morph_dir {
+        let prefix = opts.id_prefix;
+        root = root.child(cards_wrap.with_animation(
+            gpui::ElementId::Name(format!("{prefix}-morph-p{cur_page}").into()),
+            Animation::new(crate::design::dur_ms(240, state.reduced_motion))
+                .with_easing(ease_out_quint()),
+            move |el, d| {
+                let p = 1.0 - d;
+                el.opacity(0.15 + 0.85 * d).ml(px(14. * dir * scale * p))
+            },
+        ));
+    } else {
+        root = root.child(cards_wrap);
+    }
 
     if !sample && total_pages > 1 {
         let mut pager = div()

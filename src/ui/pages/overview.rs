@@ -1,6 +1,6 @@
 use crate::{
     analytics::heatmap::{YEARLY_HM_COLORS, compute_yearly_heatmap},
-    design::{ShellTokens, c, rgb_a},
+    design::{ShellTokens, c, dur_ms, rgb_a},
     domain::{Page, StudioTab, format_display_summary},
     providers::registry,
     state::{Action, AppState},
@@ -13,7 +13,7 @@ use crate::{
         zebra_well,
     },
 };
-use gpui::{AnyElement, FontWeight, div, prelude::*, px, rgb};
+use gpui::{Animation, AnimationExt, AnyElement, FontWeight, div, ease_out_quint, prelude::*, px, rgb};
 
 pub fn render_overview(
     state: &AppState,
@@ -167,7 +167,11 @@ pub fn render_overview(
             lowest.map(|x| x.2.clock.unwrap_or("—").to_string()),
             t,
         ));
-    page = page.child(kpi_strip);
+    page = page.child(kpi_strip.with_animation(
+        "ov-kpi-in",
+        Animation::new(dur_ms(220, state.reduced_motion)).with_easing(ease_out_quint()),
+        |el, d| el.opacity(0.2 + 0.8 * d).mt(px(8. * (1.0 - d))),
+    ));
 
     // 2. Surface Bento (Popup Card left, Taskbar Readout + Hot Corner stacked right)
     let on_float = on_action.clone();
@@ -180,12 +184,15 @@ pub fn render_overview(
         .flex()
         .gap(px(14.))
         .w_full()
-        .min_h(px(420.))
+        .h(px(412.))
+        .flex_none()
         .child(
             f_card(t)
                 .id("ov-bento-popup")
                 .flex_1()
+                .h_full()
                 .min_w_0()
+                .overflow_hidden()
                 .gap(px(12.))
                 .p(px(16.))
                 .child(
@@ -225,7 +232,9 @@ pub fn render_overview(
                 .child(
                     zebra_well(t)
                         .flex_1()
-                        .min_h(px(330.))
+                        .min_h_0()
+                        .h_full()
+                        .overflow_hidden()
                         .p(px(14.))
                         .flex()
                         .items_center()
@@ -250,6 +259,7 @@ pub fn render_overview(
         .child(
             div()
                 .flex_1()
+                .h_full()
                 .min_w_0()
                 .flex()
                 .flex_col()
@@ -258,6 +268,8 @@ pub fn render_overview(
                     f_card(t)
                         .id("ov-bento-readout")
                         .flex_1()
+                        .min_h_0()
+                        .overflow_hidden()
                         .gap(px(10.))
                         .p(px(16.))
                         .child(
@@ -281,7 +293,8 @@ pub fn render_overview(
                         .child(
                             zebra_well(t)
                                 .flex_1()
-                                .min_h(px(104.))
+                                .min_h_0()
+                                .overflow_hidden()
                                 .flex()
                                 .items_center()
                                 .justify_center()
@@ -314,6 +327,8 @@ pub fn render_overview(
                     f_card(t)
                         .id("ov-bento-hotcorner")
                         .flex_1()
+                        .min_h_0()
+                        .overflow_hidden()
                         .gap(px(10.))
                         .p(px(16.))
                         .child(
@@ -362,13 +377,15 @@ pub fn render_overview(
                         .child(
                             zebra_well(t)
                                 .flex_1()
-                                .min_h(px(104.))
+                                .min_h_0()
+                                .overflow_hidden()
                                 .flex()
                                 .items_center()
                                 .justify_center()
                                 .child(mini_monitor_preview(
                                     state.hot_enabled,
                                     state.hot_position,
+                                    state.reduced_motion,
                                     t,
                                 )),
                         )
@@ -387,7 +404,14 @@ pub fn render_overview(
                         ),
                 ),
         );
-    page = page.child(bento);
+    page = page.child(bento.with_animation(
+        "ov-bento-in",
+        Animation::new(dur_ms(260, state.reduced_motion)).with_easing(ease_out_quint()),
+        |el, d| {
+            let p = ((d - 0.12) / 0.88).clamp(0.0, 1.0);
+            el.opacity(0.15 + 0.85 * p).mt(px(8. * (1.0 - p)))
+        },
+    ));
 
     // 3. Full-width 52-week Yearly Activity Heatmap (charcoal-to-coral ramp)
     let hm_inputs: Vec<_> = ids
@@ -523,7 +547,15 @@ pub fn render_overview(
                 .child(div().flex().gap(px(6.)).child(day_labels).child(grid)),
         );
 
-    page.child(hm_card).into_any_element()
+    page.child(hm_card.with_animation(
+        "ov-hm-in",
+        Animation::new(dur_ms(300, state.reduced_motion)).with_easing(ease_out_quint()),
+        |el, d| {
+            let p = ((d - 0.22) / 0.78).clamp(0.0, 1.0);
+            el.opacity(0.15 + 0.85 * p).mt(px(8. * (1.0 - p)))
+        },
+    ))
+    .into_any_element()
 }
 
 fn ov_stat_card(
@@ -600,6 +632,7 @@ fn ov_arrow_btn(
 fn mini_monitor_preview(
     enabled: bool,
     pos: crate::domain::HotPosition,
+    reduced_motion: bool,
     t: ShellTokens,
 ) -> AnyElement {
     let screen_bg = if t.is_light() {
@@ -677,6 +710,10 @@ fn mini_monitor_preview(
             .h(px(14.))
             .rounded_tl(px(6.)),
     };
-    mon = mon.child(notch);
+    mon = mon.child(notch.with_animation(
+        gpui::ElementId::Name(format!("ov-notch-{pos:?}").into()),
+        Animation::new(dur_ms(220, reduced_motion)).with_easing(ease_out_quint()),
+        |el, d| el.opacity(0.25 + 0.75 * d),
+    ));
     mon.into_any_element()
 }

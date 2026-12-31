@@ -1,5 +1,5 @@
 use crate::{
-    design::{ShellTokens, c, rgb_a},
+    design::{MS_ACCORDION, ShellTokens, c, dur_ms, rgb_a},
     domain::{AlertDnd, CONNECTED_DISPLAYS, REFRESH_INTERVALS, UpdateState},
     providers::registry,
     state::{Action, AppState},
@@ -11,12 +11,12 @@ use crate::{
         shell::ClosingFlags,
     },
 };
-use gpui::{AnyElement, FontWeight, div, prelude::*, px, rgb};
+use gpui::{Animation, AnimationExt, AnyElement, FontWeight, div, ease_out_quint, prelude::*, px, rgb};
 
 pub fn render_settings(
     state: &AppState,
     t: ShellTokens,
-    _closing: &ClosingFlags,
+    closing: &ClosingFlags,
     on_action: &(impl Fn(Action, &mut gpui::Window, &mut gpui::App) + 'static + Clone),
 ) -> AnyElement {
     let active = state.active_providers();
@@ -317,8 +317,19 @@ pub fn render_settings(
         .flex()
         .flex_col()
         .gap(px(14.))
-        .child(general_card)
-        .child(data_card);
+        .child(general_card.with_animation(
+            "set-card-gen",
+            Animation::new(dur_ms(260, state.reduced_motion)).with_easing(ease_out_quint()),
+            |el, d| el.opacity(d).mt(px(8. * (1.0 - d))),
+        ))
+        .child(data_card.with_animation(
+            "set-card-data",
+            Animation::new(dur_ms(300, state.reduced_motion)).with_easing(ease_out_quint()),
+            |el, d| {
+                let p = ((d - 0.12) / 0.88).clamp(0.0, 1.0);
+                el.opacity(p).mt(px(8. * (1.0 - p)))
+            },
+        ));
 
     // RIGHT COLUMN: Quota Alerts + Displays + About
     let on_alert = on_action.clone();
@@ -357,7 +368,8 @@ pub fn render_settings(
         t,
     ));
 
-    if state.alert_enabled {
+    let alert_closing = !state.alert_enabled && closing.alert_panel;
+    if state.alert_enabled || alert_closing {
         let target = state.alert_target;
         let is_all = target.is_none();
         let ov = target.and_then(|id| state.alert_overrides.get(id.0).and_then(|x| *x));
@@ -614,7 +626,27 @@ pub fn render_settings(
                     .child(dnd_bar)
             });
 
-        alert_card = alert_card.child(body);
+        alert_card = alert_card.child(
+            div()
+                .overflow_hidden()
+                .child(body)
+                .with_animation(
+                    gpui::ElementId::Name(
+                        if alert_closing {
+                            "set-alert-acc-close"
+                        } else {
+                            "set-alert-acc-open"
+                        }
+                        .into(),
+                    ),
+                    Animation::new(dur_ms(MS_ACCORDION, state.reduced_motion))
+                        .with_easing(ease_out_quint()),
+                    move |el, d| {
+                        let p = if alert_closing { 1.0 - d } else { d };
+                        el.opacity(p).max_h(px(520. * p))
+                    },
+                ),
+        );
     }
 
     // Displays card (right column between Quota Alerts and About)
@@ -692,9 +724,30 @@ pub fn render_settings(
         .flex()
         .flex_col()
         .gap(px(14.))
-        .child(alert_card)
-        .child(disp_card)
-        .child(about_card);
+        .child(alert_card.with_animation(
+            "set-card-alert",
+            Animation::new(dur_ms(280, state.reduced_motion)).with_easing(ease_out_quint()),
+            |el, d| {
+                let p = ((d - 0.08) / 0.92).clamp(0.0, 1.0);
+                el.opacity(p).mt(px(8. * (1.0 - p)))
+            },
+        ))
+        .child(disp_card.with_animation(
+            "set-card-disp",
+            Animation::new(dur_ms(320, state.reduced_motion)).with_easing(ease_out_quint()),
+            |el, d| {
+                let p = ((d - 0.16) / 0.84).clamp(0.0, 1.0);
+                el.opacity(p).mt(px(8. * (1.0 - p)))
+            },
+        ))
+        .child(about_card.with_animation(
+            "set-card-about",
+            Animation::new(dur_ms(340, state.reduced_motion)).with_easing(ease_out_quint()),
+            |el, d| {
+                let p = ((d - 0.22) / 0.78).clamp(0.0, 1.0);
+                el.opacity(p).mt(px(8. * (1.0 - p)))
+            },
+        ));
 
     div()
         .flex()
@@ -720,6 +773,7 @@ fn set_card(t: ShellTokens) -> gpui::Div {
         .bg(c(t.card))
         .border_1()
         .border_color(c(t.stroke))
+        .hover(move |s| s.border_color(c(t.stroke_strong)))
         .overflow_hidden()
 }
 
@@ -785,6 +839,7 @@ fn set_row(
         .py(px(12.))
         .when(border_top, |d| d.border_t_1().border_color(c(t.stroke)))
         .when(dimmed, |d| d.opacity(0.42))
+        .when(!dimmed, |d| d.hover(move |s| s.bg(rgb_a(t.text >> 8, 0.025))))
         .child(
             div()
                 .text_size(px(12.5))

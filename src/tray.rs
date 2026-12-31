@@ -1312,8 +1312,12 @@ pub fn begin_window_drag(window: &Window) {
         unsafe {
             const WM_NCLBUTTONDOWN: u32 = 0x00A1;
             const HTCAPTION: WPARAM = 2;
+            let mut pt = POINT { x: 0, y: 0 };
+            GetCursorPos(&mut pt);
+            let lparam: LPARAM =
+                (((pt.y as i16 as u16) as isize) << 16) | ((pt.x as i16 as u16) as isize);
             ReleaseCapture();
-            PostMessageW(hwnd, WM_NCLBUTTONDOWN, HTCAPTION, 0);
+            SendMessageW(hwnd, WM_NCLBUTTONDOWN, HTCAPTION, lparam);
         }
     }
 }

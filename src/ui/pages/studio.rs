@@ -1,5 +1,5 @@
 use crate::{
-    design::{ShellTokens, c, hsv_to_rgb, popup_theme, rgb_a, rgb_to_hsv},
+    design::{ShellTokens, c, dur_ms, hsv_to_rgb, popup_theme, rgb_a, rgb_to_hsv},
     domain::{HotPosition, ReadoutId, SkinFilter, SkinId, StudioTab, ThemeFilter, ThemeId},
     state::{Action, AppState, CustomColorSlot},
     surfaces::{
@@ -11,7 +11,7 @@ use crate::{
         toggle_switch, zebra_well,
     },
 };
-use gpui::{AnyElement, FontWeight, div, prelude::*, px, rgb};
+use gpui::{Animation, AnimationExt, AnyElement, FontWeight, div, ease_out_quint, prelude::*, px, rgb};
 
 pub fn render_studio(
     state: &AppState,
@@ -48,11 +48,14 @@ pub fn render_studio(
 
     let mut popups_row = div()
         .id("st-popups-row")
+        .w_full()
+        .flex_1()
+        .min_h_0()
+        .overflow_hidden()
         .flex()
         .items_center()
         .justify_center()
-        .gap(px(14.))
-        .overflow_x_scroll();
+        .gap(px(14.));
     if total_pages > 1 {
         for p_idx in 0..total_pages {
             let mut page_state = state.clone();
@@ -233,13 +236,14 @@ pub fn render_studio(
         )
         .child(
             zebra_well(t)
-                .min_h(px(300.))
-                .p(px(18.))
+                .h(px(370.))
+                .overflow_hidden()
+                .p(px(14.))
                 .flex()
                 .flex_col()
                 .items_center()
                 .justify_between()
-                .gap(px(14.))
+                .gap(px(10.))
                 .child(popups_row)
                 .child(mock_taskbar),
         );
@@ -370,7 +374,7 @@ pub fn render_studio(
     let dock_card = f_card(t)
         .p(px(14.))
         .gap(px(14.))
-        .min_h(px(308.))
+        .overflow_hidden()
         .child(
             div()
                 .flex()
@@ -384,15 +388,39 @@ pub fn render_studio(
                 .child(tabs)
                 .child(dock_right),
         )
-        .child(dock_body);
+        .child(
+            div()
+                .w_full()
+                .when(!state.custom_open, |d| d.h(px(312.)).overflow_hidden())
+                .flex()
+                .flex_col()
+                .child(dock_body)
+                .with_animation(
+                    gpui::ElementId::Name(format!("studio-tab-{:?}", state.studio_tab).into()),
+                    Animation::new(dur_ms(180, state.reduced_motion))
+                        .with_easing(ease_out_quint()),
+                    |el, d| el.opacity(0.2 + 0.8 * d).mt(px(6. * (1.0 - d))),
+                ),
+        );
 
     div()
         .flex()
         .flex_col()
         .gap(px(14.))
         .child(header)
-        .child(stage_card)
-        .child(dock_card)
+        .child(stage_card.with_animation(
+            "st-stage-in",
+            Animation::new(dur_ms(220, state.reduced_motion)).with_easing(ease_out_quint()),
+            |el, d| el.opacity(0.2 + 0.8 * d).mt(px(8. * (1.0 - d))),
+        ))
+        .child(dock_card.with_animation(
+            "st-dock-in",
+            Animation::new(dur_ms(260, state.reduced_motion)).with_easing(ease_out_quint()),
+            |el, d| {
+                let p = ((d - 0.14) / 0.86).clamp(0.0, 1.0);
+                el.opacity(0.15 + 0.85 * p).mt(px(8. * (1.0 - p)))
+            },
+        ))
         .into_any_element()
 }
 
@@ -415,6 +443,8 @@ fn render_themes_dock(
 
     let mut strip = div()
         .id("st-themes-strip")
+        .flex_1()
+        .min_h_0()
         .flex()
         .gap(px(12.))
         .overflow_x_scroll()
@@ -430,6 +460,8 @@ fn render_themes_dock(
             div()
                 .id(gpui::ElementId::Name(format!("th-{}", tid.name()).into()))
                 .w(px(276.))
+                .h_full()
+                .min_h(px(240.))
                 .flex_none()
                 .flex()
                 .flex_col()
@@ -453,7 +485,8 @@ fn render_themes_dock(
                 )
                 .child(
                     zebra_well(t)
-                        .h(px(176.))
+                        .flex_1()
+                        .min_h(px(176.))
                         .p(px(10.))
                         .flex()
                         .items_center()
@@ -478,7 +511,7 @@ fn render_themes_dock(
         );
     }
 
-    let mut wrap = div().flex().flex_col().gap(px(12.)).child(strip);
+    let mut wrap = div().flex_1().min_h_0().flex().flex_col().gap(px(12.)).child(strip);
     if state.custom_open {
         wrap = wrap.child(render_custom_colors(state, t, on_action));
     }
@@ -648,6 +681,11 @@ fn render_custom_colors(
                 },
             ),
         ))
+        .with_animation(
+            "st-custom-in",
+            Animation::new(dur_ms(220, state.reduced_motion)).with_easing(ease_out_quint()),
+            |el, d| el.opacity(d).mt(px(-6. * (1.0 - d))),
+        )
         .into_any_element()
 }
 
@@ -663,6 +701,8 @@ fn render_skins_dock(
 
     let mut strip = div()
         .id("st-skins-strip")
+        .flex_1()
+        .min_h_0()
         .flex()
         .gap(px(12.))
         .overflow_x_scroll()
@@ -674,6 +714,7 @@ fn render_skins_dock(
             div()
                 .id(gpui::ElementId::Name(format!("sk-{}", sk.name()).into()))
                 .w(px(276.))
+                .h_full()
                 .flex_none()
                 .flex()
                 .flex_col()
@@ -697,7 +738,8 @@ fn render_skins_dock(
                 )
                 .child(
                     zebra_well(t)
-                        .h(px(176.))
+                        .flex_1()
+                        .min_h_0()
                         .p(px(10.))
                         .flex()
                         .items_center()
@@ -732,6 +774,8 @@ fn render_taskbar_dock(
     let th = state.active_theme();
     let mut strip = div()
         .id("st-taskbar-strip")
+        .flex_1()
+        .min_h_0()
         .flex()
         .gap(px(12.))
         .overflow_x_scroll()
@@ -743,6 +787,7 @@ fn render_taskbar_dock(
             div()
                 .id(gpui::ElementId::Name(format!("rd-{}", rd.name()).into()))
                 .w(px(276.))
+                .h_full()
                 .flex_none()
                 .flex()
                 .flex_col()
@@ -766,7 +811,8 @@ fn render_taskbar_dock(
                 )
                 .child(
                     zebra_well(t)
-                        .h(px(176.))
+                        .flex_1()
+                        .min_h_0()
                         .p(px(12.))
                         .flex()
                         .flex_col()
@@ -872,6 +918,8 @@ fn render_layout_dock(
     };
 
     div()
+        .flex_1()
+        .min_h_0()
         .flex()
         .gap(px(20.))
         .items_center()
