@@ -7,9 +7,10 @@ pub use reducer::*;
 use crate::{
     design::popup_theme,
     domain::{
-        AlertScope, ConnectionState, HeatmapMode, HotPosition, InsightsCardId, InsightsRange, Page,
-        PopupMode, PopupTheme, ProviderFilter, ProviderId, QuotaWindow, ReadoutId, Scenario,
-        ShellPolarity, SkinFilter, SkinId, StudioTab, ThemeId,
+        AlertDnd, AlertOverride, AlertScope, AppModal, ConnectionState, HeatmapMode, HotPosition,
+        InsightsCardId, InsightsRange, Page, PopupMode, PopupTheme, ProviderFilter, ProviderId,
+        QuotaWindow, ReadoutId, Scenario, ShellPolarity, SkinFilter, SkinId, StudioTab,
+        ThemeFilter, ThemeId, UpdateState,
     },
     providers::{ProviderPlugin, registry},
 };
@@ -26,6 +27,8 @@ pub struct AppState {
     pub shell: ShellPolarity,
     pub sidebar_collapsed: bool,
     pub studio_tab: StudioTab,
+    pub theme_filter: ThemeFilter,
+    pub custom_open: bool,
     pub skin_filter: SkinFilter,
     pub prov_query: String,
     pub prov_search_focused: bool,
@@ -67,18 +70,32 @@ pub struct AppState {
     pub hot_position: HotPosition,
     pub delay_ms: u32,
     pub second_display: bool,
+    pub taskbar_displays: Option<Vec<u8>>,
+    pub hot_displays: Option<Vec<u8>>,
     pub launch_at_signin: bool,
+    pub hotkey: String,
+    pub recording_hotkey: bool,
 
     pub alert_enabled: bool,
     pub alert_threshold: u8,
     pub alert_scope: AlertScope,
     pub alert_reset: bool,
+    pub alert_dnd: AlertDnd,
+    pub alert_target: Option<ProviderId>,
+    pub alert_5h_on: bool,
+    pub alert_5h_pct: u8,
+    pub alert_wk_on: bool,
+    pub alert_wk_pct: u8,
+    pub alert_overrides: [Option<AlertOverride>; registry::PROVIDER_COUNT],
 
     pub refresh_sec: u32,
     pub retention_days: u32,
     pub record_history: bool,
+    pub debug_log: bool,
     pub history_cleared: bool,
     pub confirm_clear: bool,
+    pub active_modal: Option<AppModal>,
+    pub update_state: UpdateState,
 
     pub scenario: Scenario,
     pub open_src_menu: Option<ProviderId>,
@@ -105,7 +122,9 @@ impl AppState {
             page: Page::Overview,
             shell: ShellPolarity::Dark,
             sidebar_collapsed: false,
-            studio_tab: StudioTab::Theme,
+            studio_tab: StudioTab::Themes,
+            theme_filter: ThemeFilter::All,
+            custom_open: false,
             skin_filter: SkinFilter::All,
             prov_query: String::new(),
             prov_search_focused: false,
@@ -116,7 +135,7 @@ impl AppState {
             show_credits: true,
             reduced_motion: crate::design::system_prefers_reduced_motion(),
 
-            theme_id: ThemeId::Obs,
+            theme_id: ThemeId::Mono,
             custom_theme: PopupTheme {
                 bg: 0x10141c,
                 card: 0x18202c,
@@ -153,18 +172,32 @@ impl AppState {
             hot_position: HotPosition::TopCenter,
             delay_ms: 350,
             second_display: false,
+            taskbar_displays: Some(vec![1]),
+            hot_displays: Some(vec![1]),
             launch_at_signin: false,
+            hotkey: "Ctrl+Shift+H".to_string(),
+            recording_hotkey: false,
 
             alert_enabled: true,
             alert_threshold: 20,
             alert_scope: AlertScope::Both,
             alert_reset: true,
+            alert_dnd: AlertDnd::Off,
+            alert_target: None,
+            alert_5h_on: true,
+            alert_5h_pct: 20,
+            alert_wk_on: true,
+            alert_wk_pct: 40,
+            alert_overrides: [None; registry::PROVIDER_COUNT],
 
             refresh_sec: 120,
             retention_days: 30,
             record_history: true,
+            debug_log: false,
             history_cleared: false,
             confirm_clear: false,
+            active_modal: None,
+            update_state: UpdateState::Idle,
 
             scenario: Scenario::CodexOnly,
             open_src_menu: None,
@@ -278,9 +311,30 @@ impl AppState {
                 self.ins_selected = None;
             }
         }
+        if let Some(target) = self.alert_target
+            && !self.enabled_order.contains(&target)
+        {
+            self.alert_target = None;
+        }
         let total_pages = self.enabled_order.len().div_ceil(4).max(1);
         if self.popup_page >= total_pages {
             self.popup_page = total_pages - 1;
         }
+    }
+
+    pub fn series_color(&self, id: ProviderId) -> u32 {
+        let idx = self
+            .enabled_order
+            .iter()
+            .position(|&x| x == id)
+            .unwrap_or(id.0);
+        registry::SERIES_COLORS[idx % registry::SERIES_COLORS.len()]
+    }
+
+    pub fn alert_overrides_count(&self) -> usize {
+        self.enabled_order
+            .iter()
+            .filter(|id| self.alert_overrides.get(id.0).and_then(|x| *x).is_some())
+            .count()
     }
 }

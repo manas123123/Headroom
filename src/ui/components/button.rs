@@ -28,9 +28,9 @@ pub fn f_btn(
         BtnVariant::Danger => (t.danger_bg, t.danger_bg, 0xffff_ffff, t.danger_bg),
         BtnVariant::Ghost => (0x0000_0000, 0x0000_0000, t.text_2, t.layer),
     };
-    let (px_pad, py_pad, font_sz) = match size {
-        BtnSize::Md => (12., 5., 12.5),
-        BtnSize::Sm => (10., 4., 11.5),
+    let (px_pad, py_pad, font_sz, min_h) = match size {
+        BtnSize::Md => (12., 5., 12.5, 30.),
+        BtnSize::Sm => (10., 0., 11.5, 26.),
     };
     div()
         .id(id.into())
@@ -39,9 +39,10 @@ pub fn f_btn(
         .items_center()
         .justify_center()
         .gap(px(6.))
+        .h(px(min_h))
         .px(px(px_pad))
         .py(px(py_pad))
-        .rounded(px(6.))
+        .rounded(px(7.))
         .bg(c(bg))
         .border_1()
         .border_color(c(border))

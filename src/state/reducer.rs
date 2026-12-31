@@ -1,5 +1,8 @@
 use crate::{
-    domain::{ConnectionState, HotPosition, Page, PopupMode, ProviderFilter, Scenario, SkinId},
+    domain::{
+        AlertDnd, AlertOverride, AppModal, CONNECTED_DISPLAYS, ConnectionState, HotPosition, Page,
+        PopupMode, ProviderFilter, Scenario, SkinId, ThemeId, UpdateState,
+    },
     providers::registry,
     state::{Action, AppState, CustomColorSlot, ToastMessage},
 };
@@ -11,8 +14,10 @@ pub enum SideEffect {
     QuitApp,
     SyncTrayState,
     CopyInsightsJson,
+    CopySettingsJson,
     ShowDesktopNotch,
     ShowDesktopFloat,
+    StartUpdateCheck,
     OpenUrl(String),
 }
 
@@ -43,10 +48,20 @@ pub fn reduce(state: &mut AppState, action: Action) -> SideEffect {
         Action::DismissNotice => state.notice = None,
         Action::DismissToast => state.toast = None,
         Action::SendTestToast => {
-            state.toast = Some(ToastMessage {
-                title: "Headroom · Low quota".to_string(),
-                body: format!("Codex 5h dropped below {}%.", state.alert_threshold),
-            });
+            if state.alert_dnd != AlertDnd::Off {
+                state.notice = Some(format!(
+                    "Alerts are paused ({}). Resume to send test alerts.",
+                    state.alert_dnd.badge_label()
+                ));
+            } else {
+                state.toast = Some(ToastMessage {
+                    title: "Low quota alert".to_string(),
+                    body: format!(
+                        "Codex 5h window dropped below {}%.",
+                        state.alert_5h_pct
+                    ),
+                });
+            }
         }
 
         // Overview
@@ -250,6 +265,14 @@ pub fn reduce(state: &mut AppState, action: Action) -> SideEffect {
 
         // Studio
         Action::SetStudioTab(tab) => state.studio_tab = tab,
+        Action::SetThemeFilter(f) => state.theme_filter = f,
+        Action::ToggleCustomThemePanel => {
+            state.custom_open = !state.custom_open;
+            if state.custom_open {
+                state.theme_id = ThemeId::Custom;
+                return SideEffect::SyncTrayState;
+            }
+        }
         Action::SetSkinFilter(f) => state.skin_filter = f,
         Action::SetTheme(id) => {
             state.theme_id = id;
@@ -280,11 +303,12 @@ pub fn reduce(state: &mut AppState, action: Action) -> SideEffect {
             return SideEffect::SyncTrayState;
         }
         Action::RestoreStudioDefaults => {
-            state.theme_id = crate::domain::ThemeId::Obs;
+            state.theme_id = crate::domain::ThemeId::Mono;
             state.skin = SkinId::Inline;
             state.readout = crate::domain::ReadoutId::Rings;
             state.popup_scale = 100;
             state.show_credits = true;
+            state.custom_open = false;
             state.notice = Some("Restored defaults.".to_string());
             return SideEffect::SyncTrayState;
         }
@@ -315,11 +339,106 @@ pub fn reduce(state: &mut AppState, action: Action) -> SideEffect {
         }
         Action::SetSecondDisplay(v) => {
             state.second_display = v;
+            state.taskbar_displays = Some(if v { vec![2] } else { vec![1] });
+            state.hot_displays = Some(if v { vec![2] } else { vec![1] });
+            return SideEffect::SyncTrayState;
+        }
+        Action::ToggleTaskbarDisplay(d) => {
+            toggle_display_list(&mut state.taskbar_displays, d);
+            state.second_display = state
+                .taskbar_displays
+                .as_ref()
+                .is_some_and(|l| l.len() == 1 && l[0] == 2);
+            return SideEffect::SyncTrayState;
+        }
+        Action::SelectAllTaskbarDisplays => {
+            state.taskbar_displays = None;
+            state.second_display = false;
+            return SideEffect::SyncTrayState;
+        }
+        Action::ToggleHotDisplay(d) => {
+            toggle_display_list(&mut state.hot_displays, d);
+            return SideEffect::SyncTrayState;
+        }
+        Action::SelectAllHotDisplays => {
+            state.hot_displays = None;
             return SideEffect::SyncTrayState;
         }
         Action::ToggleAlert => state.alert_enabled = !state.alert_enabled,
-        Action::SetAlertThreshold(v) => state.alert_threshold = v.clamp(5, 50),
+        Action::SetAlertThreshold(v) => {
+            let v = v.clamp(5, 95);
+            state.alert_threshold = v;
+            state.alert_5h_pct = v;
+        }
         Action::SetAlertScope(s) => state.alert_scope = s,
+        Action::SetAlertTarget(t) => state.alert_target = t,
+        Action::ToggleAlertOverride(id) => {
+            if let Some(slot) = state.alert_overrides.get_mut(id.0) {
+                if slot.is_some() {
+                    *slot = None;
+                } else {
+                    *slot = Some(AlertOverride {
+                        enabled_5h: state.alert_5h_on,
+                        pct_5h: state.alert_5h_pct,
+                        enabled_wk: state.alert_wk_on,
+                        pct_wk: state.alert_wk_pct,
+                        muted: false,
+                    });
+                }
+            }
+        }
+        Action::ResetAlertOverride(id) => {
+            if let Some(slot) = state.alert_overrides.get_mut(id.0) {
+                *slot = None;
+            }
+        }
+        Action::ToggleAlertOverrideMute(id) => {
+            if let Some(Some(ov)) = state.alert_overrides.get_mut(id.0) {
+                ov.muted = !ov.muted;
+            }
+        }
+        Action::ToggleAlert5h => match state.alert_target {
+            None => state.alert_5h_on = !state.alert_5h_on,
+            Some(id) => {
+                if let Some(Some(ov)) = state.alert_overrides.get_mut(id.0) {
+                    ov.enabled_5h = !ov.enabled_5h;
+                }
+            }
+        },
+        Action::SetAlert5hPct(v) => {
+            let v = v.clamp(5, 95);
+            match state.alert_target {
+                None => {
+                    state.alert_5h_pct = v;
+                    state.alert_threshold = v;
+                }
+                Some(id) => {
+                    if let Some(Some(ov)) = state.alert_overrides.get_mut(id.0) {
+                        ov.pct_5h = v;
+                    }
+                }
+            }
+        }
+        Action::ToggleAlertWk => match state.alert_target {
+            None => state.alert_wk_on = !state.alert_wk_on,
+            Some(id) => {
+                if let Some(Some(ov)) = state.alert_overrides.get_mut(id.0) {
+                    ov.enabled_wk = !ov.enabled_wk;
+                }
+            }
+        },
+        Action::SetAlertWkPct(v) => {
+            let v = v.clamp(5, 95);
+            match state.alert_target {
+                None => state.alert_wk_pct = v,
+                Some(id) => {
+                    if let Some(Some(ov)) = state.alert_overrides.get_mut(id.0) {
+                        ov.pct_wk = v;
+                    }
+                }
+            }
+        }
+        Action::SetAlertDnd(d) => state.alert_dnd = d,
         Action::ToggleAlertReset => state.alert_reset = !state.alert_reset,
         Action::SetTrayOnly(v) => {
             state.tray_only = v;
@@ -330,6 +449,16 @@ pub fn reduce(state: &mut AppState, action: Action) -> SideEffect {
             return SideEffect::SyncTrayState;
         }
         Action::ToggleLaunchAtSignin => state.launch_at_signin = !state.launch_at_signin,
+        Action::StartRecordHotkey => state.recording_hotkey = !state.recording_hotkey,
+        Action::SetHotkey(hk) => {
+            state.hotkey = hk;
+            state.recording_hotkey = false;
+        }
+        Action::CancelRecordHotkey => state.recording_hotkey = false,
+        Action::ResetHotkey => {
+            state.hotkey = "Ctrl+Shift+H".to_string();
+            state.recording_hotkey = false;
+        }
         Action::SetShowUsed(v) => {
             state.show_used = v;
             return SideEffect::SyncTrayState;
@@ -341,12 +470,77 @@ pub fn reduce(state: &mut AppState, action: Action) -> SideEffect {
         Action::SetRefreshSec(s) => state.refresh_sec = s,
         Action::SetRetentionDays(d) => state.retention_days = d,
         Action::ToggleRecordHistory => state.record_history = !state.record_history,
-        Action::AskClearHistory => state.confirm_clear = true,
-        Action::CancelClearHistory => state.confirm_clear = false,
+        Action::ToggleDebugLog => state.debug_log = !state.debug_log,
+        Action::ExportSettingsJson => {
+            state.notice = Some("Copied settings JSON to clipboard.".to_string());
+            return SideEffect::CopySettingsJson;
+        }
+        Action::ImportSettingsJson => {
+            state.notice = Some("Import settings opens a JSON file picker in the desktop app.".to_string());
+        }
+        Action::OpenDataFolder => {
+            state.notice = Some("Opened local data folder (%APPDATA%\\Headroom).".to_string());
+        }
+        Action::CheckForUpdates => {
+            state.update_state = UpdateState::Checking;
+            return SideEffect::StartUpdateCheck;
+        }
+        Action::AskClearHistory => {
+            state.confirm_clear = true;
+            state.active_modal = Some(AppModal::ClearHistory);
+        }
+        Action::AskResetAllSettings => {
+            state.active_modal = Some(AppModal::ResetAll);
+        }
+        Action::CancelModal | Action::CancelClearHistory => {
+            state.confirm_clear = false;
+            state.active_modal = None;
+        }
         Action::ConfirmClearHistory => {
             state.history_cleared = true;
             state.confirm_clear = false;
+            state.active_modal = None;
             state.notice = Some("Sample history cleared.".to_string());
+        }
+        Action::ConfirmResetAllSettings => {
+            state.theme_id = ThemeId::Mono;
+            state.skin = SkinId::Inline;
+            state.readout = crate::domain::ReadoutId::Rings;
+            state.popup_scale = 100;
+            state.show_used = false;
+            state.show_clock = false;
+            state.show_credits = true;
+            state.reduced_motion = false;
+            state.hot_enabled = true;
+            state.hot_position = HotPosition::TopCenter;
+            state.delay_ms = 350;
+            state.second_display = false;
+            state.taskbar_displays = Some(vec![1]);
+            state.hot_displays = Some(vec![1]);
+            state.tray_only = false;
+            state.hover_open = true;
+            state.launch_at_signin = false;
+            state.hotkey = "Ctrl+Shift+H".to_string();
+            state.recording_hotkey = false;
+            state.alert_enabled = true;
+            state.alert_target = None;
+            state.alert_5h_on = true;
+            state.alert_5h_pct = 20;
+            state.alert_threshold = 20;
+            state.alert_wk_on = true;
+            state.alert_wk_pct = 40;
+            state.alert_overrides = [None; registry::PROVIDER_COUNT];
+            state.alert_reset = true;
+            state.alert_dnd = AlertDnd::Off;
+            state.refresh_sec = 120;
+            state.retention_days = 30;
+            state.record_history = true;
+            state.debug_log = false;
+            state.custom_open = false;
+            state.active_modal = None;
+            state.confirm_clear = false;
+            state.notice = Some("All settings restored to defaults.".to_string());
+            return SideEffect::SyncTrayState;
         }
 
         // Popup & Preview
@@ -419,6 +613,30 @@ pub fn reduce(state: &mut AppState, action: Action) -> SideEffect {
         }
     }
     SideEffect::None
+}
+
+fn toggle_display_list(target: &mut Option<Vec<u8>>, id: u8) {
+    let mut list = match target {
+        None => vec![id],
+        Some(existing) => existing.clone(),
+    };
+    if target.is_none() {
+        *target = Some(list);
+        return;
+    }
+    if let Some(pos) = list.iter().position(|&x| x == id) {
+        if list.len() > 1 {
+            list.remove(pos);
+        }
+    } else {
+        list.push(id);
+        list.sort_unstable();
+    }
+    if list.len() >= CONNECTED_DISPLAYS.len() {
+        *target = None;
+    } else {
+        *target = Some(list);
+    }
 }
 
 #[cfg(test)]
@@ -648,7 +866,7 @@ mod tests {
         reduce(&mut s, Action::SetAlertThreshold(0));
         assert_eq!(s.alert_threshold, 5);
         reduce(&mut s, Action::SetAlertThreshold(99));
-        assert_eq!(s.alert_threshold, 50);
+        assert_eq!(s.alert_threshold, 95);
 
         reduce(&mut s, Action::Navigate(Page::Insights));
         reduce(&mut s, Action::InsightsStepHmMonth(-100));

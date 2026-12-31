@@ -351,9 +351,9 @@ pub fn render_studio(
     }
 
     let tab_body = match state.studio_tab {
-        StudioTab::Theme => render_theme_tab(state, t, on_action),
+        StudioTab::Themes => render_theme_tab(state, t, on_action),
         StudioTab::Skins => render_skins_tab(state, t, on_action),
-        StudioTab::Readout => render_readout_tab(state, t, on_action),
+        StudioTab::Taskbar | StudioTab::Layout => render_readout_tab(state, t, on_action),
     };
 
     div()

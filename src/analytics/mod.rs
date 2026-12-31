@@ -19,7 +19,9 @@ pub fn overview_history(range: InsightsRange, remaining: u8) -> Vec<HistoryPoint
     let offsets: &[i16] = match range {
         InsightsRange::H24 => &[31, 31, 29, 28, 26, 26, 23, 20, -1, 17, 15, 14, 11, 7, 3, 0],
         InsightsRange::D7 => &[29, 28, 24, 26, 23, -1, 20, -2, 32, 19, 16, 28, 24, 15, 6, 0],
-        InsightsRange::D30 => &[22, 31, 16, -1, 28, -2, 30, 20, 24, 19, 29, -2, 25, 15, 8, 0],
+        InsightsRange::D30 | InsightsRange::D90 | InsightsRange::Y1 | InsightsRange::All => {
+            &[22, 31, 16, -1, 28, -2, 30, 20, 24, 19, 29, -2, 25, 15, 8, 0]
+        }
     };
     offsets
         .iter()

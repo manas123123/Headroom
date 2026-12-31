@@ -3,8 +3,8 @@ use crate::domain::{PopupTheme, ReadoutId, ThemeId};
 pub fn popup_theme(id: ThemeId, custom: PopupTheme) -> PopupTheme {
     match id {
         ThemeId::Mono => PopupTheme {
-            bg: 0x111113,
-            card: 0x1a1a1f,
+            bg: 0x0b0b0c,
+            card: 0x121212,
             accent: 0xf4f4f6,
             text: 0xf4f4f6,
             alert: 0xef4444,

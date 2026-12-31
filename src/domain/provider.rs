@@ -3,19 +3,21 @@ pub struct ProviderId(pub usize);
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum ProviderCategory {
-    Coding,
-    Google,
+    Ide,
+    Cli,
+    Web,
     Api,
 }
 
 impl ProviderCategory {
     #[allow(dead_code)]
-    pub const ALL: [Self; 3] = [Self::Coding, Self::Google, Self::Api];
+    pub const ALL: [Self; 4] = [Self::Ide, Self::Cli, Self::Web, Self::Api];
 
     pub fn label(self) -> &'static str {
         match self {
-            Self::Coding => "Coding",
-            Self::Google => "Google",
+            Self::Ide => "IDE",
+            Self::Cli => "CLI",
+            Self::Web => "Web",
             Self::Api => "API",
         }
     }

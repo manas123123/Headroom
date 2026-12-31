@@ -29,19 +29,40 @@ impl Page {
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum StudioTab {
-    Theme,
+    Themes,
     Skins,
-    Readout,
+    Taskbar,
+    Layout,
 }
 
 impl StudioTab {
-    pub const ALL: [Self; 3] = [Self::Theme, Self::Skins, Self::Readout];
+    pub const ALL: [Self; 4] = [Self::Themes, Self::Skins, Self::Taskbar, Self::Layout];
 
     pub fn label(self) -> &'static str {
         match self {
-            Self::Theme => "Color Theme",
-            Self::Skins => "Popup Skin",
-            Self::Readout => "Taskbar Readout",
+            Self::Themes => "Themes",
+            Self::Skins => "Skins",
+            Self::Taskbar => "Taskbar",
+            Self::Layout => "Layout",
+        }
+    }
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum ThemeFilter {
+    All,
+    Dark,
+    Light,
+}
+
+impl ThemeFilter {
+    pub const ALL: [Self; 3] = [Self::All, Self::Dark, Self::Light];
+
+    pub fn label(self) -> &'static str {
+        match self {
+            Self::All => "All",
+            Self::Dark => "Dark",
+            Self::Light => "Light",
         }
     }
 }
@@ -70,30 +91,33 @@ impl SkinFilter {
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum ProviderFilter {
     All,
-    Active,
+    Enabled,
     Available,
-    Coding,
-    Google,
+    Ide,
+    Cli,
+    Web,
     Api,
 }
 
 impl ProviderFilter {
-    pub const ALL: [Self; 6] = [
+    pub const ALL: [Self; 7] = [
         Self::All,
-        Self::Active,
+        Self::Enabled,
         Self::Available,
-        Self::Coding,
-        Self::Google,
+        Self::Ide,
+        Self::Cli,
+        Self::Web,
         Self::Api,
     ];
 
     pub fn label(self) -> &'static str {
         match self {
             Self::All => "All",
-            Self::Active => "Active",
+            Self::Enabled => "Enabled",
             Self::Available => "Available",
-            Self::Coding => "Coding",
-            Self::Google => "Google",
+            Self::Ide => "IDE",
+            Self::Cli => "CLI",
+            Self::Web => "Web",
             Self::Api => "API",
         }
     }
@@ -398,20 +422,85 @@ impl AlertScope {
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum AlertDnd {
+    Off,
+    H1,
+    Tomorrow,
+    Indefinite,
+}
+
+impl AlertDnd {
+    pub const ALL: [Self; 4] = [Self::Off, Self::H1, Self::Tomorrow, Self::Indefinite];
+
+    pub fn label(self) -> &'static str {
+        match self {
+            Self::Off => "Off",
+            Self::H1 => "1h",
+            Self::Tomorrow => "Tomorrow",
+            Self::Indefinite => "Indefinite",
+        }
+    }
+
+    pub fn badge_label(self) -> &'static str {
+        match self {
+            Self::Off => "Off",
+            Self::H1 => "1h",
+            Self::Tomorrow => "Until tomorrow",
+            Self::Indefinite => "Indefinite",
+        }
+    }
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct AlertOverride {
+    pub enabled_5h: bool,
+    pub pct_5h: u8,
+    pub enabled_wk: bool,
+    pub pct_wk: u8,
+    pub muted: bool,
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum UpdateState {
+    Idle,
+    Checking,
+    UpToDate,
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum AppModal {
+    ClearHistory,
+    ResetAll,
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum InsightsRange {
     H24,
     D7,
     D30,
+    D90,
+    Y1,
+    All,
 }
 
 impl InsightsRange {
-    pub const ALL: [Self; 3] = [Self::H24, Self::D7, Self::D30];
+    pub const ALL: [Self; 6] = [
+        Self::H24,
+        Self::D7,
+        Self::D30,
+        Self::D90,
+        Self::Y1,
+        Self::All,
+    ];
 
     pub fn short_label(self) -> &'static str {
         match self {
             Self::H24 => "24h",
             Self::D7 => "7d",
             Self::D30 => "30d",
+            Self::D90 => "90d",
+            Self::Y1 => "1y",
+            Self::All => "∞",
         }
     }
 
@@ -420,6 +509,59 @@ impl InsightsRange {
             Self::H24 => "Last 24 hours",
             Self::D7 => "Last 7 days",
             Self::D30 => "Last 30 days",
+            Self::D90 => "Last 90 days",
+            Self::Y1 => "Last year",
+            Self::All => "All time",
+        }
+    }
+}
+
+#[derive(Clone, Copy, Debug)]
+pub struct DisplayInfo {
+    pub id: u8,
+    pub label: &'static str,
+    pub short: &'static str,
+}
+
+pub const CONNECTED_DISPLAYS: [DisplayInfo; 3] = [
+    DisplayInfo {
+        id: 1,
+        label: "1 · Primary",
+        short: "Primary",
+    },
+    DisplayInfo {
+        id: 2,
+        label: "2",
+        short: "Display 2",
+    },
+    DisplayInfo {
+        id: 3,
+        label: "3",
+        short: "Display 3",
+    },
+];
+
+pub fn format_display_summary(displays: &Option<Vec<u8>>) -> String {
+    match displays {
+        None => "All displays".to_string(),
+        Some(list) if list.is_empty() => "Primary display".to_string(),
+        Some(list) if list.len() == CONNECTED_DISPLAYS.len() => "All displays".to_string(),
+        Some(list) if list.len() == 1 => {
+            if list[0] == 1 {
+                "Primary display".to_string()
+            } else {
+                format!("Display {}", list[0])
+            }
+        }
+        Some(list) => {
+            let mut sorted = list.clone();
+            sorted.sort_unstable();
+            let joined = sorted
+                .iter()
+                .map(|id| id.to_string())
+                .collect::<Vec<_>>()
+                .join(", ");
+            format!("Displays {joined}")
         }
     }
 }

@@ -227,10 +227,11 @@ pub fn render_providers(
         let is_on = state.is_enabled(id);
         match state.prov_filter {
             ProviderFilter::All => true,
-            ProviderFilter::Active => is_on,
+            ProviderFilter::Enabled => is_on,
             ProviderFilter::Available => !is_on,
-            ProviderFilter::Coding => meta.category == ProviderCategory::Coding,
-            ProviderFilter::Google => meta.category == ProviderCategory::Google,
+            ProviderFilter::Ide => meta.category == ProviderCategory::Ide,
+            ProviderFilter::Cli => meta.category == ProviderCategory::Cli,
+            ProviderFilter::Web => meta.category == ProviderCategory::Web,
             ProviderFilter::Api => meta.category == ProviderCategory::Api,
         }
     };

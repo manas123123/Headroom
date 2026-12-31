@@ -1,6 +1,6 @@
 use crate::{
     design::{FONT_UI, MS_PAGE_ENTER, MS_POPUP_OPEN, ShellTokens, c, dur_ms, rgb_a},
-    domain::{HotPosition, Page, PopupMode},
+    domain::{AlertDnd, AppModal, HotPosition, Page, PopupMode, UpdateState},
     providers::registry,
     state::{Action, AppState, SideEffect, ToastMessage, reduce},
     surfaces::popup::{PopupOpts, render_popup},
@@ -66,7 +66,13 @@ impl HeadroomApp {
             Action::SetPopupScale(s) if s.clamp(75, 125) == self.state.popup_scale => {
                 return;
             }
-            Action::SetAlertThreshold(v) if v.clamp(5, 50) == self.state.alert_threshold => {
+            Action::SetAlertThreshold(v) if v.clamp(5, 95) == self.state.alert_threshold => {
+                return;
+            }
+            Action::SetAlert5hPct(v) if v.clamp(5, 95) == self.state.alert_5h_pct && self.state.alert_target.is_none() => {
+                return;
+            }
+            Action::SetAlertWkPct(v) if v.clamp(5, 95) == self.state.alert_wk_pct && self.state.alert_target.is_none() => {
                 return;
             }
             _ => {}
@@ -313,6 +319,41 @@ impl HeadroomApp {
                 );
                 cx.write_to_clipboard(ClipboardItem::new_string(json));
             }
+            SideEffect::CopySettingsJson => {
+                let s = &self.state;
+                let json = format!(
+                    "{{\n  \"theme\": \"{:?}\",\n  \"skin\": \"{:?}\",\n  \"readout\": \"{:?}\",\n  \"popup_scale\": {},\n  \"hotkey\": \"{}\",\n  \"refresh_sec\": {},\n  \"retention_days\": {},\n  \"record_history\": {},\n  \"debug_log\": {},\n  \"alert_enabled\": {},\n  \"alert_5h_on\": {},\n  \"alert_5h_pct\": {},\n  \"alert_wk_on\": {},\n  \"alert_wk_pct\": {},\n  \"alert_reset\": {},\n  \"alert_dnd\": \"{:?}\"\n}}",
+                    s.theme_id,
+                    s.skin,
+                    s.readout,
+                    s.popup_scale,
+                    s.hotkey,
+                    s.refresh_sec,
+                    s.retention_days,
+                    s.record_history,
+                    s.debug_log,
+                    s.alert_enabled,
+                    s.alert_5h_on,
+                    s.alert_5h_pct,
+                    s.alert_wk_on,
+                    s.alert_wk_pct,
+                    s.alert_reset,
+                    s.alert_dnd,
+                );
+                cx.write_to_clipboard(ClipboardItem::new_string(json));
+            }
+            SideEffect::StartUpdateCheck => {
+                cx.spawn(async move |this, cx| {
+                    cx.background_executor()
+                        .timer(std::time::Duration::from_millis(850))
+                        .await;
+                    let _ = this.update(cx, |app, cx| {
+                        app.state.update_state = UpdateState::UpToDate;
+                        cx.notify();
+                    });
+                })
+                .detach();
+            }
             SideEffect::ShowDesktopNotch => {
                 if let Some(f) = &self.on_desktop_popup {
                     self.state.popup_open = false;
@@ -344,27 +385,104 @@ impl HeadroomApp {
         cx.notify();
     }
 
-    fn brand_logo() -> gpui::Div {
-        let dot = |lit: bool| {
-            div()
-                .size(px(4.))
-                .rounded_full()
-                .bg(rgb(if lit { 0xffffff } else { 0x60cdff }))
+    fn nav_icon(page: Page, active: bool, t: ShellTokens) -> gpui::Div {
+        let col = if active { t.accent } else { t.text_2 };
+        let svg_str = match page {
+            Page::Overview => format!(
+                r##"<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 18 18" width="14" height="14" fill="none"><rect x="2.2" y="2.2" width="5.8" height="5.8" rx="1.4" stroke="#{hex:06x}" stroke-width="1.45"/><rect x="10" y="2.2" width="5.8" height="5.8" rx="1.4" stroke="#{hex:06x}" stroke-width="1.45"/><rect x="2.2" y="10" width="5.8" height="5.8" rx="1.4" stroke="#{hex:06x}" stroke-width="1.45"/><rect x="10" y="10" width="5.8" height="5.8" rx="1.4" stroke="#{hex:06x}" stroke-width="1.45"/></svg>"##,
+                hex = col >> 8
+            ),
+            Page::Insights => format!(
+                r##"<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 18 18" width="14" height="14" fill="none"><path d="M2.5 13.5L6.8 9.2L10 12.2L15.5 5.5" stroke="#{hex:06x}" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/><path d="M12.2 5.5H15.5V8.8" stroke="#{hex:06x}" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>"##,
+                hex = col >> 8
+            ),
+            Page::Providers => format!(
+                r##"<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 18 18" width="14" height="14" fill="none"><path d="M9 2.5L15 5.8L9 9.1L3 5.8L9 2.5Z" stroke="#{hex:06x}" stroke-width="1.4" stroke-linejoin="round"/><path d="M3 9L9 12.3L15 9M3 12.2L9 15.5L15 12.2" stroke="#{hex:06x}" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/></svg>"##,
+                hex = col >> 8
+            ),
+            Page::Studio => format!(
+                r##"<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 18 18" width="14" height="14" fill="none"><path d="M9 2.4L10.9 6.7L15.6 7.1L12 10.2L13.1 14.8L9 12.3L4.9 14.8L6 10.2L2.4 7.1L7.1 6.7L9 2.4Z" stroke="#{hex:06x}" stroke-width="1.4" stroke-linejoin="round"/></svg>"##,
+                hex = col >> 8
+            ),
+            Page::Settings => format!(
+                r##"<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" width="14" height="14" fill="none"><path d="M10 12.5a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5Z" stroke="#{hex:06x}" stroke-width="1.5"/><path d="M16.2 10a6.2 6.2 0 0 0-.1-1l1.5-1.2-1.4-2.4-1.8.6a6 6 0 0 0-1.7-1L12.3 3h-2.6l-.4 2a6 6 0 0 0-1.7 1l-1.8-.6-1.4 2.4L5.9 9a6.2 6.2 0 0 0 0 2l-1.5 1.2 1.4 2.4 1.8-.6a6 6 0 0 0 1.7 1l.4 2h2.6l.4-2a6 6 0 0 0 1.7-1l1.8.6 1.4-2.4-1.5-1.2c.06-.33.1-.66.1-1Z" stroke="#{hex:06x}" stroke-width="1.35" stroke-linejoin="round"/></svg>"##,
+                hex = col >> 8
+            ),
+        };
+        let bg = if active {
+            rgb_a(t.accent >> 8, 0.14)
+        } else {
+            rgb_a(t.text >> 8, 0.04)
         };
         div()
-            .size(px(22.))
+            .size(px(26.))
             .flex_none()
-            .rounded(px(5.))
-            .bg(rgb(0x1a1a1a))
-            .border_1()
-            .border_color(rgb_a(0xffffff, 0.22))
+            .rounded(px(7.))
+            .bg(bg)
             .flex()
-            .flex_col()
             .items_center()
             .justify_center()
-            .gap(px(2.5))
-            .child(div().flex().gap(px(2.5)).child(dot(true)).child(dot(true)))
-            .child(div().flex().gap(px(2.5)).child(dot(true)).child(dot(false)))
+            .child(crate::ui::components::svg_icon(svg_str, 14.0, 14.0))
+    }
+
+    fn nav_item(
+        p: Page,
+        active: bool,
+        collapsed: bool,
+        dnd_dot: bool,
+        t: ShellTokens,
+        on_action: impl Fn(Action, &mut Window, &mut gpui::App) + 'static,
+    ) -> gpui::Stateful<gpui::Div> {
+        let mut row = div()
+            .id(gpui::ElementId::Name(format!("nav-{}", p.label()).into()))
+            .relative()
+            .flex()
+            .items_center()
+            .when(collapsed, |d| d.justify_center().px_0().py(px(6.)))
+            .when(!collapsed, |d| d.gap(px(9.)).px(px(8.)).py(px(6.)))
+            .rounded(px(9.))
+            .text_size(px(12.5))
+            .cursor_pointer()
+            .when(active, |d| {
+                d.bg(rgb_a(t.text >> 8, 0.075))
+                    .text_color(c(t.text))
+                    .font_weight(FontWeight::SEMIBOLD)
+            })
+            .when(!active, |d| {
+                d.text_color(c(t.text_2))
+                    .hover(move |s| s.bg(rgb_a(t.text >> 8, 0.045)).text_color(c(t.text)))
+            })
+            .on_click(move |_, w, cx| on_action(Action::Navigate(p), w, cx))
+            .child(Self::nav_icon(p, active, t));
+        if !collapsed {
+            row = row.child(
+                div()
+                    .flex_1()
+                    .min_w_0()
+                    .whitespace_nowrap()
+                    .child(p.label()),
+            );
+            if dnd_dot {
+                row = row.child(
+                    div()
+                        .size(px(6.))
+                        .rounded_full()
+                        .bg(rgb(0xf59e0b))
+                        .flex_none(),
+                );
+            }
+        } else if dnd_dot {
+            row = row.child(
+                div()
+                    .absolute()
+                    .top(px(5.))
+                    .right(px(9.))
+                    .size(px(6.))
+                    .rounded_full()
+                    .bg(rgb(0xf59e0b)),
+            );
+        }
+        row
     }
 }
 
@@ -376,69 +494,30 @@ impl Render for HeadroomApp {
             entity.update(cx, |this, cx| this.dispatch(act, w, cx));
         };
 
-        // Sidebar
+        // Sidebar (slim 204px rail, pinned bottom Settings, no Live card, no logo)
         let collapsed = self.state.sidebar_collapsed;
         let on_sb = on_action.clone();
-        let mut nav = div().flex().flex_col().gap(px(2.)).flex_1().px(px(10.));
-        for p in Page::ALL {
+        let mut nav = div().flex().flex_col().gap(px(3.)).flex_1().px(px(10.));
+        for p in [Page::Overview, Page::Insights, Page::Providers, Page::Studio] {
             let active = self.state.page == p;
             let cb = on_action.clone();
-            let count = if p == Page::Providers {
-                Some(self.state.active_providers().len())
-            } else {
-                None
-            };
-            let mut item = div()
-                .id(gpui::ElementId::Name(format!("nav-{}", p.label()).into()))
-                .relative()
-                .flex()
-                .items_center()
-                .when(collapsed, |d| d.justify_center().px_0())
-                .when(!collapsed, |d| d.justify_between().px(px(12.)))
-                .py(px(9.))
-                .rounded(px(6.))
-                .text_size(px(13.))
-                .cursor_pointer()
-                .when(active, |d| {
-                    d.bg(c(t.layer))
-                        .text_color(c(t.text))
-                        .font_weight(FontWeight::SEMIBOLD)
-                        .child(
-                            div()
-                                .absolute()
-                                .left_0()
-                                .top(px(9.))
-                                .bottom(px(9.))
-                                .w(px(3.))
-                                .rounded_full()
-                                .bg(c(t.accent)),
-                        )
-                })
-                .when(!active, |d| {
-                    d.text_color(c(t.text_2))
-                        .hover(move |s| s.bg(c(t.layer)).text_color(c(t.text)))
-                })
-                .on_click(move |_, w, cx| cb(Action::Navigate(p), w, cx))
-                .child(if collapsed {
-                    p.label().chars().next().unwrap_or('•').to_string()
-                } else {
-                    p.label().to_string()
-                });
-            if !collapsed && let Some(cnt) = count {
-                item = item.child(
-                    div()
-                        .px(px(6.))
-                        .py(px(1.))
-                        .rounded_full()
-                        .bg(c(t.card_solid))
-                        .text_size(px(10.))
-                        .font_weight(FontWeight::BOLD)
-                        .text_color(c(t.text_2))
-                        .child(format!("{cnt}")),
-                );
-            }
-            nav = nav.child(item);
+            nav = nav.child(Self::nav_item(p, active, collapsed, false, t, cb));
         }
+        let dnd_active = self.state.alert_dnd != AlertDnd::Off;
+        let nav_foot = div()
+            .flex_none()
+            .px(px(10.))
+            .pt(px(8.))
+            .border_t_1()
+            .border_color(c(t.stroke))
+            .child(Self::nav_item(
+                Page::Settings,
+                self.state.page == Page::Settings,
+                collapsed,
+                dnd_active,
+                t,
+                on_action.clone(),
+            ));
 
         let sidebar_header = if !collapsed {
             div()
@@ -452,16 +531,14 @@ impl Render for HeadroomApp {
                         .id("drag-sb-brand")
                         .flex_1()
                         .h_full()
-                        .pl(px(16.))
+                        .pl(px(14.))
                         .pr(px(8.))
                         .window_control_area(gpui::WindowControlArea::Drag)
                         .flex()
                         .items_center()
-                        .gap(px(10.))
                         .text_size(px(14.5))
                         .font_weight(FontWeight::SEMIBOLD)
                         .text_color(c(t.text))
-                        .child(Self::brand_logo())
                         .child("Headroom");
                     #[cfg(windows)]
                     let d = d.on_mouse_down(gpui::MouseButton::Left, |ev, w, cx| {
@@ -565,7 +642,7 @@ impl Render for HeadroomApp {
         };
 
         let sidebar = div()
-            .w(px(if collapsed { 58. } else { 232. }))
+            .w(px(if collapsed { 58. } else { 204. }))
             .flex_none()
             .h_full()
             .flex()
@@ -573,7 +650,8 @@ impl Render for HeadroomApp {
             .gap(px(10.))
             .pb(px(12.))
             .child(sidebar_header)
-            .child(nav);
+            .child(nav)
+            .child(nav_foot);
 
         // Top bar (clean Win11 caption controls)
         let on_min = on_action.clone();
@@ -667,9 +745,11 @@ impl Render for HeadroomApp {
                     ),
             );
 
-        // Active page body
-        let sidebar_w = if collapsed { 58. } else { 232. };
-        let content_width = (f32::from(window.viewport_size().width) - sidebar_w - 64.).max(320.);
+        // Active page body (capped at 1320px centered canvas)
+        let sidebar_w = if collapsed { 58. } else { 204. };
+        let content_width = (f32::from(window.viewport_size().width) - sidebar_w - 64.)
+            .min(1320.)
+            .max(320.);
         let scale_factor = window.scale_factor();
         let page_el = match self.state.page {
             Page::Overview => {
@@ -690,7 +770,13 @@ impl Render for HeadroomApp {
             Page::Settings => render_settings(&self.state, t, &self.closing, &on_action),
         };
 
-        let mut inner = div().w_full().flex().flex_col().gap(px(16.));
+        let mut inner = div()
+            .w_full()
+            .max_w(px(1320.))
+            .mx_auto()
+            .flex()
+            .flex_col()
+            .gap(px(16.));
         let notice_is_closing = self.state.notice.is_none() && self.closing.notice.is_some();
         if let Some(msg) = self.state.notice.as_ref().or(self.closing.notice.as_ref()) {
             let on_dis = on_action.clone();
@@ -770,6 +856,8 @@ impl Render for HeadroomApp {
         let popup_open = self.state.popup_open;
         let src_menu_open = self.state.open_src_menu.is_some();
         let ins_cust_open = self.state.ins_customize_open;
+        let modal_open = self.state.active_modal.is_some();
+        let rec_hotkey = self.state.recording_hotkey;
         let prov_search = self.state.page == Page::Providers && self.state.prov_search_focused;
         let cur_query = self.state.prov_query.clone();
         let mut root = div()
@@ -779,7 +867,11 @@ impl Render for HeadroomApp {
             .on_key_down(move |ev, w, cx| {
                 let key = ev.keystroke.key.as_str();
                 if key == "escape" {
-                    if popup_open {
+                    if rec_hotkey {
+                        on_key(Action::CancelRecordHotkey, w, cx);
+                    } else if modal_open {
+                        on_key(Action::CancelModal, w, cx);
+                    } else if popup_open {
                         on_key(Action::ClosePopup, w, cx);
                     } else if src_menu_open {
                         on_key(Action::CloseSourceMenu, w, cx);
@@ -788,6 +880,30 @@ impl Render for HeadroomApp {
                     } else if prov_search {
                         on_key(Action::SetProviderSearchFocused(false), w, cx);
                     }
+                    return;
+                }
+                if rec_hotkey && !matches!(key, "control" | "shift" | "alt" | "platform") {
+                    let mut parts = Vec::new();
+                    if ev.keystroke.modifiers.control {
+                        parts.push("Ctrl".to_string());
+                    }
+                    if ev.keystroke.modifiers.alt {
+                        parts.push("Alt".to_string());
+                    }
+                    if ev.keystroke.modifiers.shift {
+                        parts.push("Shift".to_string());
+                    }
+                    let k = if key.len() == 1 {
+                        key.to_ascii_uppercase()
+                    } else {
+                        let mut chars = key.chars();
+                        match chars.next() {
+                            Some(f) => f.to_ascii_uppercase().to_string() + chars.as_str(),
+                            None => key.to_string(),
+                        }
+                    };
+                    parts.push(k);
+                    on_key(Action::SetHotkey(parts.join("+")), w, cx);
                     return;
                 }
                 if prov_search {
@@ -933,33 +1049,146 @@ impl Render for HeadroomApp {
             );
         }
 
-        // Floating Toast notification
+        // Centered confirmation modal (Clear history / Reset all settings)
+        if let Some(modal) = self.state.active_modal {
+            let on_cancel = on_action.clone();
+            let on_cancel_bd = on_action.clone();
+            let on_confirm = on_action.clone();
+            let (title, body, confirm_lbl, confirm_act) = match modal {
+                AppModal::ClearHistory => (
+                    "Clear usage history?",
+                    "This removes all locally recorded quota snapshots and resets your activity heatmap. Connected providers and settings are kept.",
+                    "Clear history",
+                    Action::ConfirmClearHistory,
+                ),
+                AppModal::ResetAll => (
+                    "Reset all settings?",
+                    "This restores all Studio themes, skins, alerts, display rules, and shortcuts to defaults. Connected providers and history are kept.",
+                    "Reset all settings",
+                    Action::ConfirmResetAllSettings,
+                ),
+            };
+            root = root.child(
+                div()
+                    .id("modal-backdrop")
+                    .absolute()
+                    .inset_0()
+                    .bg(rgb_a(0x000000, 0.56))
+                    .flex()
+                    .items_center()
+                    .justify_center()
+                    .on_click(move |_, w, cx| on_cancel_bd(Action::CancelModal, w, cx))
+                    .child(
+                        div()
+                            .id("modal-card")
+                            .w(px(400.))
+                            .rounded(px(12.))
+                            .bg(c(t.card))
+                            .border_1()
+                            .border_color(c(t.stroke_strong))
+                            .p(px(20.))
+                            .flex()
+                            .flex_col()
+                            .gap(px(14.))
+                            .on_mouse_down(gpui::MouseButton::Left, |_, _, cx| {
+                                cx.stop_propagation();
+                            })
+                            .child(
+                                div()
+                                    .flex()
+                                    .items_center()
+                                    .gap(px(10.))
+                                    .child(
+                                        div()
+                                            .size(px(30.))
+                                            .rounded(px(8.))
+                                            .bg(rgb_a(0xef4444, 0.14))
+                                            .flex()
+                                            .items_center()
+                                            .justify_center()
+                                            .child(crate::ui::components::svg_icon(
+                                                r##"<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16" width="14" height="14" fill="none"><path d="M8 2.4L14 13H2L8 2.4Z" stroke="#f87171" stroke-width="1.4" stroke-linejoin="round"/><path d="M8 6.4v3M8 11.2h.01" stroke="#f87171" stroke-width="1.4" stroke-linecap="round"/></svg>"##.to_string(),
+                                                14.0,
+                                                14.0,
+                                            )),
+                                    )
+                                    .child(
+                                        div()
+                                            .text_size(px(15.))
+                                            .font_weight(FontWeight::SEMIBOLD)
+                                            .text_color(c(t.text))
+                                            .child(title),
+                                    ),
+                            )
+                            .child(
+                                div()
+                                    .text_size(px(12.5))
+                                    .text_color(c(t.text_2))
+                                    .child(body),
+                            )
+                            .child(
+                                div()
+                                    .flex()
+                                    .justify_end()
+                                    .gap(px(8.))
+                                    .pt(px(4.))
+                                    .child(
+                                        f_btn("modal-cancel", "Cancel", BtnVariant::Default, BtnSize::Sm, t)
+                                            .on_click(move |_, w, cx| on_cancel(Action::CancelModal, w, cx)),
+                                    )
+                                    .child(
+                                        f_btn("modal-confirm", confirm_lbl, BtnVariant::Danger, BtnSize::Sm, t)
+                                            .on_click(move |_, w, cx| on_confirm(confirm_act.clone(), w, cx)),
+                                    ),
+                            ),
+                    ),
+            );
+        }
+
+        // Redesigned floating Toast notification (frosted 14px card, bell badge, circular x, 4.5s progress bar)
         let toast_is_closing = self.state.toast.is_none() && self.toast_closing.is_some();
         if let Some(toast) = self.state.toast.as_ref().or(self.toast_closing.as_ref()) {
             let on_dis = on_action.clone();
+            let red_bg = rgb_a(0xef4444, 0.14);
+            let close_bg = rgb_a(t.text >> 8, 0.06);
             root = root.child(
                 div()
                     .absolute()
-                    .right(px(18.))
-                    .bottom(px(18.))
-                    .w(px(320.))
-                    .rounded(px(8.))
+                    .right(px(20.))
+                    .bottom(px(20.))
+                    .w(px(336.))
+                    .rounded(px(14.))
                     .overflow_hidden()
-                    .bg(c(t.card))
+                    .bg(rgb_a(t.card >> 8, 0.94))
                     .border_1()
                     .border_color(c(t.stroke_strong))
                     .flex()
-                    .child(div().w(px(3.)).flex_none().bg(c(t.accent)))
+                    .flex_col()
                     .child(
                         div()
-                            .flex_1()
-                            .p(px(12.))
+                            .p(px(13.))
                             .flex()
                             .items_start()
-                            .justify_between()
-                            .gap(px(10.))
+                            .gap(px(11.))
                             .child(
                                 div()
+                                    .size(px(32.))
+                                    .flex_none()
+                                    .rounded(px(9.))
+                                    .bg(red_bg)
+                                    .flex()
+                                    .items_center()
+                                    .justify_center()
+                                    .child(crate::ui::components::svg_icon(
+                                        r##"<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" width="16" height="16" fill="none"><path d="M10 3a4.5 4.5 0 0 0-4.5 4.5v2.9L4 12.8v.7h12v-.7l-1.5-2.4V7.5A4.5 4.5 0 0 0 10 3Z" stroke="#f87171" stroke-width="1.5" stroke-linejoin="round"/><path d="M8.3 15.2a1.8 1.8 0 0 0 3.4 0" stroke="#f87171" stroke-width="1.5" stroke-linecap="round"/></svg>"##.to_string(),
+                                        16.0,
+                                        16.0,
+                                    )),
+                            )
+                            .child(
+                                div()
+                                    .flex_1()
+                                    .min_w_0()
                                     .flex()
                                     .flex_col()
                                     .gap(px(2.))
@@ -978,8 +1207,37 @@ impl Render for HeadroomApp {
                                     ),
                             )
                             .child(
-                                f_btn("toast-close", "✕", BtnVariant::Ghost, BtnSize::Sm, t)
-                                    .on_click(move |_, w, cx| on_dis(Action::DismissToast, w, cx)),
+                                div()
+                                    .id("toast-close")
+                                    .size(px(24.))
+                                    .flex_none()
+                                    .rounded_full()
+                                    .bg(close_bg)
+                                    .flex()
+                                    .items_center()
+                                    .justify_center()
+                                    .text_size(px(11.))
+                                    .text_color(c(t.text_2))
+                                    .cursor_pointer()
+                                    .hover(move |s| s.bg(rgb_a(t.text >> 8, 0.14)).text_color(c(t.text)))
+                                    .on_click(move |_, w, cx| on_dis(Action::DismissToast, w, cx))
+                                    .child("×"),
+                            ),
+                    )
+                    .child(
+                        div()
+                            .h(px(2.))
+                            .w_full()
+                            .bg(rgb_a(t.text >> 8, 0.06))
+                            .child(
+                                div()
+                                    .h_full()
+                                    .bg(rgb_a(0xf87171, 0.72))
+                                    .with_animation(
+                                        "toast-prog",
+                                        Animation::new(dur_ms(4500, self.state.reduced_motion)),
+                                        |el, d| el.w(gpui::relative(1.0 - d)),
+                                    ),
                             ),
                     )
                     .with_animation(
