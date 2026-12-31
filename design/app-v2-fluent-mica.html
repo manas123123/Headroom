@@ -1910,9 +1910,9 @@ function pageInsights() {
   // 1) Sawtooth Quota Timeline (N = 28 intervals, contiguous cycles with true vertical resets)
   const N = 28;
   const cycles = win === 0
-    ? (range === "24h" ? 4 : range === "7d" ? 6 : 8)
-    : (range === "24h" ? 1 : range === "7d" ? 2 : 4);
-  const rangeSeed = range === "24h" ? 1 : range === "7d" ? 2 : 3;
+    ? ({ "24h": 4, "7d": 6, "30d": 8, "90d": 9, "1y": 10, all: 12 }[range] || 6)
+    : ({ "24h": 1, "7d": 2, "30d": 4, "90d": 6, "1y": 8, all: 10 }[range] || 2);
+  const rangeSeed = { "24h": 1, "7d": 2, "30d": 3, "90d": 4, "1y": 5, all: 6 }[range] || 2;
   const W = 1000, H = 180;
 
   const resetIndices = [];
@@ -2043,7 +2043,7 @@ function pageInsights() {
   const maxHourPct = Math.max(1, ...hourData.map(h => h.pct));
   const peakBlock = [...hourData].sort((a, b) => b.pct - a.pct)[0];
   const selHourObj = st.insSelectedHour !== null ? hourData[st.insSelectedHour] : null;
-  const soloStreak = range === "24h" ? 1 : range === "7d" ? 6 : 19;
+  const soloStreak = { "24h": 1, "7d": 6, "30d": 19, "90d": 42, "1y": 64, all: 88 }[range] || 6;
   const soloId = active[0];
 
   // Build smooth edge-to-edge Timeline SVG markup (zero gaps between cycles)
@@ -2063,11 +2063,14 @@ function pageInsights() {
   }).join("");
   const alertY = (1 - alertPct / 100) * H;
   const alertLine = `<line x1="0" y1="${alertY.toFixed(1)}" x2="${W}" y2="${alertY.toFixed(1)}" stroke="var(--err)" stroke-width="1" stroke-dasharray="4 4" opacity="0.34" vector-effect="non-scaling-stroke"/>`;
-  const xTicks = range === "24h"
-    ? ["24h ago", "18h ago", "12h ago", "6h ago", "Now"]
-    : range === "7d"
-      ? ["7d ago", "5d ago", "3.5d ago", "2d ago", "Now"]
-      : ["30d ago", "22d ago", "15d ago", "7d ago", "Now"];
+  const xTicks = ({
+    "24h": ["24h ago", "18h ago", "12h ago", "6h ago", "Now"],
+    "7d":  ["7d ago", "5d ago", "3.5d ago", "2d ago", "Now"],
+    "30d": ["30d ago", "22d ago", "15d ago", "7d ago", "Now"],
+    "90d": ["90d ago", "68d ago", "45d ago", "22d ago", "Now"],
+    "1y":  ["12m ago", "9m ago", "6m ago", "3m ago", "Now"],
+    "all": ["Start", "1y ago", "6m ago", "2m ago", "Now"],
+  })[range] || ["7d ago", "5d ago", "3.5d ago", "2d ago", "Now"];
 
   const tlDefs = validSel.map(s => `<linearGradient id="ins-g-${s.id}" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="${s.col}" stop-opacity="0.14"/><stop offset="100%" stop-color="${s.col}" stop-opacity="0.00"/></linearGradient>`).join("");
   const tlSeries = validSel.map(s => {
@@ -2098,7 +2101,13 @@ function pageInsights() {
       ? `${Math.max(1, Math.round(frac * 24))}h ago`
       : range === "7d"
         ? `${(frac * 7).toFixed(1)}d ago`
-        : `${Math.max(1, Math.round(frac * 30))}d ago`;
+        : range === "30d"
+          ? `${Math.max(1, Math.round(frac * 30))}d ago`
+          : range === "90d"
+            ? `${Math.max(1, Math.round(frac * 90))}d ago`
+            : range === "1y"
+              ? `${Math.max(1, Math.round(frac * 12))}mo ago`
+              : `${Math.max(1, Math.round(frac * 18))}mo ago`;
     const rows = validSel.map(s => {
       const entry = seriesMap.get(s.id);
       const v = entry ? entry.pts[i] : 0;
@@ -2121,7 +2130,7 @@ function pageInsights() {
           <button type="button" class="f-seg-btn ${win === 1 ? 'active' : ''}" data-action="ins-win" data-w="1">Weekly</button>
         </div>
         <div class="f-seg">
-          ${[["24h","24h"],["7d","7d"],["30d","30d"]].map(([k, l]) => `<button type="button" class="f-seg-btn ${range === k ? 'active' : ''}" data-action="ins-range" data-r="${k}">${l}</button>`).join("")}
+          ${[["24h","24h"],["7d","7d"],["30d","30d"],["90d","90d"],["1y","1y"],["all","∞"]].map(([k, l]) => `<button type="button" class="f-seg-btn ${range === k ? 'active' : ''}" data-action="ins-range" data-r="${k}"${k === "all" ? ' title="All time" style="font-size:13.5px;line-height:1"' : ''}>${l}</button>`).join("")}
         </div>
         <button type="button" class="f-btn sm ins-hdr-btn" data-action="ins-export" title="Export current Insights view as JSON">
           <svg viewBox="0 0 16 16" width="13" height="13" fill="none" aria-hidden="true"><path d="M8 2.5V10.5M8 10.5L5 7.5M8 10.5L11 7.5M2.5 13H13.5" stroke="currentColor" stroke-width="1.45" stroke-linecap="round" stroke-linejoin="round"/></svg>
@@ -2136,7 +2145,7 @@ function pageInsights() {
           <span class="ins-kpi-lbl">Limit hits</span>
           <div class="ins-kpi-bot">
             <span class="ins-kpi-val" style="color:${limitHits === 0 ? 'var(--ok)' : limitHits >= 3 ? 'var(--err)' : 'var(--warn)'}">${limitHits}</span>
-            <span class="ins-kpi-sub">${limitHits === 0 ? `none in ${range}` : `in last ${range}`}</span>
+            <span class="ins-kpi-sub">${limitHits === 0 ? (range === "all" ? "none all time" : `none in ${range}`) : (range === "all" ? "all time" : `in last ${range}`)}</span>
           </div>
         </div>
         <div class="ins-kpi">
@@ -2156,7 +2165,7 @@ function pageInsights() {
           <span class="ins-kpi-lbl">Active streak</span>
           <div class="ins-kpi-bot">
             <span class="ins-kpi-val">${soloStreak}d</span>
-            <span class="ins-kpi-sub">in last ${range}</span>
+            <span class="ins-kpi-sub">${range === "all" ? "all time" : `in last ${range}`}</span>
           </div>
         </div>`}
         <div class="ins-kpi">
@@ -2177,7 +2186,7 @@ function pageInsights() {
               ${legendExtra > 0 ? `<span class="mono" style="color:var(--text-3);font-size:10.5px">+${legendExtra}</span>` : ""}
             </div>
           </div>
-          <span class="ins-tl-pill">${win === 0 ? "5h" : "Weekly"} · ${range}</span>
+          <span class="ins-tl-pill">${win === 0 ? "5h" : "Weekly"} · ${range === "all" ? "All time" : range}</span>
         </div>
         ${tlEmpty ? `<div style="flex:1;display:flex;align-items:center;justify-content:center;font-size:12px;color:var(--text-3)">No recorded readings yet.</div>` : `
         <div class="ins-tl-shell">
@@ -2868,7 +2877,7 @@ function handle(el) {
   else if(a==="ins-pick-hour"){const h=+el.dataset.h;st.insSelectedHour=st.insSelectedHour===h?null:h;}
   else if(a==="ins-pick-win"){const wi=+el.dataset.wi;st.insSelectedWinIdx=st.insSelectedWinIdx===wi?null:wi;}
   else if(a==="ins-pick-hm"){const cell=el.dataset.cell;st.insSelectedCell=st.insSelectedCell===cell?null:cell;}
-  else if(a==="ins-export"){const sel=insightsProviders();st.notice={m:`Exported Insights JSON for ${sel.length} provider${sel.length===1?"":"s"} (${st.insWindow===0?"5h":"Weekly"} · ${st.insRange}).`};}
+  else if(a==="ins-export"){const sel=insightsProviders();const rLbl=st.insRange==="all"?"All time":st.insRange;st.notice={m:`Exported Insights JSON for ${sel.length} provider${sel.length===1?"":"s"} (${st.insWindow===0?"5h":"Weekly"} · ${rLbl}).`};}
   else if(a==="ins-toggle-customize"){st.insCustomizeOpen=!st.insCustomizeOpen;const w=document.querySelector('.acc-wrap[data-acc="ins-cards"]');if(w){el.classList.toggle("accent",st.insCustomizeOpen);w.classList.toggle("open",st.insCustomizeOpen);return;}}
   else if(a==="ins-toggle-card"){const k=el.dataset.card;if(k in st.insCards)st.insCards[k]=!st.insCards[k];}
   else if(a==="ins-cards-all"){Object.keys(st.insCards).forEach(k=>st.insCards[k]=true);}
