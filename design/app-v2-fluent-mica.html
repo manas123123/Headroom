@@ -2614,7 +2614,7 @@ function pageStudioLab() {
     </button>`).join("")}</div>`;
   } else {
     headRight = `<div style="display:flex;align-items:center;gap:10px">
-      <span class="badge ${st.hot ? 'ok' : ''}">${st.hot ? activePos.label : 'Hot corner off'}</span>
+      <span style="font-size:12px;font-weight:560;color:var(--text-2)">Hot corner</span>
       <button type="button" class="f-sw" role="switch" aria-checked="${st.hot}" data-action="toggle-hot"></button>
     </div>`;
     dockBody = `<div class="stlab-layout-grid">
