@@ -1123,20 +1123,30 @@ input[type="range"] { width: 100%; accent-color: var(--accent); cursor: pointer;
 }
 .stlab-stage-canvas > .stage-scale-box { margin: auto 0; }
 .stlab-stage-canvas .tb-sim { width: 100%; max-width: 440px; }
-.stlab-dock-body { padding: 14px; display: flex; flex-direction: column; gap: 12px; }
+.stlab-dock-body { height: clamp(260px, 30vh, 304px); padding: 14px; display: flex; flex-direction: column; gap: 12px; overflow: hidden; }
 .stlab-strip {
+  flex: 1; min-height: 0;
   display: flex; align-items: stretch; gap: 10px; flex-wrap: nowrap;
   overflow-x: auto; overflow-y: hidden; scrollbar-width: none; -ms-overflow-style: none;
   padding: 2px 4px 4px 2px;
 }
 .stlab-strip::-webkit-scrollbar { display: none; }
-.stlab-strip > .theme-card { flex: 0 0 148px; }
-.stlab-strip > .skin-card { flex: 0 0 260px; overflow: hidden; }
-.stlab-strip > .skin-card .skin-well { height: 142px; padding: 10px; align-items: center; overflow: hidden; }
-.stlab-strip > .skin-card .skin-well > .hr-popup { transform: scale(0.76); transform-origin: center center; pointer-events: none; flex: none; }
-.stlab-strip > .rd-card { flex: 0 0 270px; }
-.stlab-layout-grid { display: grid; grid-template-columns: minmax(260px, 0.92fr) minmax(0, 1.08fr); gap: 14px; align-items: stretch; }
-.stlab-layout-grid .monitor { aspect-ratio: 16/9; width: 100%; }
+.stlab-strip > .theme-card { flex: 0 0 184px; height: 100%; justify-content: space-between; padding: 12px; }
+.stlab-strip > .theme-card .theme-mini { flex: 1; justify-content: space-between; padding: 12px; gap: 8px; }
+.stlab-strip > .theme-card .theme-mini-card { flex: 1; justify-content: center; padding: 10px; gap: 7px; }
+.stlab-strip > .theme-card .theme-mini-bar { height: 6px; }
+.stlab-strip > .skin-card { flex: 0 0 286px; height: 100%; overflow: hidden; }
+.stlab-strip > .skin-card .skin-well { flex: 1; height: auto; min-height: 0; padding: 10px; align-items: center; overflow: hidden; }
+.stlab-strip > .skin-card .skin-well > .hr-popup { transform: scale(0.86); transform-origin: center center; pointer-events: none; flex: none; }
+.stlab-strip > .rd-card { flex: 0 0 286px; height: 100%; justify-content: space-between; padding: 14px; }
+.stlab-rd-stage {
+  flex: 1; border-radius: 8px; border: 1px solid var(--stroke);
+  background: repeating-linear-gradient(-45deg, var(--card-solid), var(--card-solid) 6px, color-mix(in srgb, var(--text) 3.5%, var(--card-solid)) 6px, color-mix(in srgb, var(--text) 3.5%, var(--card-solid)) 12px);
+  display: flex; align-items: center; justify-content: center; padding: 12px; width: 100%;
+}
+.stlab-layout-grid { flex: 1; min-height: 0; display: grid; grid-template-columns: minmax(260px, 0.92fr) minmax(0, 1.08fr); gap: 14px; align-items: stretch; }
+.stlab-layout-grid .studio-hot-body { height: 100%; }
+.stlab-layout-grid .monitor { height: 100%; aspect-ratio: auto; width: 100%; }
 .stlab-layout-grid .mon-tb { height: 16px; }
 .stlab-layout-grid .ez.top-left     { width: 68px; height: 38px; border-radius: 0 0 12px 0; }
 .stlab-layout-grid .ez.top-center   { width: 104px; height: 32px; border-radius: 0 0 12px 12px; }
@@ -1158,7 +1168,7 @@ input[type="range"] { width: 100%; accent-color: var(--accent); cursor: pointer;
 .stlab-fmt-row:hover { background: color-mix(in srgb, var(--text) 2.5%, transparent); }
 .stlab-fmt-row.dimmed { opacity: 0.4; pointer-events: none; }
 .stlab-fmt-lbl { font-size: 12.5px; font-weight: 500; color: var(--text-2); }
-@media (max-width: 860px) { .stlab-layout-grid { grid-template-columns: 1fr; } }
+@media (max-width: 860px) { .stlab-dock-body { height: auto; overflow: visible; } .stlab-layout-grid { grid-template-columns: 1fr; } .stlab-layout-grid .monitor { aspect-ratio: 16/9; height: auto; } }
 .slab-right-frame .ez { font-size: 11.5px; }
 .slab-right-frame .ez.active { box-shadow: 0 0 18px color-mix(in srgb, var(--accent) 38%, transparent); }
 .slab-right-frame .ez.top-left     { width: 78px; height: 44px; border-radius: 0 0 14px 0; }
@@ -2610,6 +2620,7 @@ function pageStudioLab() {
     headRight = `<div class="f-seg"><button type="button" class="f-seg-btn ${!st.trayOnly?'active':''}" data-action="tray-only" data-v="false">Bottom-left</button><button type="button" class="f-seg-btn ${st.trayOnly?'active':''}" data-action="tray-only" data-v="true">System tray</button></div>`;
     dockBody = `<div class="stlab-strip">${READOUTS.map(r=>`<button type="button" class="rd-card ${st.readout===r.id?'active':''}" data-action="readout" data-id="${r.id}">
       <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;width:100%"><strong>${r.name}</strong></div>
+      <div class="stlab-rd-stage"><span style="display:inline-flex;align-items:center;padding:8px 13px;border-radius:8px;background:${th.bg};border:1px solid var(--stroke-strong);transform:scale(1.22);transform-origin:center;white-space:nowrap">${renderReadout(r.id,true)}</span></div>
       <div class="tb-sim"><span class="tb-sim-l"><span class="tb-app-dot"></span><span class="tb-app-dot"></span></span><span class="tb-sim-r"><span style="display:inline-flex;align-items:center;padding:4px 8px;border-radius:5px;background:${th.bg};white-space:nowrap">${renderReadout(r.id,true)}</span><span class="tb-clock">3:42 PM</span></span></div>
     </button>`).join("")}</div>`;
   } else {
@@ -2681,7 +2692,7 @@ function pageStudioLab() {
         <div class="f-seg">${[["themes","Themes"],["skins","Skins"],["taskbar","Taskbar"],["layout","Layout"]].map(([k,l])=>`<button type="button" class="f-seg-btn ${st.studioTab===k?'active':''}" data-action="stab" data-t="${k}">${l}</button>`).join("")}</div>
         ${headRight}
       </div>
-      <div class="stlab-dock-body">${dockBody}</div>
+      <div class="stlab-dock-body" ${st.studioTab==='themes'&&st.themeId==='custom'?'style="height:auto"':''}>${dockBody}</div>
     </section>
   </div>
   </div>`;
