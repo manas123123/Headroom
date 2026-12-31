@@ -1152,7 +1152,15 @@ input[type="range"] { width: 100%; accent-color: var(--accent); cursor: pointer;
   background: radial-gradient(120% 260px at 50% 0%, color-mix(in srgb, var(--accent) 9%, transparent), transparent 68%), repeating-linear-gradient(-45deg, color-mix(in srgb, var(--text) 3.5%, transparent) 0 1px, transparent 1px 10px), var(--card-solid);
   display: flex; flex-direction: column; align-items: center; justify-content: space-between; gap: 14px; overflow: hidden;
 }
-.stlab-stage-canvas > .stage-scale-box { margin: auto 0; }
+.stlab-stage-canvas > .stage-scale-box { margin: auto 0; max-width: 100%; }
+.stlab-pages-row {
+  display: flex; align-items: flex-start; justify-content: center; gap: 18px;
+  max-width: 100%; overflow-x: auto; padding: 2px 6px 4px;
+  scrollbar-width: none; -ms-overflow-style: none;
+}
+.stlab-pages-row::-webkit-scrollbar { display: none; }
+.stlab-page-col { display: flex; flex-direction: column; align-items: center; gap: 6px; flex: none; }
+.stlab-page-lbl { font-family: var(--mono); font-size: 10px; font-weight: 600; color: var(--text-3); letter-spacing: 0.04em; text-transform: uppercase; }
 .stlab-stage-canvas .tb-sim { width: 100%; max-width: 440px; }
 .stlab-dock-body { height: clamp(304px, 34vh, 336px); padding: 14px; display: flex; flex-direction: column; gap: 12px; overflow: hidden; }
 .stlab-strip {
@@ -1635,8 +1643,8 @@ function renderPopup(skinId, opts = { live: false, fillets: null, scaled: false 
   const allIds=sample?[0,1]:activeProviders();
   const pageSize = 4;
   const totalPages = Math.max(1, Math.ceil(allIds.length / pageSize));
-  const curPage = sample ? 0 : Math.min(st.popupPage, totalPages - 1);
-  if (!sample && st.popupPage !== curPage) st.popupPage = curPage;
+  const curPage = sample ? 0 : opts.pageIdx !== undefined ? opts.pageIdx : Math.min(st.popupPage, totalPages - 1);
+  if (!sample && opts.pageIdx === undefined && st.popupPage !== curPage) st.popupPage = curPage;
   const ids = sample ? allIds : allIds.slice(curPage * pageSize, (curPage + 1) * pageSize);
   const singleColCompact = !sample && !meta.stacked && ids.length <= 1 && skinId !== "CompactRows" && skinId !== "QuotaColumns";
   const baseW = sample ? Math.min(meta.w, 282) : singleColCompact ? Math.min(meta.w, 214) : meta.w;
@@ -1649,11 +1657,16 @@ function renderPopup(skinId, opts = { live: false, fillets: null, scaled: false 
   else if(skinId==="QuotaColumns") body=ids.map(id=>{const p=PROVIDERS[id];const cr=getCredits(id,{sample});return `<div class="hr-card" ${canDrag?`data-pop-drag="${id}"`:""}><div style="display:flex;justify-content:space-between;font-size:11px"><b>${esc(p.short)}</b>${cr!==null?`<span class="mono hr-muted">${cr} cr</span>`:''}</div><div class="hr-col2">${[0,1].map(wi=>{const q=getQuota(id,wi,{sample});return `<button type="button" class="hr-colbox hr-qbtn" ${opts.live?`data-action="jump-h" data-p="${id}" data-w="${wi}"`:"tabindex='-1'"}><span class="hr-muted" style="font-size:9.5px">${wi?'Weekly':'5h'}</span><span class="mono" style="font-size:14px;font-weight:700">${fmtPct(q.remaining)}</span>${renderSkinVis('Inline',q)}<span class="mono hr-muted" style="font-size:9px">${q.unused?'unused':q.reset??''}</span></button>`;}).join("")}</div></div>`;}).join("");
   else body=ids.map(id=>{const p=PROVIDERS[id];const c=getConn(id,sample?"Ready":undefined);const cr=getCredits(id,{sample});return `<div class="hr-card" ${canDrag?`data-pop-drag="${id}"`:""}><div style="display:flex;justify-content:space-between;font-size:11px"><b>${esc(p.short)}</b>${cr!==null?`<span class="mono hr-muted">${cr} cr</span>`:''}</div>${!CONN[c].read&&!sample?`<span style="font-size:10.5px;color:var(--p-alert)">${CONN[c].label}</span>`:[0,1].map(wi=>{const q=getQuota(id,wi,{sample});return `<button type="button" class="hr-qbtn" ${opts.live?`data-action="jump-h" data-p="${id}" data-w="${wi}"`:"tabindex='-1'"}><div class="hr-qline"><span class="hr-muted">${wi?'Weekly':'5h'}</span><span class="mono">${q.reset?`<span class="hr-muted" style="margin-right:5px">${st.showClock?q.clock:q.reset}</span>`:''}<b>${fmtPct(q.remaining)}</b></span></div>${renderSkinVis(skinId,q)}</button>`;}).join("")}</div>`;}).join("");
   const head=opts.live?`<div class="hr-pop-head"><span style="font-size:11px;font-weight:600">Headroom</span><span style="display:inline-flex;align-items:center;gap:2px"><button type="button" class="hr-pop-btn ${st.popupPinned?'pinned':''}" data-action="toggle-pin" title="${st.popupPinned?'Unpin':'Pin popup'}" aria-label="${st.popupPinned?'Unpin':'Pin'}"><svg viewBox="0 0 20 20" width="12" height="12" fill="none"><path d="M12.5 3.5l4 4-2.5 1-2.5 2.5v2.5l-1.5 1.5-2.5-2.5-3.5 3.5 3.5-3.5-2.5-2.5 1.5-1.5h2.5l2.5-2.5 1-2.5Z" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round" fill="${st.popupPinned?'currentColor':'none'}"/></svg></button><button type="button" class="hr-pop-btn" data-action="refresh" title="Refresh">↻</button><button type="button" class="hr-pop-btn" data-action="toggle-pmenu" title="More">⋯</button></span></div>${st.popupMenu?`<div class="hr-pop-menu"><button type="button" class="hr-menu-item" data-action="pop-nav" data-page="overview">Open Headroom</button><button type="button" class="hr-menu-item" data-action="pop-nav" data-page="providers">Providers</button><button type="button" class="hr-menu-item" data-action="pop-nav" data-page="settings">Settings</button><button type="button" class="hr-menu-item danger" data-action="quit">Quit</button></div>`:''}`:"";
-  const pager = (!sample && totalPages > 1)
+  const pager = (!sample && opts.pageIdx === undefined && totalPages > 1)
     ? `<div class="hr-pager" role="tablist" aria-label="Provider pages">${Array.from({length:totalPages},(_,i)=>`<button type="button" class="hr-pager-dot ${i===curPage?'active':''}" data-action="pop-page" data-pg="${i}" aria-label="Page ${i+1}"></button>`).join("")}</div>`
     : "";
   const tv = opts.theme ? `--p-bg:${opts.theme.bg};--p-card:${opts.theme.card};--p-accent:${opts.theme.accent};--p-text:${opts.theme.text};--p-alert:${opts.theme.alert}` : themeVars();
   return `<div class="hr-popup" style="${tv};${scaleCss}width:${baseW}px;max-width:100%">${opts.fillets?notchFillets(opts.fillets):""}${head}<div class="hr-cards ${two?'two':''}">${body}</div>${pager}</div>`;
+}
+function renderStudioPages() {
+  const totalPages = Math.max(1, Math.ceil(activeProviders().length / 4));
+  if (totalPages <= 1) return renderPopup(st.skin, { live: true, scaled: true });
+  return `<div class="stlab-pages-row">${Array.from({ length: totalPages }, (_, i) => `<div class="stlab-page-col"><span class="stlab-page-lbl">Page ${i + 1}</span>${renderPopup(st.skin, { live: true, scaled: true, pageIdx: i })}</div>`).join("")}</div>`;
 }
 
 function renderYearlyHeatmapCard(sel, win, fullSpan = false) {
@@ -2576,9 +2589,7 @@ function pageStudio() {
         </div>
       </div>
       <div class="stlab-stage-canvas">
-        <div class="stlab-edge-drop left" data-edge-dir="-1" aria-hidden="true">‹</div>
-        <div class="stage-scale-box" id="studio-live-popup">${renderPopup(st.skin,{live:true,scaled:true})}</div>
-        <div class="stlab-edge-drop right" data-edge-dir="1" aria-hidden="true">›</div>
+        <div class="stage-scale-box" id="studio-live-popup">${renderStudioPages()}</div>
         <div class="tb-sim">
           <span class="tb-sim-l">${!st.trayOnly?readoutPill:''}<span class="tb-app-dot"></span><span class="tb-app-dot"></span><span class="tb-app-dot"></span></span>
           <span class="tb-sim-r">${st.trayOnly?readoutPill:''}<span class="tb-clock">3:42 PM</span></span>
@@ -3233,7 +3244,7 @@ function refreshStudioLivePreview(skipFlip) {
   if (host) {
     const firstRects = new Map();
     if (!skipFlip) host.querySelectorAll(".hr-card[data-pop-drag]").forEach(el => firstRects.set(+el.dataset.popDrag, el.getBoundingClientRect()));
-    host.innerHTML = renderPopup(st.skin, { live: true, scaled: true });
+    host.innerHTML = renderStudioPages();
     host.querySelectorAll(".hr-card[data-pop-drag]").forEach(el => {
       const id = +el.dataset.popDrag;
       if (id === popDragId) el.classList.add("dragging");
