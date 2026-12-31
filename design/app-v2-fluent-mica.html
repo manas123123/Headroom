@@ -3149,7 +3149,7 @@ document.addEventListener("keydown",(e)=>{
 });
 let wheelLock = false;
 document.addEventListener("wheel",(e)=>{
-  const pop = e.target.closest("#popup-host .hr-popup, #studio-live-popup .hr-popup");
+  const pop = e.target.closest("#popup-host .hr-popup, #studio-live-popup .hr-popup, .dash-surface-stage .hr-popup");
   if(!pop) return;
   const totalPages = Math.ceil(activeProviders().length / 4);
   if(totalPages <= 1) return;
