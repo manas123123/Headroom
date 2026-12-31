@@ -619,6 +619,8 @@ body[data-reduced-motion="true"] .prov-add-btn { transition: none !important; an
 .prov-q-fill {
   height: 100%; border-radius: 999px; background: var(--text);
   transform-origin: left center;
+}
+.prov-anim-in .prov-q-fill {
   animation: provBarIn 420ms var(--spring) both;
   animation-delay: calc(min(var(--stagger, 0), 8) * 35ms + 80ms);
 }
@@ -2211,7 +2213,10 @@ function pageInsights() {
   </div>` : ""}`;
 }
 
+let provShouldAnimate = true;
 function renderProvidersGridHtml() {
+  const animCls = provShouldAnimate ? " prov-anim-in" : "";
+  provShouldAnimate = false;
   const q = st.provQuery.trim().toLowerCase();
   const active = activeProviders();
   const matches = (id) => {
@@ -2242,7 +2247,7 @@ function renderProvidersGridHtml() {
         <div class="prov-q-track"><div class="prov-q-fill ${barCls}" style="width:${q.remaining ?? 0}%"></div></div>
       </div>`;
     }).join("");
-    return `<article class="prov-card is-active prov-anim-in" style="--stagger:${idx};--prov-bd:${bd}" draggable="true" data-drag-id="${id}" data-prov-card="${id}">
+    return `<article class="prov-card is-active${animCls}" style="--stagger:${idx};--prov-bd:${bd}" draggable="true" data-drag-id="${id}" data-prov-card="${id}">
       <div class="prov-head-row">
         <div class="prov-id-group">
           <span class="drag-grip" title="Drag to reorder"><svg viewBox="0 0 12 16" width="11" height="14" fill="currentColor"><circle cx="3" cy="3" r="1.3"/><circle cx="9" cy="3" r="1.3"/><circle cx="3" cy="8" r="1.3"/><circle cx="9" cy="8" r="1.3"/><circle cx="3" cy="13" r="1.3"/><circle cx="9" cy="13" r="1.3"/></svg></span>
@@ -2276,7 +2281,7 @@ function renderProvidersGridHtml() {
   const renderAvailTile = (id, idx) => {
     const p = PROVIDERS[id];
     const bd = PROVIDER_BRANDS[id]?.bd || "var(--stroke-strong)";
-    return `<article class="prov-tile prov-anim-in" style="--stagger:${idx};--prov-bd:${bd}" data-prov-card="${id}">
+    return `<article class="prov-tile${animCls}" style="--stagger:${idx};--prov-bd:${bd}" data-prov-card="${id}">
       <div class="prov-id-group">
         ${providerLogo(id, true)}
         <div style="min-width:0">
@@ -2654,14 +2659,14 @@ function handle(el) {
       }
     }
   }
-  if(a==="nav"){st.page=el.dataset.page;st.scOpen=false;st.notice=null;st.confirmClear=false;st.recordingHotkey=false;st.modal=null;}
+  if(a==="nav"){st.page=el.dataset.page;if(st.page==="providers")provShouldAnimate=true;st.scOpen=false;st.notice=null;st.confirmClear=false;st.recordingHotkey=false;st.modal=null;}
   else if(a==="stab")st.studioTab=el.dataset.t;
   else if(a==="ov-studio"){st.studioTab=el.dataset.t;st.page="studio";}
   else if(a==="theme-filter")st.themeFilter=el.dataset.f;
   else if(a==="skin-filter")st.skinFilter=el.dataset.f;
-  else if(a==="prov-filter")st.provFilter=el.dataset.f;
+  else if(a==="prov-filter"){st.provFilter=el.dataset.f;provShouldAnimate=true;}
   else if(a==="clear-prov-search"){st.provQuery="";}
-  else if(a==="reset-prov-filter"){st.provQuery="";st.provFilter="All";}
+  else if(a==="reset-prov-filter"){st.provQuery="";st.provFilter="All";provShouldAnimate=true;}
   else if(a==="reset-scale"){st.popupScale=100;}
   else if(a==="toggle-sidebar")st.sidebarCollapsed=!st.sidebarCollapsed;
   else if(a==="toggle-shell")st.shell=st.shell==="dark"?"light":"dark";
@@ -2775,7 +2780,7 @@ function handle(el) {
   else if(a==="win-max"){st.notice={m:"Window maximize toggled (simulated)."};}
   else if(a==="close-popup"){if(!st.popupPinned){closePopupAnimated();}return;}
   else if(a==="toggle-pmenu"){if(st.popupMenu){closeDropdownThen(()=>{st.popupMenu=false;render();});return;}st.popupMenu=true;}
-  else if(a==="pop-nav"){const pg=el.dataset.page;closePopupAnimated(()=>{st.page=pg;render();});return;}
+  else if(a==="pop-nav"){const pg=el.dataset.page;if(pg==="providers")provShouldAnimate=true;closePopupAnimated(()=>{st.page=pg;render();});return;}
   else if(a==="quit"){if(st.popupOpen){closePopupAnimated(()=>{st.running=false;render();});return;}st.popupOpen=false;st.popupMenu=false;st.running=false;}
   else if(a==="relaunch"){clearTimeout(quitCloseT);const qo=document.getElementById("quit-overlay");if(qo&&!st.reducedMotion){qo.classList.add("closing");quitCloseT=setTimeout(()=>{st.running=true;st.page="overview";qo.classList.remove("closing");render();},180);return;}st.running=true;st.page="overview";}
   render();
