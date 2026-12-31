@@ -7,20 +7,20 @@
 <style>
 /* Windows 11 Fluent 2 / Mica Design Language */
 :root {
-  --mica: #1e1f22;
-  --layer: rgba(255, 255, 255, 0.032);
-  --card: #2c2d33;
-  --card-hover: #35363d;
-  --card-solid: #212226;
-  --stroke: rgba(255, 255, 255, 0.1);
-  --stroke-strong: rgba(255, 255, 255, 0.17);
-  --card-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.06), 0 2px 8px rgba(0, 0, 0, 0.24), 0 1px 2px rgba(0, 0, 0, 0.18);
-  --text: #ffffff;
-  --text-2: rgba(255, 255, 255, 0.72);
-  --text-3: rgba(255, 255, 255, 0.48);
-  --accent: #60cdff;
-  --accent-text: #041b26;
-  --accent-soft: rgba(96, 205, 255, 0.14);
+  --mica: #070707;
+  --layer: rgba(255, 255, 255, 0.018);
+  --card: #121212;
+  --card-hover: #1a1a1a;
+  --card-solid: #0c0c0c;
+  --stroke: rgba(255, 255, 255, 0.09);
+  --stroke-strong: rgba(255, 255, 255, 0.16);
+  --card-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.055), 0 2px 10px rgba(0, 0, 0, 0.42), 0 1px 2px rgba(0, 0, 0, 0.3);
+  --text: #f5f5f5;
+  --text-2: rgba(245, 245, 245, 0.68);
+  --text-3: rgba(245, 245, 245, 0.44);
+  --accent: #f5f5f5;
+  --accent-text: #070707;
+  --accent-soft: rgba(255, 255, 255, 0.10);
   --ok: #6ccb5f;
   --warn: #fce100;
   --err: #ff8a96;
@@ -68,8 +68,8 @@ button:focus-visible, input:focus-visible { outline: 2px solid var(--accent); ou
 .mica-bg {
   position: fixed; inset: 0; pointer-events: none; z-index: 0;
   background:
-    radial-gradient(960px 540px at 8% 0%, rgba(96, 205, 255, 0.075), transparent 65%),
-    radial-gradient(760px 520px at 92% 92%, rgba(96, 205, 255, 0.045), transparent 65%);
+    radial-gradient(120% 480px at 50% 0%, rgba(255, 255, 255, 0.042), transparent 70%),
+    linear-gradient(180deg, rgba(255, 255, 255, 0.018) 0%, transparent 42%);
 }
 body[data-shell="light"] .mica-bg {
   background:
@@ -270,6 +270,31 @@ h1 { margin: 0; font-size: 28px; font-weight: 620; letter-spacing: -0.025em; lin
 .dash-kpi-lbl > span:first-child { overflow: hidden; text-overflow: ellipsis; min-width: 0; }
 .dash-kpi-val { font-size: 23px; font-weight: 660; letter-spacing: -0.02em; line-height: 1.1; display: flex; align-items: center; gap: 9px; white-space: nowrap; }
 .dash-kpi-sub { font-size: 11.5px; color: var(--text-2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.ov-bento-top { display: grid; grid-template-columns: 1.05fr 1fr; gap: 12px; align-items: stretch; }
+.ov-hero {
+  background: var(--card); border: 1px solid var(--stroke); border-radius: 10px;
+  box-shadow: var(--card-shadow); padding: 18px;
+  display: flex; flex-direction: column; justify-content: space-between; gap: 16px; min-width: 0;
+}
+.ov-hero-top { display: flex; align-items: center; justify-content: space-between; gap: 16px; min-width: 0; }
+.ov-hero-kicker { font-size: 11px; font-weight: 600; color: var(--text-3); letter-spacing: 0.02em; }
+.ov-hero-val { font-size: 38px; font-weight: 680; letter-spacing: -0.03em; line-height: 1.02; display: flex; align-items: center; gap: 10px; margin-top: 4px; }
+.ov-hero-sub { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+.ov-mini {
+  padding: 10px 12px; border-radius: 8px; min-width: 0;
+  background: var(--card-solid); border: 1px solid var(--stroke);
+  display: flex; flex-direction: column; gap: 4px; text-align: left;
+  transition: border-color 140ms var(--ease), background 140ms var(--ease);
+}
+.ov-mini.clickable { cursor: pointer; }
+.ov-mini.clickable:hover { border-color: var(--stroke-strong); background: var(--card-hover); }
+.ov-mini-lbl { font-size: 10.5px; font-weight: 560; color: var(--text-3); display: flex; align-items: center; justify-content: space-between; gap: 4px; white-space: nowrap; }
+.ov-mini-val { font-size: 17px; font-weight: 660; letter-spacing: -0.02em; line-height: 1.15; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.ov-mini-meta { font-size: 10.5px; color: var(--text-3); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.ov-live-dot { width: 6px; height: 6px; border-radius: 99px; background: var(--ok); box-shadow: 0 0 6px color-mix(in srgb, var(--ok) 60%, transparent); flex: none; }
+.ov-surfaces-row { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; align-items: stretch; }
+@media (max-width: 860px) { .ov-bento-top { grid-template-columns: 1fr; } }
+@media (max-width: 760px) { .ov-surfaces-row { grid-template-columns: 1fr; } .ov-hero-sub { grid-template-columns: 1fr; } }
 .dash-surface-grid { display: grid; grid-template-columns: 1.15fr 1fr; gap: 12px; align-items: stretch; }
 .dash-surface-stack { display: flex; flex-direction: column; gap: 12px; min-width: 0; }
 .dash-surface-stack .dash-surface-card { flex: 1; }
@@ -416,24 +441,19 @@ h1 { margin: 0; font-size: 28px; font-weight: 620; letter-spacing: -0.025em; lin
 .ins-reset-pin { position: absolute; top: -3px; bottom: -3px; width: 2.5px; border-radius: 2px; background: var(--text); box-shadow: 0 0 0 1px var(--card); }
 .ins-stack-seg { width: 100%; transition: height 320ms var(--ease); }
 .ins-stack-seg + .ins-stack-seg { border-bottom: 1px solid var(--card); }
-.ins-hm-wrap { display: flex; flex-direction: column; gap: 6px; }
-.ins-hm-grid { display: grid; grid-template-columns: 30px repeat(12, minmax(0, 1fr)) 34px; gap: 4px; align-items: center; transform-origin: center center; }
-.ins-hm-grid.monthly { grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 5px; }
-.ins-hm-grid.monthly .ins-hm-cell { aspect-ratio: 1.2; border-radius: 5px; font-family: var(--mono); font-size: 9px; color: color-mix(in srgb, var(--text) 72%, transparent); display: inline-flex; align-items: center; justify-content: center; }
-.ins-hm-cell.pad { visibility: hidden; pointer-events: none; }
-.ins-hm-cell.future { opacity: 0.3; }
+.ins-hm-card { grid-column: 1 / -1; }
+.ins-hm-wrap { display: flex; flex-direction: column; gap: 6px; overflow-x: auto; padding-bottom: 2px; }
+.ins-hm-months { display: grid; grid-template-columns: 28px repeat(52, minmax(0, 1fr)); gap: 3px; align-items: end; min-width: 640px; }
+.ins-hm-month { font-size: 10px; color: var(--text-3); font-family: var(--mono); white-space: nowrap; overflow: visible; line-height: 1; padding-bottom: 3px; }
+.ins-hm-body { display: grid; grid-template-columns: 28px minmax(0, 1fr); gap: 6px; align-items: stretch; min-width: 640px; }
+.ins-hm-days { display: grid; grid-template-rows: repeat(7, 1fr); gap: 3px; align-items: center; }
+.ins-hm-year { display: grid; grid-template-columns: repeat(52, minmax(0, 1fr)); grid-template-rows: repeat(7, 1fr); grid-auto-flow: column; gap: 3px; }
+.ins-hm-cell.future { opacity: 0.28; }
 .ins-hm-cell.today { box-shadow: 0 0 0 1.5px var(--text); }
-.ins-hm-morph { animation: hmMorphIn 260ms cubic-bezier(0.16, 1, 0.3, 1) both; }
-@keyframes hmMorphIn {
-  from { opacity: 0; transform: scale(0.96); }
-  to { opacity: 1; transform: scale(1); }
-}
-.ins-hm-head { font-size: 9px; color: var(--text-3); font-family: var(--mono); text-align: center; line-height: 1; padding-bottom: 2px; }
-.ins-hm-lbl { font-size: 9.5px; color: var(--text-3); font-family: var(--mono); }
-.ins-hm-row-avg { font-size: 9.5px; color: var(--text-3); font-family: var(--mono); text-align: right; }
+.ins-hm-lbl { font-size: 9.5px; color: var(--text-3); font-family: var(--mono); line-height: 1; }
 .ins-hm-cell {
-  position: relative; aspect-ratio: 1; width: 100%; padding: 0; border-radius: 4px; border: 1px solid transparent;
-  background: color-mix(in srgb, var(--text) 6%, transparent);
+  position: relative; aspect-ratio: 1; width: 100%; padding: 0; border-radius: 3px; border: 1px solid transparent;
+  background: #1f1f1f;
   transition: border-color 120ms var(--ease), filter 120ms var(--ease);
 }
 .ins-hm-cell:hover { filter: brightness(1.18); border-color: color-mix(in srgb, var(--text) 55%, transparent); z-index: 2; }
@@ -444,6 +464,17 @@ h1 { margin: 0; font-size: 28px; font-weight: 620; letter-spacing: -0.025em; lin
   padding: 8px 10px; border-radius: 6px; background: var(--card-solid); border: 1px solid var(--stroke);
   font-size: 11px; color: var(--text-2);
 }
+.ins-hm-tip {
+  position: fixed; z-index: 900; pointer-events: none; opacity: 0;
+  transform: translate(-50%, calc(-100% - 8px));
+  padding: 5px 9px; border-radius: 6px;
+  background: var(--card-solid); border: 1px solid var(--stroke-strong);
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.52);
+  color: var(--text); font-size: 11px; font-weight: 500; white-space: nowrap;
+  font-family: var(--mono); font-variant-numeric: tabular-nums;
+  transition: opacity 90ms var(--ease);
+}
+.ins-hm-tip.show { opacity: 1; }
 .ins-hm-legend { display: inline-flex; align-items: center; gap: 4px; font-size: 10px; color: var(--text-3); flex: none; }
 .ins-hm-swatch { width: 9px; height: 9px; border-radius: 2.5px; }
 .ins-share-bar { display: flex; height: 10px; border-radius: 999px; overflow: hidden; gap: 2px; background: color-mix(in srgb, var(--text) 8%, transparent); }
@@ -841,7 +872,7 @@ input[type="range"] { width: 100%; accent-color: var(--accent); cursor: pointer;
 .slab-right-frame { min-height: var(--slab-h); }
 .slab-stage {
   position: relative; flex: 1; min-height: 0; padding: 18px 18px 14px;
-  background: radial-gradient(circle at 20% 0%, color-mix(in srgb, var(--accent) 11%, transparent), transparent 60%), repeating-linear-gradient(-45deg, color-mix(in srgb, var(--text) 3.5%, transparent) 0 1px, transparent 1px 10px), var(--card-solid);
+  background: radial-gradient(120% 280px at 50% 0%, color-mix(in srgb, var(--accent) 10%, transparent), transparent 68%), repeating-linear-gradient(-45deg, color-mix(in srgb, var(--text) 3.5%, transparent) 0 1px, transparent 1px 10px), var(--card-solid);
   display: flex; flex-direction: column; align-items: center; justify-content: space-between; gap: 14px; overflow: hidden;
 }
 .slab-stage > .stage-scale-box { margin: auto 0; }
@@ -926,7 +957,7 @@ input[type="range"] { width: 100%; accent-color: var(--accent); cursor: pointer;
   <aside class="nav-pane">
     <div class="win-brand">
       <div class="win-brand-l">
-        <svg viewBox="0 0 512 512" width="22" height="22" aria-hidden="true"><rect width="512" height="512" rx="112" fill="#1a1a1a" stroke="rgba(255,255,255,0.22)" stroke-width="20"/><g fill="#fff"><circle cx="188" cy="188" r="47"/><circle cx="324" cy="188" r="47"/><circle cx="188" cy="324" r="47"/></g><circle cx="324" cy="324" r="47" fill="#60cdff"/></svg>
+        <svg viewBox="0 0 512 512" width="22" height="22" aria-hidden="true"><rect width="512" height="512" rx="112" fill="#1a1a1a" stroke="rgba(255,255,255,0.22)" stroke-width="20"/><g fill="#fff"><circle cx="188" cy="188" r="47"/><circle cx="324" cy="188" r="47"/><circle cx="188" cy="324" r="47"/></g><circle cx="324" cy="324" r="47" fill="#f5f5f5" opacity="0.4"/></svg>
         <span>Headroom</span>
       </div>
       <button type="button" class="sb-toggle" data-action="toggle-sidebar" title="Collapse / expand sidebar" aria-label="Toggle sidebar">
@@ -981,6 +1012,7 @@ input[type="range"] { width: 100%; accent-color: var(--accent); cursor: pointer;
 <div class="backdrop hidden" id="backdrop" data-action="close-popup"></div>
 <div class="popup-host hidden" id="popup-host" data-mode="tray" data-anchor="bottom-right"></div>
 <div class="toast hidden" id="toast-host"></div>
+<div class="ins-hm-tip" id="ins-hm-tip"></div>
 <div class="quit-overlay hidden" id="quit-overlay"><div class="quit-card"><strong>Headroom quit (simulated)</strong><span style="font-size:12px;color:var(--text-2)">Tray icon removed cleanly.</span><button type="button" class="f-btn accent" data-action="relaunch">Relaunch</button></div></div>
 <div class="confirm-overlay hidden" id="confirm-overlay" data-action="close-modal"></div>
 
@@ -1001,7 +1033,7 @@ const COL_OFFSETS = [36,31,29,27,21,17,9,0];
 const REFRESH_OPTS = [{v:1,l:"1s"},{v:5,l:"5s"},{v:10,l:"10s"},{v:30,l:"30s"},{v:60,l:"1m"},{v:120,l:"2m"},{v:300,l:"5m"}];
 const THEMES = {
   // Dark
-  mono:      { name: "Monochrome",  bg: "#111113", card: "#1a1a1f", accent: "#f4f4f6", text: "#f4f4f6", alert: "#ef4444" },
+  mono:      { name: "Monochrome",  bg: "#0e0e0e", card: "#181818", accent: "#f5f5f5", text: "#f5f5f5", alert: "#ef4444" },
   obs:       { name: "Obsidian",    bg: "#0b0e14", card: "#141923", accent: "#7c9cff", text: "#f3f5f8", alert: "#f87171" },
   spruce:    { name: "Spruce Mint", bg: "#081012", card: "#111e22", accent: "#2dd4bf", text: "#eef7f6", alert: "#fb7185" },
   swiss:     { name: "Swiss Lime",  bg: "#0b0b0c", card: "#161619", accent: "#a3e635", text: "#fafafa", alert: "#ef4444" },
@@ -1069,7 +1101,7 @@ const st = {
   connections: PROVIDERS.map(() => "Ready"),
   provider: 0, windowIdx: 0, range: "Current", historyCleared: false, confirmClear: false,
   insSelected: null, insWindow: 0, insRange: "7d",
-  insComparePrev: true, insSelectedDay: null, insSelectedWinIdx: null, insSelectedCell: null, insHmMode: "week",
+  insComparePrev: true, insSelectedDay: null, insSelectedWinIdx: null, insSelectedCell: null,
   insCustomizeOpen: false,
   insCards: { burndown: true, outcomes: true, daily: true, heatmap: true, routing: true, resets: true },
   trayOnly: false, hoverOpen: true, hot: true, corner: "top-center", delayMs: 350, secondDisplay: false, launch: false,
@@ -1352,6 +1384,92 @@ function renderPopup(skinId, opts = { live: false, fillets: null, scaled: false 
   return `<div class="hr-popup" style="${themeVars()};${scaleCss}width:${baseW}px;max-width:100%">${opts.fillets?notchFillets(opts.fillets):""}${head}<div class="hr-cards ${two?'two':''}">${body}</div>${pager}</div>`;
 }
 
+function renderYearlyHeatmapCard(sel, win, fullSpan = false) {
+  const hmScale = ["#1f1f1f", "#3d1e1c", "#6e2c26", "#a83b31", "#e85345"];
+  const hmDayLabels = ["Mon", "", "Wed", "", "Fri", "", ""];
+  const hmDayMult = [1.0, 1.12, 1.06, 1.15, 0.96, 0.42, 0.32];
+  const hmNow = new Date();
+  hmNow.setHours(0, 0, 0, 0);
+  const hmTodayDow = (hmNow.getDay() + 6) % 7;
+  const hmStart = new Date(hmNow);
+  hmStart.setDate(hmNow.getDate() - (51 * 7 + hmTodayDow));
+  const hmMonthNames = ["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"];
+  const hmYearCells = [];
+  const hmMonthRow = [];
+  let hmLastMonth = -1;
+  let hmLastLabelCol = -4;
+  let hmYearMax = 1;
+  let hmYearPeak = null;
+  for (let w = 0; w < 52; w++) {
+    const colDate = new Date(hmStart);
+    colDate.setDate(hmStart.getDate() + w * 7);
+    const mIdx = colDate.getMonth();
+    if (mIdx !== hmLastMonth && (w - hmLastLabelCol) >= 3) {
+      hmMonthRow.push(`<span class="ins-hm-month">${hmMonthNames[mIdx]}</span>`);
+      hmLastMonth = mIdx;
+      hmLastLabelCol = w;
+    } else {
+      hmMonthRow.push(`<span></span>`);
+    }
+    for (let d = 0; d < 7; d++) {
+      const idx = w * 7 + d;
+      const dt = new Date(hmStart);
+      dt.setDate(hmStart.getDate() + idx);
+      const isFuture = dt > hmNow;
+      const isToday = dt.getTime() === hmNow.getTime();
+      const label = `${hmMonthNames[dt.getMonth()]} ${dt.getDate()}`;
+      const wave = ((w * 7 + d * 13 + mIdx * 11) % 31) / 30;
+      const activeWave = w < 6 ? 0.12 : w < 14 ? 0.55 : w < 28 ? 0.85 : w < 38 ? 0.72 : 1.05;
+      const quiet = !isFuture && (st.scenario === "New" || (wave < 0.24 && d >= 5) || (wave < 0.14 && w < 18));
+      const parts = (isFuture || quiet) ? [] : sel.map(id => {
+        const q = getQuota(id, win);
+        if (q.remaining === null) return { id, val: 0 };
+        const base = 65 + (100 - q.remaining) * 1.4;
+        const n = Math.sin(idx * 0.71 + id * 2.3) * 0.5 + 0.5;
+        const v = Math.max(0, Math.round(base * hmDayMult[d] * activeWave * (0.4 + n * 0.9)));
+        return { id, val: v };
+      });
+      const total = parts.reduce((s, p) => s + p.val, 0);
+      if (total > hmYearMax) hmYearMax = total;
+      const key = `${w}-${d}`;
+      const cell = { key, w, d, label, isFuture, isToday, total, parts };
+      if (!isFuture && (!hmYearPeak || total > hmYearPeak.total)) hmYearPeak = cell;
+      hmYearCells.push(cell);
+    }
+  }
+  if (!hmYearPeak) hmYearPeak = hmYearCells[0];
+  const hmYearInfo = (cell) => {
+    if (cell.isFuture) return `${cell.label} · upcoming`;
+    return `${cell.label} · ${cell.total}% used`;
+  };
+  return `<div class="f-card ${fullSpan ? 'ins-hm-card' : ''}">
+    <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap">
+      <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
+        <strong>Activity Heatmap</strong>
+        <span class="badge" style="font-size:10.5px;font-family:var(--mono)">Peak: ${hmYearPeak.total > 0 ? hmYearPeak.label : "—"}</span>
+      </div>
+      <span class="ins-hm-legend">Less
+        ${hmScale.map(bg => `<span class="ins-hm-swatch" style="background:${bg}"></span>`).join("")}
+        More
+      </span>
+    </div>
+    <div class="ins-hm-wrap">
+      <div class="ins-hm-months"><span></span>${hmMonthRow.join("")}</div>
+      <div class="ins-hm-body">
+        <div class="ins-hm-days">${hmDayLabels.map(lbl => `<span class="ins-hm-lbl">${lbl}</span>`).join("")}</div>
+        <div class="ins-hm-year">
+          ${hmYearCells.map(cell => {
+            const frac = hmYearMax > 0 ? cell.total / hmYearMax : 0;
+            const lvl = cell.isFuture || cell.total === 0 ? 0 : frac > 0.78 ? 4 : frac > 0.52 ? 3 : frac > 0.28 ? 2 : 1;
+            const isSel = st.insSelectedCell === cell.key;
+            return `<button type="button" class="ins-hm-cell ${cell.isFuture ? 'future' : ''} ${cell.isToday ? 'today' : ''} ${isSel ? 'selected' : ''}" data-action="ins-pick-hm" data-cell="${cell.key}" data-hm-info="${esc(hmYearInfo(cell))}" style="background:${hmScale[lvl]}" aria-label="${esc(hmYearInfo(cell))}"></button>`;
+          }).join("")}
+        </div>
+      </div>
+    </div>
+  </div>`;
+}
+
 function pageOverview() {
   const ids=activeProviders(); const rMeta=RANGES.find(r=>r.id===st.range)||RANGES[0]; const qSel=getQuota(st.provider,st.windowIdx);
   const allQs = ids.flatMap(id => [0,1].map(wi => ({ id, wi, q: getQuota(id, wi) }))).filter(x => x.q.remaining !== null);
@@ -1368,6 +1486,14 @@ function pageOverview() {
   const dCirc = 2 * Math.PI * 30;
   const okLen = (healthyCnt/totalCnt)*dCirc, warnLen = (warnCnt/totalCnt)*dCirc, errLen = (errCnt/totalCnt)*dCirc;
   const cornerLabel = (POSITIONS.find(c=>c.id===st.corner)||{}).label || st.corner;
+  const heroCirc = 2 * Math.PI * 28;
+  const heroOffset = heroCirc * (1 - avg5/100);
+  const heroCol = avg5<=st.alertThreshold?'var(--err)':avg5<=35?'var(--warn)':'var(--accent)';
+  const heroStatus = (lowest && lowest.q.remaining<=st.alertThreshold)
+    ? { cls: "err", lbl: "Alert" }
+    : avg5<=35
+      ? { cls: "warn", lbl: "Tight" }
+      : { cls: "ok", lbl: "Healthy" };
   return `<div style="display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap">
     <h1>Overview</h1>
     <div style="display:flex;gap:8px;flex-wrap:wrap">
@@ -1377,36 +1503,36 @@ function pageOverview() {
   </div>
 
   ${ids.length ? `
-  <div class="dash-kpi-grid">
-    <div class="dash-kpi">
-      <div class="dash-kpi-lbl"><span>Providers</span><span class="badge ok" style="padding:1px 6px;font-size:10px;flex:none"><span class="dot"></span>Live</span></div>
-      <div class="dash-kpi-val mono">${ids.length}<span style="font-size:13px;font-weight:500;color:var(--text-3)">/ ${PROVIDERS.length}</span></div>
-      <div class="dash-kpi-sub">${ids.map(id=>PROVIDERS[id].short).join(", ")}</div>
-    </div>
-    <div class="dash-kpi">
-      <div class="dash-kpi-lbl"><span>Avg 5h Headroom</span></div>
-      <div class="dash-kpi-val mono">
-        <svg width="32" height="32" viewBox="0 0 32 32" style="transform:rotate(-90deg);flex:none">
-          <circle cx="16" cy="16" r="13" fill="none" stroke="color-mix(in srgb,var(--text) 12%,transparent)" stroke-width="3.5"/>
-          <circle cx="16" cy="16" r="13" fill="none" stroke="${avg5<=st.alertThreshold?'var(--err)':avg5<=35?'var(--warn)':'var(--accent)'}" stroke-width="3.5" stroke-linecap="round" stroke-dasharray="${rCirc.toFixed(1)}" stroke-dashoffset="${avgOffset.toFixed(1)}" style="transition:stroke-dashoffset 320ms var(--ease)"/>
+  <div class="ov-bento-top">
+    <div class="ov-hero">
+      <div class="ov-hero-top">
+        <div style="min-width:0">
+          <div class="ov-hero-kicker">Avg 5h Headroom</div>
+          <div class="ov-hero-val mono">${avg5}%<span class="badge ${heroStatus.cls}" style="font-size:10.5px;font-family:var(--font);font-weight:600;letter-spacing:0">${heroStatus.lbl}</span></div>
+        </div>
+        <svg width="72" height="72" viewBox="0 0 68 68" style="transform:rotate(-90deg);flex:none">
+          <circle cx="34" cy="34" r="28" fill="none" stroke="color-mix(in srgb,var(--text) 12%,transparent)" stroke-width="5.5"/>
+          <circle cx="34" cy="34" r="28" fill="none" stroke="${heroCol}" stroke-width="5.5" stroke-linecap="round" stroke-dasharray="${heroCirc.toFixed(1)}" stroke-dashoffset="${heroOffset.toFixed(1)}" style="transition:stroke-dashoffset 320ms var(--ease)"/>
         </svg>
-        ${avg5}%
       </div>
-      <div class="dash-kpi-sub">${q5s.length} active window${q5s.length===1?'':'s'}</div>
+      <div class="ov-hero-sub">
+        <div class="ov-mini">
+          <div class="ov-mini-lbl"><span>Tightest</span></div>
+          <div class="ov-mini-val mono" style="color:${lowest && lowest.q.remaining<=st.alertThreshold?'var(--err)':lowest && lowest.q.remaining<=35?'var(--warn)':'var(--text)'}">${lowest?fmtPct(lowest.q.remaining):'—'}</div>
+          <div class="ov-mini-meta">${lowest?`${esc(PROVIDERS[lowest.id].short)} · ${lowest.wi?'Wk':'5h'}`:'—'}</div>
+        </div>
+        <div class="ov-mini">
+          <div class="ov-mini-lbl"><span>Next reset</span></div>
+          <div class="ov-mini-val mono">${lowest?(lowest.q.reset?esc(lowest.q.reset):fmtReset(lowest.q)):'—'}</div>
+          <div class="ov-mini-meta mono">${lowest && lowest.q.clock?esc(lowest.q.clock):'—'}</div>
+        </div>
+        <button type="button" class="ov-mini clickable" data-action="nav" data-page="providers">
+          <div class="ov-mini-lbl"><span>Providers</span><span class="ov-live-dot"></span></div>
+          <div class="ov-mini-val mono">${ids.length}</div>
+          <div class="ov-mini-meta">Manage →</div>
+        </button>
+      </div>
     </div>
-    <div class="dash-kpi">
-      <div class="dash-kpi-lbl"><span>Tightest Quota</span>${lowest && lowest.q.remaining<=st.alertThreshold?`<span class="badge err" style="padding:1px 6px;font-size:10px;flex:none">Alert</span>`:''}</div>
-      <div class="dash-kpi-val mono" style="color:${lowest && lowest.q.remaining<=st.alertThreshold?'var(--err)':lowest && lowest.q.remaining<=35?'var(--warn)':'var(--text)'}">${lowest?fmtPct(lowest.q.remaining):'—'}</div>
-      <div class="dash-kpi-sub">${lowest?`${esc(PROVIDERS[lowest.id].short)} · ${lowest.wi?'Weekly':'5h limit'}`:'No active readings'}</div>
-    </div>
-    <div class="dash-kpi">
-      <div class="dash-kpi-lbl"><span>Next Reset</span></div>
-      <div class="dash-kpi-val mono">${lowest?fmtReset(lowest.q):'—'}</div>
-      <div class="dash-kpi-sub">${lowest?`${esc(PROVIDERS[lowest.id].short)} · ${lowest.wi?'Weekly':'5h limit'}`:'Waiting for data'}</div>
-    </div>
-  </div>
-
-  <div class="dash-surface-grid">
     <div class="dash-surface-card">
       <div class="dash-surface-head">
         <span>Popup Card · ${esc((SKINS.find(s=>s.id===st.skin)||{}).name||st.skin)}</span>
@@ -1416,97 +1542,39 @@ function pageOverview() {
         <div style="transform:scale(0.86);transform-origin:center center;pointer-events:none">${renderPopup(st.skin,{live:false})}</div>
       </div>
     </div>
-    <div class="dash-surface-stack">
-      <div class="dash-surface-card">
-        <div class="dash-surface-head">
-          <span>Taskbar Readout · ${esc(st.readout)}</span>
-          <button type="button" class="f-btn sm ghost" data-action="nav" data-page="studio">Edit →</button>
-        </div>
-        <div class="dash-surface-stage" style="min-height:84px">
-          <div style="padding:9px 14px;border-radius:10px;background:var(--card-solid);border:1px solid var(--stroke-strong);box-shadow:0 8px 20px rgba(0,0,0,0.22);display:inline-flex;align-items:center">${renderReadout(st.readout, true)}</div>
-        </div>
-        <div class="dash-surface-foot">
-          <span>${st.trayOnly?'Tray only':'Pinned taskbar'}</span>
-          <span>${st.hoverOpen?'Hover to open':'Click to open'}</span>
-        </div>
-      </div>
-      <div class="dash-surface-card">
-        <div class="dash-surface-head">
-          <span>Hot Corner · ${esc(cornerLabel)}</span>
-          <button type="button" class="f-btn sm ghost" data-action="nav" data-page="studio">Configure →</button>
-        </div>
-        <div class="dash-surface-stage" style="min-height:108px">
-          <div class="dash-mini-mon">
-            ${st.hot?`<div class="dash-mini-notch" data-pos="${st.corner}"></div>`:`<div style="position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:10.5px;color:var(--text-3)">Disabled</div>`}
-          </div>
-        </div>
-        <div class="dash-surface-foot">
-          <span>${st.hot?`Dwell ${st.delayMs} ms`:'Off'}</span>
-          <span>${st.secondDisplay?'Secondary':'Primary'} display</span>
-        </div>
-      </div>
-    </div>
   </div>
 
-  <div class="section-lbl" style="margin:4px 0 -8px">Active Windows</div>
-  <div class="ov-grid">${ids.map(id=>{const p=PROVIDERS[id];const c=getConn(id);const cm=CONN[c];const cr=getCredits(id);return `<div class="f-card">
-    <div style="display:flex;justify-content:space-between;align-items:center;gap:8px">
-      <div style="display:flex;align-items:center;gap:10px">${providerLogo(id, true)}<div><strong style="font-size:14.5px">${esc(p.name)}</strong><div style="display:flex;gap:6px;margin-top:3px"><span class="badge ${cm.cls}"><span class="dot"></span>${cm.label}</span>${cr!==null?`<span class="badge">${cr} cr</span>`:''}</div></div></div>
-      <button type="button" class="f-btn sm" data-action="open-dash" data-p="${id}" title="Open usage dashboard">↗</button>
-    </div>
-    ${c!=="Ready"&&cm.act?`<div style="display:flex;justify-content:space-between;align-items:center;padding:8px 11px;border-radius:6px;background:var(--card-solid);font-size:12px"><span>${c==='Outage'?'Service outage reported.':'Connection needs attention.'}</span><button type="button" class="f-btn sm" data-action="prov-act" data-p="${id}">${cm.act}</button></div>`:''}
-    ${[0,1].map(wi=>{const q=getQuota(id,wi);const pace=paceInfo(q);const val=q.remaining===null?0:(st.showUsed?100-q.remaining:q.remaining);const cls=q.remaining!==null&&q.remaining<=st.alertThreshold?'err':q.remaining!==null&&q.remaining<=35?'warn':'';return `<button type="button" class="qbtn" data-action="focus-hist" data-p="${id}" data-w="${wi}" title="Open in Insights">
-      <div style="display:flex;justify-content:space-between;font-size:12px;color:var(--text-2)"><span>${wi?'Weekly':'5h limit'}</span><span class="mono">${fmtReset(q)}</span></div>
-      <div style="display:flex;align-items:baseline;gap:6px"><span class="mono" style="font-size:23px;font-weight:650">${fmtPct(q.remaining)}</span><span style="font-size:11.5px;color:var(--text-3)">${q.remaining===null?'no reading':st.showUsed?'used':'left'}</span></div>
-      <div class="p-track"><div class="p-fill ${cls}" style="width:${val}%"></div>${!q.unused&&q.remaining!==null?`<span class="p-tick" style="left:${st.showUsed?q.elapsed:100-q.elapsed}%"></span>`:''}</div>
-      ${pace?`<div class="pace-line"><span class="${pace.cls}">${pace.label}</span></div>`:''}
-    </button>`;}).join("")}
-  </div>`;}).join("")}</div>
+  ${renderYearlyHeatmapCard(ids, st.windowIdx, false)}
 
-  <div class="f-card" id="inline-history">
-    ${(()=>{
-      const W=640, H=154, pL=34, pR=12, pT=12, pB=14;
-      const cw=W-pL-pR, ch=H-pT-pB;
-      const grid=[0,25,50,75,100].map(v=>{
-        const y=pT+(1-v/100)*ch;
-        return `<line x1="${pL}" y1="${y.toFixed(1)}" x2="${W-pR}" y2="${y.toFixed(1)}" stroke="color-mix(in srgb,var(--text) 8%,transparent)" stroke-width="1"/><text x="${pL-6}" y="${(y+3).toFixed(1)}" text-anchor="end" font-size="9.5" fill="var(--text-3)" font-family="var(--mono)">${v}%</text>`;
-      }).join("");
-      const series=ids.map(id=>{
-        const col=providerColor(id,ids);
-        const q=getQuota(id,st.windowIdx);
-        const pts=historySeries("Current",q.remaining??60);
-        const n=Math.max(1,pts.length-1);
-        const segs=[];
-        let cur=[];
-        const dots=[];
-        pts.forEach((pt,idx)=>{
-          const x=pL+(idx/n)*cw;
-          if(pt.k==="val"){
-            const y=pT+(1-pt.v/100)*ch;
-            cur.push(`${x.toFixed(1)},${y.toFixed(1)}`);
-            dots.push(`<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="2.6" fill="var(--card-solid)" stroke="${col}" stroke-width="1.8"/>`);
-          } else {
-            if(cur.length>1) segs.push(`<polyline fill="none" stroke="${col}" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" points="${cur.join(" ")}"/>`);
-            cur=[];
-          }
-        });
-        if(cur.length>1) segs.push(`<polyline fill="none" stroke="${col}" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" points="${cur.join(" ")}"/>`);
-        return segs.join("")+dots.join("");
-      }).join("");
-      return `<div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap">
-        <div style="display:flex;align-items:center;gap:14px;flex-wrap:wrap">
-          <strong>History</strong>
-          <div style="display:flex;gap:10px;font-size:11.5px;color:var(--text-2);flex-wrap:wrap">
-            ${ids.map(id=>`<span style="display:inline-flex;align-items:center;gap:5px"><span style="width:9px;height:3px;border-radius:99px;background:${providerColor(id,ids)}"></span>${esc(PROVIDERS[id].short)} <span class="mono" style="color:var(--text-3)">${fmtPct(getQuota(id,st.windowIdx).remaining)}</span></span>`).join("")}
-          </div>
-        </div>
-        <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">
-          <div class="f-seg"><button type="button" class="f-seg-btn ${st.windowIdx===0?'active':''}" data-action="hw" data-w="0">5h</button><button type="button" class="f-seg-btn ${st.windowIdx===1?'active':''}" data-action="hw" data-w="1">Wk</button></div>
-          <button type="button" class="f-btn sm ghost" data-action="nav" data-page="insights">Full Insights →</button>
+  <div class="ov-surfaces-row">
+    <div class="dash-surface-card">
+      <div class="dash-surface-head">
+        <span>Taskbar Readout · ${esc(st.readout)}</span>
+        <button type="button" class="f-btn sm ghost" data-action="nav" data-page="studio">Studio →</button>
+      </div>
+      <div class="dash-surface-stage" style="min-height:96px">
+        <div style="padding:9px 14px;border-radius:10px;background:var(--card-solid);border:1px solid var(--stroke-strong);box-shadow:0 8px 20px rgba(0,0,0,0.22);display:inline-flex;align-items:center">${renderReadout(st.readout, true)}</div>
+      </div>
+      <div class="dash-surface-foot">
+        <span>${st.trayOnly?'Tray only':'Pinned taskbar'}</span>
+        <span>${st.hoverOpen?'Hover to open':'Click to open'}</span>
+      </div>
+    </div>
+    <div class="dash-surface-card">
+      <div class="dash-surface-head">
+        <span>Hot Corner · ${esc(cornerLabel)}</span>
+        <button type="button" class="f-btn sm ghost" data-action="nav" data-page="studio">Studio →</button>
+      </div>
+      <div class="dash-surface-stage" style="min-height:96px">
+        <div class="dash-mini-mon">
+          ${st.hot?`<div class="dash-mini-notch" data-pos="${st.corner}"></div>`:`<div style="position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:10.5px;color:var(--text-3)">Disabled</div>`}
         </div>
       </div>
-      ${histEmpty()?`<div style="padding:24px;text-align:center;color:var(--text-3)">No recorded readings yet.</div>`:`<div class="chart-well"><svg class="chart-svg" viewBox="0 0 ${W} ${H}">${grid}${series}</svg><div style="display:flex;justify-content:space-between;font-size:10.5px;color:var(--text-3);margin-top:6px"><span>Window start</span><span>Now</span></div></div>`}`;
-    })()}
+      <div class="dash-surface-foot">
+        <span>${st.hot?`Dwell ${st.delayMs} ms`:'Off'}</span>
+        <span>${st.secondDisplay?'Secondary':'Primary'} display</span>
+      </div>
+    </div>
   </div>`
   : `<div class="f-card" style="align-items:center;padding:38px;text-align:center"><strong>No providers enabled</strong><button type="button" class="f-btn accent" data-action="nav" data-page="providers">Browse providers</button></div>`}`;
 }
@@ -1793,55 +1861,6 @@ function pageInsights() {
   const cards = st.insCards || {};
   const enabledCardsCount = INS_CARD_LIST.filter(c => cards[c.id] !== false).length;
 
-  // Upgraded Activity Heatmap: realistic developer work-hours curve modulated by selected providers
-  const hmTint = isSolo ? providerColor(sel[0], active) : "var(--accent)";
-  const hmDays = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
-  const hmBaseCurve = [0.05, 0.02, 0.02, 0.12, 0.42, 0.72, 0.64, 0.92, 0.88, 0.56, 0.32, 0.14];
-  const hmDayMult = [0.95, 1.08, 1.02, 1.18, 0.9, 0.46, 0.38];
-  const hmCells = [];
-  let hmMaxBurn = 1;
-  let hmPeak = { r: 3, c: 7, day: "Thu", hr: "14:00–16:00", total: 0, parts: [] };
-  const hmRowTotals = [];
-  for (let r = 0; r < 7; r++) {
-    let rowSum = 0;
-    const rowArr = [];
-    for (let c = 0; c < 12; c++) {
-      const parts = sel.map(id => {
-        const q = getQuota(id, win);
-        if (q.remaining === null) return { id, val: 0 };
-        const scale = 0.55 + ((100 - q.remaining) / 100) * 0.9;
-        const shift = ((id + c) % 3 === 0 ? 1.12 : (id + r) % 4 === 0 ? 0.84 : 1.0);
-        const val = st.scenario === "New" ? 0 : Math.max(0, Math.round(hmBaseCurve[c] * hmDayMult[r] * 18 * scale * shift));
-        return { id, val };
-      });
-      const total = parts.reduce((s, p) => s + p.val, 0);
-      if (total > hmMaxBurn) hmMaxBurn = total;
-      if (total > hmPeak.total) {
-        hmPeak = {
-          r, c, day: hmDays[r],
-          hr: `${String(c * 2).padStart(2, "0")}:00–${String(c * 2 + 2).padStart(2, "0")}:00`,
-          total, parts,
-        };
-      }
-      rowSum += total;
-      const cell = { r, c, day: hmDays[r], hr: `${String(c * 2).padStart(2, "0")}:00–${String(c * 2 + 2).padStart(2, "0")}:00`, total, parts };
-      rowArr.push(cell);
-    }
-    hmRowTotals.push(rowSum);
-    hmCells.push(rowArr);
-  }
-  const activeHmCell = (() => {
-    if (st.insSelectedCell) {
-      const [rr, cc] = st.insSelectedCell.split("-").map(Number);
-      if (hmCells[rr] && hmCells[rr][cc]) return hmCells[rr][cc];
-    }
-    return hmPeak;
-  })();
-  const hmInfoText = (cell) => {
-    const split = cell.parts.filter(p => p.val > 0).map(p => `${PROVIDERS[p.id].short} ${p.val}%`).join(" · ");
-    return `${cell.day} ${cell.hr} · ${cell.total}% burn${split ? " · " + split : ""}`;
-  };
-
   // Compact Usage Share (rendered inside Daily Burn card when 2+ providers are selected)
   const shareVals = sel.map(id => {
     const q = getQuota(id, win);
@@ -2090,107 +2109,7 @@ function pageInsights() {
       </div>
     </div>` : ""}
 
-    ${cards.heatmap !== false ? `<div class="f-card">
-      <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap">
-        <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
-          <strong>Activity Heatmap</strong>
-          <span class="badge" style="font-size:10.5px;font-family:var(--mono)">Peak: ${hmPeak.total > 0 ? `${hmPeak.day} ${hmPeak.hr.slice(0, 5)}` : "—"}</span>
-        </div>
-        <div class="f-seg">
-          <button type="button" class="f-seg-btn ${st.insHmMode==='week'?'active':''}" data-action="ins-hm-mode" data-m="week">Weekly</button>
-          <button type="button" class="f-seg-btn ${st.insHmMode==='month'?'active':''}" data-action="ins-hm-mode" data-m="month">Monthly</button>
-        </div>
-      </div>
-      <div class="ins-hm-wrap">
-        ${st.insHmMode === "month" ? (()=>{
-          const now = new Date();
-          const year = now.getFullYear(), month = now.getMonth(), todayDate = now.getDate();
-          const monthName = now.toLocaleString("en-US", { month: "short", year: "numeric" });
-          const daysInMonth = new Date(year, month + 1, 0).getDate();
-          const firstDowMon = (new Date(year, month, 1).getDay() + 6) % 7; // Mon=0..Sun=6
-          const dayShort = ["Mon","Tue","Wed","Thu","Fri","Sat","Sun"];
-          const mCells = []; let mMax = 1; let mPeak = null;
-          for (let day = 1; day <= daysInMonth; day++) {
-            const dow = (firstDowMon + day - 1) % 7;
-            const isFuture = day > todayDate;
-            const parts = isFuture ? [] : sel.map(id => {
-              const q = getQuota(id, win);
-              if (q.remaining === null) return { id, val: 0 };
-              const base = (100 - q.remaining) * 0.65 + 22;
-              const dMult = hmDayMult[dow];
-              const wave = ((id * 11 + day * 17 + month * 5) % 23) - 8;
-              const val = st.scenario === "New" ? 0 : Math.max(4, Math.round(base * dMult + wave));
-              return { id, val };
-            });
-            const total = parts.reduce((s, p) => s + p.val, 0);
-            if (total > mMax) mMax = total;
-            const cell = { day, label: `${monthName.split(" ")[0]} ${day}`, dow, isFuture, isToday: day === todayDate, total, parts };
-            if (!isFuture && (!mPeak || total > mPeak.total)) mPeak = cell;
-            mCells.push(cell);
-          }
-          if (!mPeak) mPeak = mCells[0];
-          const mInfo = (cell) => {
-            if (cell.isFuture) return `${cell.label} · upcoming`;
-            const split = cell.parts.filter(p => p.val > 0).map(p => `${PROVIDERS[p.id].short} ${p.val}%`).join(" · ");
-            return `${cell.label} · ${cell.total}% burn${split ? " · " + split : ""}`;
-          };
-          let mActive = mPeak;
-          if (st.insSelectedCell && st.insSelectedCell.startsWith("d-")) {
-            const dd = +st.insSelectedCell.slice(2);
-            const found = mCells.find(x => x.day === dd);
-            if (found) mActive = found;
-          }
-          const pads = Array.from({ length: firstDowMon }, () => `<span class="ins-hm-cell pad"></span>`).join("");
-          return `<div style="display:flex;justify-content:space-between;align-items:center;font-size:11px;color:var(--text-2);margin-bottom:2px">
-            <strong style="font-size:11.5px">${esc(monthName)}</strong>
-          </div>
-          <div class="ins-hm-grid monthly ${lastAction==='ins-hm-mode'?'ins-hm-morph':''}">
-            ${dayShort.map(lbl => `<span class="ins-hm-head">${lbl}</span>`).join("")}
-            ${pads}
-            ${mCells.map(cell => {
-              const frac = mMax > 0 ? cell.total / mMax : 0;
-              const lvl = cell.total === 0 ? 0 : frac > 0.78 ? 4 : frac > 0.52 ? 3 : frac > 0.28 ? 2 : 1;
-              const alpha = [0, 22, 42, 68, 94][lvl];
-              const isPeak = !cell.isFuture && mPeak.total > 0 && cell.day === mPeak.day;
-              const isSel = st.insSelectedCell === `d-${cell.day}`;
-              const bg = cell.isFuture || lvl === 0 ? "color-mix(in srgb,var(--text) 6%,transparent)" : `color-mix(in srgb,${hmTint} ${alpha}%,transparent)`;
-              return `<button type="button" class="ins-hm-cell ${cell.isFuture ? 'future' : ''} ${cell.isToday ? 'today' : ''} ${isPeak ? 'is-peak' : ''} ${isSel ? 'selected' : ''}" data-action="ins-pick-hm" data-cell="d-${cell.day}" data-hm-info="${esc(mInfo(cell))}" style="background:${bg}" aria-label="${esc(mInfo(cell))}">${cell.day}</button>`;
-            }).join("")}
-          </div>
-          <div class="ins-hm-foot">
-            <span id="ins-hm-detail" data-default="${esc(mInfo(mActive))}" style="min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(mInfo(mActive))}</span>
-            <span class="ins-hm-legend">Less
-              ${[0, 22, 42, 68, 94].map(a => `<span class="ins-hm-swatch" style="background:${a === 0 ? 'color-mix(in srgb,var(--text) 8%,transparent)' : `color-mix(in srgb,${hmTint} ${a}%,transparent)`}"></span>`).join("")}
-              More
-            </span>
-          </div>`;
-        })() : `<div class="ins-hm-grid ${lastAction==='ins-hm-mode'?'ins-hm-morph':''}">
-          <span></span>
-          ${["12a","","4a","","8a","","12p","","4p","","8p",""].map(lbl => `<span class="ins-hm-head">${lbl}</span>`).join("")}
-          <span class="ins-hm-head" style="text-align:right">Sum</span>
-          ${hmCells.map((row, r) =>
-            `<span class="ins-hm-lbl">${hmDays[r]}</span>` +
-            row.map(cell => {
-              const frac = hmMaxBurn > 0 ? cell.total / hmMaxBurn : 0;
-              const lvl = cell.total === 0 ? 0 : frac > 0.78 ? 4 : frac > 0.52 ? 3 : frac > 0.28 ? 2 : 1;
-              const alpha = [0, 22, 42, 68, 94][lvl];
-              const isPeak = hmPeak.total > 0 && cell.r === hmPeak.r && cell.c === hmPeak.c;
-              const isSel = st.insSelectedCell === `${cell.r}-${cell.c}`;
-              const bg = lvl === 0 ? "color-mix(in srgb,var(--text) 6%,transparent)" : `color-mix(in srgb,${hmTint} ${alpha}%,transparent)`;
-              return `<button type="button" class="ins-hm-cell ${isPeak ? 'is-peak' : ''} ${isSel ? 'selected' : ''}" data-action="ins-pick-hm" data-cell="${cell.r}-${cell.c}" data-hm-info="${esc(hmInfoText(cell))}" style="background:${bg}" aria-label="${esc(hmInfoText(cell))}"></button>`;
-            }).join("") +
-            `<span class="ins-hm-row-avg">${hmRowTotals[r]}%</span>`
-          ).join("")}
-        </div>
-        <div class="ins-hm-foot">
-          <span id="ins-hm-detail" data-default="${esc(hmInfoText(activeHmCell))}" style="min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(hmInfoText(activeHmCell))}</span>
-          <span class="ins-hm-legend">Less
-            ${[0, 22, 42, 68, 94].map(a => `<span class="ins-hm-swatch" style="background:${a === 0 ? 'color-mix(in srgb,var(--text) 8%,transparent)' : `color-mix(in srgb,${hmTint} ${a}%,transparent)`}"></span>`).join("")}
-            More
-          </span>
-        </div>`}
-      </div>
-    </div>` : ""}
+    ${cards.heatmap !== false ? renderYearlyHeatmapCard(sel, win, true) : ""}
   </div>` : ""}`;
 }
 
@@ -2504,6 +2423,7 @@ function render() {
   document.getElementById("nav-prov-count").textContent=activeIds.length;
   const dndDot = document.getElementById("nav-dnd-dot");
   if (dndDot) dndDot.hidden = st.alertDnd === "off";
+  document.getElementById("ins-hm-tip")?.classList.remove("show");
   const scBtn = document.getElementById("sc-btn"); if (scBtn) scBtn.textContent=`${SCENARIOS.find(s=>s.id===st.scenario).label} ▾`;
   document.getElementById("notice-slot").innerHTML=st.notice?`<div class="notice"><span>${esc(st.notice.m)}</span><button type="button" class="f-btn sm" data-action="dismiss-notice">✕</button></div>`:"";
   const pr=document.getElementById("page-root");
@@ -2657,7 +2577,6 @@ function handle(el) {
   else if(a==="ins-pick-day"){const d=+el.dataset.day;st.insSelectedDay=st.insSelectedDay===d?null:d;}
   else if(a==="ins-pick-win"){const wi=+el.dataset.wi;st.insSelectedWinIdx=st.insSelectedWinIdx===wi?null:wi;}
   else if(a==="ins-pick-hm"){const cell=el.dataset.cell;st.insSelectedCell=st.insSelectedCell===cell?null:cell;}
-  else if(a==="ins-hm-mode"){st.insHmMode=el.dataset.m;st.insSelectedCell=null;}
   else if(a==="ins-export"){const sel=insightsProviders();st.notice={m:`Exported Insights JSON for ${sel.length} provider${sel.length===1?"":"s"} (${st.insWindow===0?"5h":"Weekly"} · ${st.insRange}).`};}
   else if(a==="ins-toggle-customize"){st.insCustomizeOpen=!st.insCustomizeOpen;const w=document.querySelector('.acc-wrap[data-acc="ins-cards"]');if(w){el.classList.toggle("accent",st.insCustomizeOpen);w.classList.toggle("open",st.insCustomizeOpen);return;}}
   else if(a==="ins-toggle-card"){const k=el.dataset.card;if(k in st.insCards)st.insCards[k]=!st.insCards[k];}
@@ -2953,12 +2872,24 @@ document.addEventListener("mousemove",(e)=>{
     }
   }
   const hmCell=e.target.closest(".ins-hm-cell");
-  const hmDet=document.getElementById("ins-hm-detail");
-  if(hmDet){
-    const next = hmCell ? (hmCell.dataset.hmInfo || hmDet.dataset.default) : hmDet.dataset.default;
-    if(hmDet.textContent !== next) hmDet.textContent = next;
+  const hmTip=document.getElementById("ins-hm-tip");
+  if(hmTip){
+    if(hmCell && hmCell.dataset.hmInfo){
+      hmTip.textContent = hmCell.dataset.hmInfo;
+      hmTip.classList.add("show");
+      const r = hmCell.getBoundingClientRect();
+      const hw = hmTip.offsetWidth / 2;
+      const cx = Math.max(hw + 8, Math.min(window.innerWidth - hw - 8, r.left + r.width / 2));
+      hmTip.style.left = `${cx}px`;
+      hmTip.style.top = `${r.top}px`;
+    } else {
+      hmTip.classList.remove("show");
+    }
   }
 });
+document.querySelector(".win-scroll")?.addEventListener("scroll", () => {
+  document.getElementById("ins-hm-tip")?.classList.remove("show");
+}, { passive: true });
 render();
 </script>
 </body>
