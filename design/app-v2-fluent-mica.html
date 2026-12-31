@@ -350,11 +350,26 @@ h1 { margin: 0; font-size: 28px; font-weight: 620; letter-spacing: -0.025em; lin
 .ins-kpi-row { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; flex: none; }
 @media (max-width: 900px) { .ins-kpi-row { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 @media (max-width: 540px) { .ins-kpi-row { grid-template-columns: 1fr; } }
-.ins-kpi { background: var(--card); border: 1px solid var(--stroke); border-radius: 12px; padding: 13px 16px; display: flex; flex-direction: column; gap: 6px; min-width: 0; }
-.ins-kpi-lbl { font-size: 11px; color: var(--text-3); }
-.ins-kpi-bot { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; min-width: 0; }
-.ins-kpi-val { font-family: var(--mono); font-size: 20px; font-weight: 680; letter-spacing: -0.025em; line-height: 1.1; display: inline-flex; align-items: center; gap: 7px; white-space: nowrap; min-width: 0; }
-.ins-kpi-sub { font-size: 11px; color: var(--text-3); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.ins-kpi { background: var(--card); border: 1px solid var(--stroke); border-radius: 12px; padding: 13px 15px 14px; display: flex; flex-direction: column; justify-content: space-between; gap: 11px; min-width: 0; transition: border-color 160ms var(--ease); }
+.ins-kpi:hover { border-color: var(--stroke-strong); }
+.ins-kpi-top { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-width: 0; }
+.ins-kpi-head { display: inline-flex; align-items: center; gap: 8px; min-width: 0; }
+.ins-kpi-ico { width: 24px; height: 24px; border-radius: 7px; display: inline-flex; align-items: center; justify-content: center; flex: none; background: color-mix(in srgb, var(--text) 7%, transparent); color: var(--text-2); }
+.ins-kpi-ico.ok { background: color-mix(in srgb, var(--ok) 14%, transparent); color: var(--ok); }
+.ins-kpi-ico.warn { background: color-mix(in srgb, var(--warn) 14%, transparent); color: var(--warn); }
+.ins-kpi-ico.err { background: color-mix(in srgb, var(--err) 15%, transparent); color: var(--err); }
+.ins-kpi-lbl { font-size: 12px; font-weight: 560; color: var(--text-2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.ins-kpi-tag { font-family: var(--mono); font-size: 10.5px; color: var(--text-3); padding: 2px 7px; border-radius: 999px; background: color-mix(in srgb, var(--text) 5%, transparent); white-space: nowrap; flex: none; }
+.ins-kpi-bot { display: flex; align-items: center; justify-content: space-between; gap: 10px; min-width: 0; }
+.ins-kpi-val { font-family: var(--mono); font-size: 23px; font-weight: 700; letter-spacing: -0.03em; line-height: 1.05; display: inline-flex; align-items: center; gap: 8px; white-space: nowrap; min-width: 0; color: var(--text); }
+.ins-kpi-val.name { font-family: inherit; font-size: 18px; font-weight: 660; letter-spacing: -0.02em; }
+.ins-kpi-spark { display: inline-flex; align-items: flex-end; gap: 2.5px; height: 18px; flex: none; }
+.ins-kpi-spark i { display: block; width: 3px; border-radius: 2px; background: color-mix(in srgb, var(--text) 18%, transparent); }
+.ins-kpi-spark i.peak { background: var(--accent); }
+.ins-kpi-bar { width: 44px; height: 5px; border-radius: 999px; background: color-mix(in srgb, var(--text) 9%, transparent); overflow: hidden; flex: none; }
+.ins-kpi-bar > i { display: block; height: 100%; border-radius: 999px; }
+.ins-kpi-pips { display: inline-flex; align-items: center; gap: 3.5px; flex: none; }
+.ins-kpi-pips i { display: block; width: 5px; height: 5px; border-radius: 999px; background: color-mix(in srgb, var(--text) 12%, transparent); }
 .ins-card { background: var(--card); border: 1px solid var(--stroke); border-radius: 12px; padding: 15px 18px; display: flex; flex-direction: column; gap: 12px; min-height: 0; overflow: hidden; }
 .ins-card-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex: none; flex-wrap: wrap; }
 .ins-card-title { font-size: 13.5px; font-weight: 650; color: var(--text); letter-spacing: -0.01em; }
@@ -2120,6 +2135,15 @@ function pageInsights() {
   const legendShown = validSel.slice(0, 4);
   const legendExtra = validSel.length - legendShown.length;
   const effDraw = (avgCycleUsed / 100) * dC;
+  const hitTone = limitHits === 0 ? "ok" : limitHits >= 3 ? "err" : "warn";
+  const hitLit = Math.min(5, limitHits);
+  const hitColor = limitHits >= 3 ? "var(--err)" : "var(--warn)";
+  const kpiRC = 2 * Math.PI * 8;
+  const kpiRingDraw = (avgCycleUsed / 100) * kpiRC;
+  const icoHit = `<svg viewBox="0 0 16 16" width="13" height="13" fill="none" aria-hidden="true"><path d="M8 2.4L14 13H2L8 2.4Z" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round"/><path d="M8 6.4v3M8 11.2h.01" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/></svg>`;
+  const icoCycle = `<svg viewBox="0 0 16 16" width="13" height="13" fill="none" aria-hidden="true"><circle cx="8" cy="8" r="5.3" stroke="currentColor" stroke-width="1.4" stroke-dasharray="22 12" stroke-linecap="round"/></svg>`;
+  const icoTop = `<svg viewBox="0 0 16 16" width="13" height="13" fill="none" aria-hidden="true"><path d="M8 2.2l1.6 3.5 3.8.5-2.8 2.6.7 3.8L8 10.7 4.7 12.6l.7-3.8L2.6 6.2l3.8-.5L8 2.2Z" stroke="currentColor" stroke-width="1.35" stroke-linejoin="round"/></svg>`;
+  const icoClock = `<svg viewBox="0 0 16 16" width="13" height="13" fill="none" aria-hidden="true"><circle cx="8" cy="8" r="5.5" stroke="currentColor" stroke-width="1.4"/><path d="M8 5v3.2l2.1 1.3" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
 
   return `<div class="page-center-body">
     <div class="page-center-head">
@@ -2142,37 +2166,54 @@ function pageInsights() {
     <div class="ins-frame">
       <div class="ins-kpi-row">
         <div class="ins-kpi">
-          <span class="ins-kpi-lbl">Limit hits</span>
+          <div class="ins-kpi-top">
+            <span class="ins-kpi-head"><span class="ins-kpi-ico ${hitTone}">${icoHit}</span><span class="ins-kpi-lbl">Limit hits</span></span>
+            <span class="ins-kpi-tag">${limitHits === 0 ? (range === "all" ? "none all time" : `none in ${range}`) : (range === "all" ? "all time" : `in last ${range}`)}</span>
+          </div>
           <div class="ins-kpi-bot">
-            <span class="ins-kpi-val" style="color:${limitHits === 0 ? 'var(--ok)' : limitHits >= 3 ? 'var(--err)' : 'var(--warn)'}">${limitHits}</span>
-            <span class="ins-kpi-sub">${limitHits === 0 ? (range === "all" ? "none all time" : `none in ${range}`) : (range === "all" ? "all time" : `in last ${range}`)}</span>
+            <span class="ins-kpi-val" style="color:${limitHits === 0 ? 'var(--ok)' : hitColor}">${limitHits}</span>
+            <span class="ins-kpi-pips" aria-hidden="true">${[0,1,2,3,4].map(i => `<i${i < hitLit ? ` style="background:${hitColor}"` : ""}></i>`).join("")}</span>
           </div>
         </div>
         <div class="ins-kpi">
-          <span class="ins-kpi-lbl">Avg cycle used</span>
+          <div class="ins-kpi-top">
+            <span class="ins-kpi-head"><span class="ins-kpi-ico">${icoCycle}</span><span class="ins-kpi-lbl">Avg cycle used</span></span>
+            <span class="ins-kpi-tag">before reset</span>
+          </div>
           <div class="ins-kpi-bot">
             <span class="ins-kpi-val">${avgCycleUsed}%</span>
-            <span class="ins-kpi-sub">before reset</span>
+            <svg viewBox="0 0 22 22" width="22" height="22" style="transform:rotate(-90deg);flex:none" aria-hidden="true">
+              <circle cx="11" cy="11" r="8" fill="none" stroke="color-mix(in srgb,var(--text) 10%,transparent)" stroke-width="2.6"/>
+              <circle cx="11" cy="11" r="8" fill="none" stroke="var(--accent)" stroke-width="2.6" stroke-linecap="round" stroke-dasharray="${kpiRingDraw.toFixed(2)} ${(kpiRC - kpiRingDraw).toFixed(2)}"/>
+            </svg>
           </div>
         </div>
         ${active.length >= 2 ? `<div class="ins-kpi">
-          <span class="ins-kpi-lbl">Most used</span>
+          <div class="ins-kpi-top">
+            <span class="ins-kpi-head"><span class="ins-kpi-ico">${icoTop}</span><span class="ins-kpi-lbl">Most used</span></span>
+            <span class="ins-kpi-tag">${topShare.pct}% share</span>
+          </div>
           <div class="ins-kpi-bot">
-            <span class="ins-kpi-val" style="font-family:inherit;font-size:17px;letter-spacing:-0.015em"><span class="ins-prov-ico" style="background:${PROVIDER_BRANDS[topShare.id]?.bg || 'var(--card-solid)'};border-color:${PROVIDER_BRANDS[topShare.id]?.bd || 'var(--stroke)'}">${providerIconImg(topShare.id, 13)}</span><span style="overflow:hidden;text-overflow:ellipsis">${esc(PROVIDERS[topShare.id].short)}</span></span>
-            <span class="ins-kpi-sub">${topShare.pct}% share</span>
+            <span class="ins-kpi-val name"><span class="ins-prov-ico" style="width:22px;height:22px;border-radius:6px;background:${PROVIDER_BRANDS[topShare.id]?.bg || 'var(--card-solid)'};border-color:${PROVIDER_BRANDS[topShare.id]?.bd || 'var(--stroke)'}">${providerIconImg(topShare.id, 13)}</span><span style="overflow:hidden;text-overflow:ellipsis">${esc(PROVIDERS[topShare.id].short)}</span></span>
+            <span class="ins-kpi-bar" aria-hidden="true"><i style="width:${Math.max(4, Math.min(100, topShare.pct))}%;background:${topShare.col}"></i></span>
           </div>
         </div>` : `<div class="ins-kpi">
-          <span class="ins-kpi-lbl">Active streak</span>
+          <div class="ins-kpi-top">
+            <span class="ins-kpi-head"><span class="ins-kpi-ico">${icoTop}</span><span class="ins-kpi-lbl">Active streak</span></span>
+            <span class="ins-kpi-tag">${range === "all" ? "all time" : `in last ${range}`}</span>
+          </div>
           <div class="ins-kpi-bot">
             <span class="ins-kpi-val">${soloStreak}d</span>
-            <span class="ins-kpi-sub">${range === "all" ? "all time" : `in last ${range}`}</span>
           </div>
         </div>`}
         <div class="ins-kpi">
-          <span class="ins-kpi-lbl">Peak time</span>
+          <div class="ins-kpi-top">
+            <span class="ins-kpi-head"><span class="ins-kpi-ico">${icoClock}</span><span class="ins-kpi-lbl">Peak time</span></span>
+            <span class="ins-kpi-tag">${peakBlock.pct}% of usage</span>
+          </div>
           <div class="ins-kpi-bot">
-            <span class="ins-kpi-val" style="font-size:18px">${peakBlock.shortRange}</span>
-            <span class="ins-kpi-sub">${peakBlock.pct}% of usage</span>
+            <span class="ins-kpi-val" style="font-size:20px">${peakBlock.shortRange}</span>
+            <span class="ins-kpi-spark" aria-hidden="true">${hourData.map(h => `<i class="${h.i === peakBlock.i ? 'peak' : ''}" style="height:${Math.max(22, Math.round((h.pct / maxHourPct) * 100))}%"></i>`).join("")}</span>
           </div>
         </div>
       </div>
