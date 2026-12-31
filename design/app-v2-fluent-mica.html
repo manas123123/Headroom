@@ -1062,7 +1062,7 @@ const st = {
   page: "overview", shell: "dark", sidebarCollapsed: false, studioTab: "themes", themeFilter: "All", skinFilter: "All",
   provQuery: "", provFilter: "All",
   showUsed: false, showClock: false, showCredits: true, reducedMotion: false,
-  themeId: "obs", custom: { bg: "#10141c", card: "#18202c", accent: "#38bdf8", text: "#f1f5f9", alert: "#fb7185" },
+  themeId: "mono", custom: { bg: "#10141c", card: "#18202c", accent: "#38bdf8", text: "#f1f5f9", alert: "#fb7185" },
   skin: "Inline", readout: "Rings", popupScale: 100,
   enabledOrder: [0],
   sources: PROVIDERS.map(p => p.sources[0]),
@@ -1080,7 +1080,7 @@ const st = {
 };
 let toastT = null;
 
-function activeTheme() { return st.themeId==="custom"?st.custom:THEMES[st.themeId]||THEMES.obs; }
+function activeTheme() { return st.themeId==="custom"?st.custom:THEMES[st.themeId]||THEMES.mono; }
 function themeVars() { const t=activeTheme(); return `--p-bg:${t.bg};--p-card:${t.card};--p-accent:${t.accent};--p-text:${t.text};--p-alert:${t.alert}`; }
 const SERIES_COLORS = ['#60cdff', '#4ade80', '#facc15', '#c084fc', '#fb7185', '#2dd4bf', '#fb923c', '#818cf8', '#f472b6'];
 function activeProviders() { return [...st.enabledOrder]; }
@@ -2665,7 +2665,7 @@ function handle(el) {
   else if(a==="jump-h"){const pid=+el.dataset.p, wid=+el.dataset.w;closePopupAnimated(()=>{st.provider=pid;st.windowIdx=wid;st.page="overview";normalize();render();});return;}
   else if(a==="hp")st.provider=+el.dataset.p;else if(a==="hw")st.windowIdx=+el.dataset.w;else if(a==="hr")st.range=el.dataset.r;
   else if(a==="theme")st.themeId=el.dataset.id;else if(a==="skin")st.skin=el.dataset.id;else if(a==="readout")st.readout=el.dataset.id;
-  else if(a==="restore"){st.themeId="obs";st.skin="Inline";st.readout="Rings";st.popupScale=100;st.showCredits=true;st.notice={m:"Restored defaults."};}
+  else if(a==="restore"){st.themeId="mono";st.skin="Inline";st.readout="Rings";st.popupScale=100;st.showCredits=true;st.notice={m:"Restored defaults."};}
   else if(a==="toggle-p"){
     const id=+el.dataset.p;
     const prevRects=new Map();
@@ -2728,7 +2728,7 @@ function handle(el) {
   else if(a==="cancel-clear"){closeModalAnimated();return;}
   else if(a==="confirm-clear"){st.historyCleared=true;st.confirmClear=false;st.modal=null;st.notice={m:"Recorded history cleared."};}
   else if(a==="confirm-reset-all"){
-    Object.assign(st, { themeId:"obs", skin:"Inline", readout:"Rings", popupScale:100, showUsed:false, showClock:false, showCredits:true, reducedMotion:false, hot:true, corner:"top-center", delayMs:350, secondDisplay:false, trayOnly:false, hoverOpen:true, launch:false, alertEnabled:true, alertThreshold:20, alertScope:"both", alertReset:true, alertDnd:"off", hotkey:"Ctrl+Shift+H", recordingHotkey:false, refreshSec:120, retentionDays:30, recordHistory:true, modal:null });
+    Object.assign(st, { themeId:"mono", skin:"Inline", readout:"Rings", popupScale:100, showUsed:false, showClock:false, showCredits:true, reducedMotion:false, hot:true, corner:"top-center", delayMs:350, secondDisplay:false, trayOnly:false, hoverOpen:true, launch:false, alertEnabled:true, alertThreshold:20, alertScope:"both", alertReset:true, alertDnd:"off", hotkey:"Ctrl+Shift+H", recordingHotkey:false, refreshSec:120, retentionDays:30, recordHistory:true, modal:null });
     st.notice={m:"All settings restored to factory defaults."};
   }
   else if(a==="dismiss-notice"){closeNoticeAnimated();return;}
