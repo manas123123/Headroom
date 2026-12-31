@@ -2596,10 +2596,10 @@ function pageStudioLab() {
       return (0.299 * r + 0.587 * g + 0.114 * b) > 128;
     };
     const filteredThemes = Object.entries(THEMES).filter(([, t]) => st.themeFilter === "All" || (st.themeFilter === "Light" ? isLightTheme(t) : !isLightTheme(t)));
-    const renderMiniTheme = (id, t) => `<button type="button" class="theme-card ${st.themeId===id?'active':''}" data-action="theme" data-id="${id}">
+    const renderMiniTheme = (id, t) => `<div class="theme-card ${st.themeId===id?'active':''}" role="button" tabindex="0" style="cursor:pointer" data-action="theme" data-id="${id}">
       <div style="display:flex;justify-content:space-between;align-items:center;width:100%"><strong style="font-size:12.5px">${t.name}</strong></div>
       <div class="skin-well">${renderPopup("Inline",{live:false,theme:t})}</div>
-    </button>`;
+    </div>`;
     headRight = `<div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
       <div class="f-seg">${[["All","All"],["Dark","Dark"],["Light","Light"]].map(([k,l])=>`<button type="button" class="f-seg-btn ${st.themeFilter===k?'active':''}" data-action="theme-filter" data-f="${k}">${l}</button>`).join("")}</div>
       <button type="button" class="f-btn sm ${st.themeId==='custom'?'accent':''}" data-action="theme" data-id="custom">${st.themeId==='custom'?'Custom ✓':'Custom'}</button>
