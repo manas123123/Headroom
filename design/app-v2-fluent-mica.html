@@ -848,6 +848,20 @@ input[type="range"] { width: 100%; accent-color: var(--accent); cursor: pointer;
 #studio-live-popup .hr-card[data-pop-drag]:active { cursor: grabbing; }
 #studio-live-popup .hr-card[data-pop-drag].dragging { opacity: 0.3; }
 #studio-live-popup .hr-pager-dot.drop-target { transform: scale(1.6); background: var(--p-accent); border-color: var(--p-accent); }
+#studio-live-popup .hr-pager-dot { position: relative; }
+#studio-live-popup .hr-pager-dot::before { content: ""; position: absolute; inset: -10px -8px; }
+.stlab-edge-drop {
+  position: absolute; top: 14px; bottom: 54px; width: 64px; z-index: 20;
+  border-radius: 12px; border: 1.5px dashed color-mix(in srgb, var(--text) 18%, transparent);
+  background: color-mix(in srgb, var(--card) 50%, transparent);
+  color: var(--text-3); display: flex; align-items: center; justify-content: center;
+  font-size: 20px; pointer-events: none; opacity: 0;
+  transition: opacity 150ms var(--ease), border-color 150ms var(--ease), background 150ms var(--ease), color 150ms var(--ease);
+}
+.stlab-edge-drop.left { left: 14px; }
+.stlab-edge-drop.right { right: 14px; }
+.stlab-stage-canvas.is-pop-dragging.has-pages .stlab-edge-drop { opacity: 1; }
+.stlab-edge-drop.hot { border-color: var(--accent); background: color-mix(in srgb, var(--accent) 16%, transparent); color: var(--accent); }
 .hr-pager-dot.active { background: #ffffff; border-color: #ffffff; transform: scale(1.15); }
 
 .fillet { position: absolute; width: 18px; height: 18px; pointer-events: none; display: block; }
@@ -2562,7 +2576,9 @@ function pageStudio() {
         </div>
       </div>
       <div class="stlab-stage-canvas">
+        <div class="stlab-edge-drop left" data-edge-dir="-1" aria-hidden="true">‹</div>
         <div class="stage-scale-box" id="studio-live-popup">${renderPopup(st.skin,{live:true,scaled:true})}</div>
+        <div class="stlab-edge-drop right" data-edge-dir="1" aria-hidden="true">›</div>
         <div class="tb-sim">
           <span class="tb-sim-l">${!st.trayOnly?readoutPill:''}<span class="tb-app-dot"></span><span class="tb-app-dot"></span><span class="tb-app-dot"></span></span>
           <span class="tb-sim-r">${st.trayOnly?readoutPill:''}<span class="tb-clock">3:42 PM</span></span>
@@ -3248,30 +3264,53 @@ document.addEventListener("pointerdown", (e) => {
   popDragGhost.style.cssText = `position:fixed;pointer-events:none;z-index:9999;width:${rect.width}px;height:${rect.height}px;left:${rect.left}px;top:${rect.top}px;transform:scale(1.03);box-shadow:0 16px 36px rgba(0,0,0,0.48);opacity:0.95;${themeVars()};background:var(--p-card);color:var(--p-text);`;
   document.body.appendChild(popDragGhost);
   card.classList.add("dragging");
+  const canvas = card.closest(".stlab-stage-canvas");
+  if (canvas) {
+    canvas.classList.add("is-pop-dragging");
+    canvas.classList.toggle("has-pages", activeProviders().length > 4);
+  }
   e.preventDefault();
 });
 document.addEventListener("pointermove", (e) => {
   if (popDragId === null || !popDragGhost) return;
   popDragGhost.style.left = `${e.clientX - popDragOffX}px`;
   popDragGhost.style.top = `${e.clientY - popDragOffY}px`;
+  const totalPages = Math.max(1, Math.ceil(activeProviders().length / 4));
+  const canvas = document.querySelector(".stlab-stage-canvas");
+  let edgeDir = 0;
+  if (canvas && totalPages > 1) {
+    const cr = canvas.getBoundingClientRect();
+    if (e.clientY >= cr.top && e.clientY <= cr.bottom) {
+      if (e.clientX >= cr.left && e.clientX <= cr.left + 86) edgeDir = -1;
+      else if (e.clientX >= cr.right - 86 && e.clientX <= cr.right) edgeDir = 1;
+    }
+    canvas.querySelector(".stlab-edge-drop.left")?.classList.toggle("hot", edgeDir === -1);
+    canvas.querySelector(".stlab-edge-drop.right")?.classList.toggle("hot", edgeDir === 1);
+  }
   const el = document.elementFromPoint(e.clientX, e.clientY);
   const dot = el?.closest?.("#studio-live-popup .hr-pager-dot");
   document.querySelectorAll("#studio-live-popup .hr-pager-dot.drop-target").forEach(d => { if (d !== dot) d.classList.remove("drop-target"); });
-  if (dot) {
-    const pg = +dot.dataset.pg;
+  let targetPg = null;
+  if (edgeDir !== 0) {
+    targetPg = (st.popupPage + edgeDir + totalPages) % totalPages;
+  } else if (dot) {
     dot.classList.add("drop-target");
-    if (popPageHoverIdx !== pg && pg !== st.popupPage) {
-      popPageHoverIdx = pg;
+    targetPg = +dot.dataset.pg;
+  }
+  if (targetPg !== null) {
+    if (popPageHoverIdx !== targetPg && targetPg !== st.popupPage) {
+      popPageHoverIdx = targetPg;
       clearTimeout(popPageDwellT);
       popPageDwellT = setTimeout(() => {
         if (popDragId === null) return;
         const from = st.enabledOrder.indexOf(popDragId);
-        const targetIdx = Math.min(pg * 4, st.enabledOrder.length - 1);
+        const targetIdx = Math.min(targetPg * 4, st.enabledOrder.length - 1);
         if (from >= 0 && from !== targetIdx) {
           const [moved] = st.enabledOrder.splice(from, 1);
           st.enabledOrder.splice(targetIdx, 0, moved);
         }
-        st.popupPage = pg;
+        st.popupPage = targetPg;
+        popPageHoverIdx = null;
         refreshStudioLivePreview(true);
       }, 360);
     }
@@ -3303,6 +3342,8 @@ document.addEventListener("pointerup", () => {
   if (popDragGhost) { popDragGhost.remove(); popDragGhost = null; }
   document.querySelectorAll("#studio-live-popup .hr-card.dragging").forEach(el => el.classList.remove("dragging"));
   document.querySelectorAll("#studio-live-popup .hr-pager-dot.drop-target").forEach(d => d.classList.remove("drop-target"));
+  document.querySelectorAll(".stlab-stage-canvas").forEach(c => c.classList.remove("is-pop-dragging", "has-pages"));
+  document.querySelectorAll(".stlab-edge-drop.hot").forEach(el => el.classList.remove("hot"));
 });
 document.addEventListener("mousemove",(e)=>{
   const h=e.target.closest(".c-hit");
