@@ -292,10 +292,12 @@ h1 { margin: 0; font-size: 28px; font-weight: 620; letter-spacing: -0.025em; lin
 .ov-stat-val { font-size: 24px; font-weight: 660; letter-spacing: -0.025em; line-height: 1.05; white-space: nowrap; display: inline-flex; align-items: center; gap: 8px; }
 .ov-stat-meta { font-size: 11px; color: var(--text-3); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 @media (max-width: 780px) { .ov-ribbon { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+.ov-frame { display: flex; flex-direction: column; gap: 16px; min-height: clamp(706px, 78vh, 818px); }
+.ov-frame > .dash-surface-grid { flex: 1; min-height: 0; }
 .dash-surface-grid { display: grid; grid-template-columns: 1.15fr 1fr; gap: 12px; align-items: stretch; }
 .dash-surface-stack { display: flex; flex-direction: column; gap: 12px; min-width: 0; }
 .dash-surface-stack .dash-surface-card { flex: 1; }
-@media (max-width: 820px) { .dash-surface-grid { grid-template-columns: 1fr; } }
+@media (max-width: 820px) { .ov-frame { min-height: auto; } .dash-surface-grid { grid-template-columns: 1fr; } }
 .dash-surface-card {
   background: var(--card); border: 1px solid var(--stroke); border-radius: 12px;
   padding: 14px 16px; display: flex; flex-direction: column; gap: 10px;
@@ -1689,7 +1691,21 @@ function fitStudioStage() {
   lastStudioScale = +(maxAt125 * (st.popupScale / 125)).toFixed(3);
   box.style.transform = `scale(${lastStudioScale})`;
 }
-window.addEventListener("resize", () => { if (st.page === "studio") fitStudioStage(); });
+function fitOverviewPopup() {
+  const stage = document.getElementById("ov-pop-stage");
+  const wrap = document.getElementById("ov-live-popup");
+  if (!stage || !wrap) return;
+  const pop = wrap.firstElementChild;
+  if (!pop) return;
+  const wH = stage.clientHeight - 18;
+  const wW = stage.clientWidth - 20;
+  const pH = pop.offsetHeight || 1;
+  const pW = pop.offsetWidth || 1;
+  if (wH <= 0 || wW <= 0) return;
+  const sc = Math.min(wH / pH, wW / pW, 0.92);
+  wrap.style.transform = `scale(${sc.toFixed(3)})`;
+}
+window.addEventListener("resize", () => { if (st.page === "studio") fitStudioStage(); if (st.page === "overview") fitOverviewPopup(); });
 function renderStudioPages() {
   const totalPages = Math.max(1, Math.ceil(activeProviders().length / 4));
   if (totalPages <= 1) return renderPopup(st.skin, { live: true, scaled: false });
@@ -1798,17 +1814,10 @@ function pageOverview() {
   const dCirc = 2 * Math.PI * 30;
   const okLen = (healthyCnt/totalCnt)*dCirc, warnLen = (warnCnt/totalCnt)*dCirc, errLen = (errCnt/totalCnt)*dCirc;
   const cornerLabel = (POSITIONS.find(c=>c.id===st.corner)||{}).label || st.corner;
-  const ovSkinMeta = SKINS.find(s => s.id === st.skin) || SKINS[0];
-  const ovTotalPages = Math.max(1, Math.ceil(ids.length / 4));
-  const ovCurPage = Math.min(st.popupPage, ovTotalPages - 1);
-  const ovVisCount = Math.min(4, Math.max(1, ids.slice(ovCurPage * 4, (ovCurPage + 1) * 4).length));
-  const ovIsStacked = ovSkinMeta.stacked || st.skin === "CompactRows";
-  const ovPopScale = ovIsStacked
-    ? (ovVisCount >= 4 ? 0.58 : ovVisCount === 3 ? 0.72 : 0.86)
-    : (ovVisCount >= 3 ? 0.74 : 0.88);
   return `<div class="page-center-body">
   <div class="page-center-head"><h1>Overview</h1></div>
   ${ids.length ? `
+  <div class="ov-frame">
   <div class="ov-ribbon">
     <button type="button" class="ov-stat clickable" data-action="nav" data-page="providers">
       <div class="ov-stat-lbl"><span>Providers</span></div>
@@ -1850,9 +1859,9 @@ function pageOverview() {
           <button type="button" class="ov-cap-btn chev" data-action="ov-studio" data-t="skins" aria-label="Customize popup skin"><svg viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M6.2 3.8L10.4 8L6.2 12.2" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
         </div>
       </div>
-      <div class="dash-surface-stage" style="padding:0;min-height:280px;overflow:hidden">
+      <div class="dash-surface-stage" id="ov-pop-stage" style="padding:0;min-height:240px;overflow:hidden">
         <div style="position:absolute;inset:0;display:flex;align-items:center;justify-content:center">
-          <div style="transform:scale(${ovPopScale});transform-origin:center center">${renderPopup(st.skin,{live:true})}</div>
+          <div id="ov-live-popup" style="transform-origin:center center">${renderPopup(st.skin,{live:true})}</div>
         </div>
       </div>
     </div>
@@ -1891,7 +1900,8 @@ function pageOverview() {
     </div>
   </div>
 
-  ${renderYearlyHeatmapCard(ids, st.windowIdx, false)}`
+  ${renderYearlyHeatmapCard(ids, st.windowIdx, false)}
+  </div>`
   : `<div class="f-card" style="align-items:center;padding:38px;text-align:center"><strong>No providers enabled</strong><button type="button" class="f-btn accent" data-action="nav" data-page="providers">Browse providers</button></div>`}
   </div>`;
 }
@@ -2827,6 +2837,7 @@ function render() {
   pr.classList.remove("page-enter");
   pr.innerHTML=st.page==="overview"?pageOverview():st.page==="insights"?pageInsights():st.page==="providers"?pageProviders():st.page==="studio"?pageStudio():pageSettings();
   if(st.page==="studio"){ fitStudioStage(); requestAnimationFrame(fitStudioStage); }
+  if(st.page==="overview"){ fitOverviewPopup(); requestAnimationFrame(fitOverviewPopup); }
   if(changedPage){ void pr.offsetWidth; pr.classList.add("page-enter"); }
   const pop=document.getElementById("sc-pop");
   if(st.scOpen){ clearTimeout(scCloseT); pop.classList.remove("closing"); }
@@ -3186,16 +3197,9 @@ function morphPopupPage(nextPage, dir, scopeSel) {
   st.popupPage = nextPage;
   if (scopeSel === ".dash-surface-stage" && prevPop?.parentElement) {
     const wrap = prevPop.parentElement;
-    const ids = activeProviders();
-    const ovSkinMeta = SKINS.find(s => s.id === st.skin) || SKINS[0];
-    const ovVisCount = Math.min(4, Math.max(1, ids.slice(nextPage * 4, (nextPage + 1) * 4).length));
-    const ovIsStacked = ovSkinMeta.stacked || st.skin === "CompactRows";
-    const ovPopScale = ovIsStacked
-      ? (ovVisCount >= 4 ? 0.58 : ovVisCount === 3 ? 0.72 : 0.86)
-      : (ovVisCount >= 3 ? 0.74 : 0.88);
     if (!st.reducedMotion) wrap.style.transition = "transform 260ms var(--spring)";
-    wrap.style.transform = `scale(${ovPopScale})`;
     wrap.innerHTML = renderPopup(st.skin, { live: true });
+    fitOverviewPopup();
   } else if (scopeSel === "#popup-host") {
     const host = document.getElementById("popup-host");
     if (host) host.innerHTML = renderPopup(st.skin, { live: true, fillets: st.popupMode === "notch" ? st.popupAnchor : null, scaled: true });
