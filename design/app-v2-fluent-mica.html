@@ -989,9 +989,15 @@ input[type="range"] { width: 100%; accent-color: var(--accent); cursor: pointer;
 .set-about { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; padding: 14px 18px; }
 .set-about-l { display: flex; align-items: center; gap: 10px; }
 .set-ver-pill { font-family: var(--mono); font-size: 10.5px; padding: 2px 7px; border-radius: 999px; background: color-mix(in srgb, var(--text) 7%, transparent); color: var(--text-2); }
-.slab-alert-pills { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+.slab-alert-pills {
+  display: flex; align-items: center; gap: 6px; flex-wrap: nowrap;
+  overflow-x: auto; overflow-y: hidden; scrollbar-width: none; -ms-overflow-style: none;
+  padding-right: 8px;
+}
+.slab-alert-pills::-webkit-scrollbar { display: none; }
 .slab-alert-pill {
-  display: inline-flex; align-items: center; gap: 6px; padding: 4px 10px; border-radius: 999px;
+  display: inline-flex; align-items: center; gap: 6px; flex: none; white-space: nowrap;
+  padding: 4px 10px; border-radius: 999px;
   font-size: 11.5px; font-weight: 520; color: var(--text-2);
   background: color-mix(in srgb, var(--text) 5%, transparent); border: 1px solid transparent;
   cursor: pointer; transition: background 140ms var(--ease), color 140ms var(--ease), border-color 140ms var(--ease);
@@ -3175,6 +3181,14 @@ document.addEventListener("mousemove",(e)=>{
 document.querySelector(".win-scroll")?.addEventListener("scroll", () => {
   document.getElementById("ins-hm-tip")?.classList.remove("show");
 }, { passive: true });
+document.addEventListener("wheel", (e) => {
+  const strip = e.target.closest?.(".slab-alert-pills");
+  if (!strip || strip.scrollWidth <= strip.clientWidth) return;
+  if (Math.abs(e.deltaY) > Math.abs(e.deltaX)) {
+    strip.scrollLeft += e.deltaY;
+    e.preventDefault();
+  }
+}, { passive: false });
 render();
 </script>
 </body>
