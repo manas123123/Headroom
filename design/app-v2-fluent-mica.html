@@ -2732,8 +2732,7 @@ function pageSettingsLab() {
               </div>
               <input type="range" min="5" max="95" step="1" value="${ruleWkPct}" data-range="al-wk" aria-label="Weekly alert threshold" ${(!ruleWkOn || locked)?'disabled':''}/>
             </div>
-            <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap">
-              <span style="font-size:11px;color:var(--text-3)">${isAll ? 'Default for all providers' : isMuted ? `${esc(p.short)} alerts muted` : isCustom ? `Overriding default for ${esc(p.short)}` : `Inheriting default`}</span>
+            <div style="display:flex;justify-content:flex-end;align-items:center">
               <button type="button" class="f-btn sm" data-action="al-test-toast">Test alert</button>
             </div>
             <div style="display:flex;justify-content:space-between;align-items:center;gap:12px;padding-top:12px;border-top:1px solid var(--stroke)">
