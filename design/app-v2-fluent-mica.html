@@ -308,6 +308,16 @@ h1 { margin: 0; font-size: 28px; font-weight: 620; letter-spacing: -0.025em; lin
   transition: border-color 160ms var(--ease);
 }
 .dash-surface-card:hover { border-color: var(--stroke-strong); }
+.ov-card-acts { display: inline-flex; align-items: center; gap: 6px; flex: none; }
+.ov-card-act {
+  display: inline-flex; align-items: center; gap: 5px; height: 24px; padding: 0 9px;
+  border-radius: 6px; font-size: 11px; font-weight: 560;
+  background: var(--card-solid); border: 1px solid var(--stroke); color: var(--text-2);
+  cursor: pointer; transition: background 140ms var(--ease), color 140ms var(--ease), border-color 140ms var(--ease);
+}
+.ov-card-act:hover:not(:disabled) { background: var(--card-hover); border-color: var(--stroke-strong); color: var(--text); }
+.ov-card-act:disabled { opacity: 0.4; cursor: not-allowed; }
+.ov-card-act svg { width: 11px; height: 11px; flex: none; }
 .dash-surface-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; font-size: 12px; font-weight: 620; color: var(--text-2); white-space: nowrap; }
 .dash-surface-foot { display: flex; justify-content: space-between; gap: 8px; font-size: 11px; color: var(--text-3); white-space: nowrap; }
 .dash-surface-stage {
@@ -1488,13 +1498,7 @@ function pageOverview() {
   const dCirc = 2 * Math.PI * 30;
   const okLen = (healthyCnt/totalCnt)*dCirc, warnLen = (warnCnt/totalCnt)*dCirc, errLen = (errCnt/totalCnt)*dCirc;
   const cornerLabel = (POSITIONS.find(c=>c.id===st.corner)||{}).label || st.corner;
-  return `<div style="display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap">
-    <h1>Overview</h1>
-    <div style="display:flex;gap:8px;flex-wrap:wrap">
-      <button type="button" class="f-btn" data-action="test-hot">Test notch</button>
-      <button type="button" class="f-btn" data-action="toggle-popup">Float popup</button>
-    </div>
-  </div>
+  return `<div><h1>Overview</h1></div>
 
   ${ids.length ? `
   <div class="ov-ribbon">
@@ -1533,7 +1537,10 @@ function pageOverview() {
     <div class="dash-surface-card">
       <div class="dash-surface-head">
         <span>Popup Card · ${esc((SKINS.find(s=>s.id===st.skin)||{}).name||st.skin)}</span>
-        <button type="button" class="f-btn sm ghost" data-action="nav" data-page="studio">Studio →</button>
+        <div class="ov-card-acts">
+          <button type="button" class="ov-card-act" data-action="toggle-popup"><svg viewBox="0 0 16 16" fill="none" aria-hidden="true"><rect x="2.5" y="4.5" width="8.5" height="9" rx="1.6" stroke="currentColor" stroke-width="1.4"/><path d="M6.5 4.5V3.6C6.5 2.7 7.2 2 8.1 2H12.4C13.3 2 14 2.7 14 3.6V9.9C14 10.8 13.3 11.5 12.4 11.5H11" stroke="currentColor" stroke-width="1.4"/></svg>Float</button>
+          <button type="button" class="f-btn sm ghost" data-action="nav" data-page="studio">Studio →</button>
+        </div>
       </div>
       <div class="dash-surface-stage" style="padding:10px">
         <div style="transform:scale(0.86);transform-origin:center center;pointer-events:none">${renderPopup(st.skin,{live:false})}</div>
@@ -1556,7 +1563,10 @@ function pageOverview() {
       <div class="dash-surface-card">
         <div class="dash-surface-head">
           <span>Hot Corner · ${esc(cornerLabel)}</span>
-          <button type="button" class="f-btn sm ghost" data-action="nav" data-page="studio">Configure →</button>
+          <div class="ov-card-acts">
+            <button type="button" class="ov-card-act" data-action="test-hot" ${st.hot?'':'disabled'}><svg viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M4.5 3.3L12.5 8L4.5 12.7V3.3Z" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round"/></svg>Test</button>
+            <button type="button" class="f-btn sm ghost" data-action="nav" data-page="studio">Configure →</button>
+          </div>
         </div>
         <div class="dash-surface-stage" style="min-height:108px">
           <div class="dash-mini-mon">
