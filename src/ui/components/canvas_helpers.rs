@@ -245,6 +245,32 @@ pub fn external_arrow_icon(color_rgba: u32, size_px: f32) -> AnyElement {
 }
 
 /// Renders and caches an inline SVG string at the given logical size (`resvg`-safe: no `rgba()`).
+fn swap_svg_rb(svg: &str) -> String {
+    let bytes = svg.as_bytes();
+    let mut out = String::with_capacity(svg.len());
+    let mut i = 0;
+    while i < bytes.len() {
+        if bytes[i] == b'#'
+            && i + 7 <= bytes.len()
+            && bytes[i + 1..i + 7].iter().all(|b| b.is_ascii_hexdigit())
+        {
+            out.push('#');
+            out.push(bytes[i + 5] as char);
+            out.push(bytes[i + 6] as char);
+            out.push(bytes[i + 3] as char);
+            out.push(bytes[i + 4] as char);
+            out.push(bytes[i + 1] as char);
+            out.push(bytes[i + 2] as char);
+            i += 7;
+        } else {
+            let ch = svg[i..].chars().next().unwrap();
+            out.push(ch);
+            i += ch.len_utf8();
+        }
+    }
+    out
+}
+
 pub fn svg_icon(svg: String, width_px: f32, height_px: f32) -> AnyElement {
     thread_local! {
         static SVG_CACHE: RefCell<HashMap<String, Arc<Image>>> = RefCell::new(HashMap::new());
@@ -254,7 +280,9 @@ pub fn svg_icon(svg: String, width_px: f32, height_px: f32) -> AnyElement {
         if let Some(existing) = map.get(&svg) {
             return existing.clone();
         }
-        let built = Arc::new(Image::from_bytes(ImageFormat::Svg, svg.clone().into_bytes()));
+        // GPUI 0.2.2 on Windows swaps R/B channels when rasterizing ImageFormat::Svg.
+        let fixed = swap_svg_rb(&svg);
+        let built = Arc::new(Image::from_bytes(ImageFormat::Svg, fixed.into_bytes()));
         if map.len() > 256 {
             map.clear();
         }
