@@ -110,7 +110,7 @@ pub fn notch_fillets(pos: HotPosition, bg_rgb: u32) -> Vec<AnyElement> {
             out.push(
                 div()
                     .absolute()
-                    .bottom_0()
+                    .bottom(px(-1.))
                     .left(px(-18.))
                     .child(fillet_el(FilletKind::BotLeftAttach, bg_rgb))
                     .into_any_element(),
@@ -118,7 +118,7 @@ pub fn notch_fillets(pos: HotPosition, bg_rgb: u32) -> Vec<AnyElement> {
             out.push(
                 div()
                     .absolute()
-                    .bottom_0()
+                    .bottom(px(-1.))
                     .right(px(-18.))
                     .child(fillet_el(FilletKind::BotRightAttach, bg_rgb))
                     .into_any_element(),
@@ -200,7 +200,7 @@ pub fn notch_fillets(pos: HotPosition, bg_rgb: u32) -> Vec<AnyElement> {
             out.push(
                 div()
                     .absolute()
-                    .bottom_0()
+                    .bottom(px(-1.))
                     .right(px(-18.))
                     .child(fillet_el(FilletKind::BotRightAttach, bg_rgb))
                     .into_any_element(),
@@ -218,7 +218,7 @@ pub fn notch_fillets(pos: HotPosition, bg_rgb: u32) -> Vec<AnyElement> {
             out.push(
                 div()
                     .absolute()
-                    .bottom_0()
+                    .bottom(px(-1.))
                     .left(px(-18.))
                     .child(fillet_el(FilletKind::BotLeftAttach, bg_rgb))
                     .into_any_element(),
