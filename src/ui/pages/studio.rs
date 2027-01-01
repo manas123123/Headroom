@@ -1072,6 +1072,7 @@ fn interactive_monitor(
                 .right_0()
                 .bottom_0()
                 .h(px(16.))
+                .rounded_b(px(9.))
                 .bg(c(t.card_solid)),
         );
 
@@ -1114,6 +1115,7 @@ fn interactive_monitor(
                 .left_0()
                 .w(px(58.))
                 .h(px(34.))
+                .rounded_tl(px(9.))
                 .rounded_br(px(10.))
                 .into_any_element(),
             HotPosition::TopCenter => div()
@@ -1131,6 +1133,7 @@ fn interactive_monitor(
                 .right_0()
                 .w(px(58.))
                 .h(px(34.))
+                .rounded_tr(px(9.))
                 .rounded_bl(px(10.))
                 .into_any_element(),
             HotPosition::MiddleLeft => div()
