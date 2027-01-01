@@ -382,7 +382,9 @@ pub fn render_popup(
             ("Settings", Action::Navigate(Page::Settings), false),
             ("Quit", Action::Quit, true),
         ];
+        let on_leave = on_action.clone();
         let mut menu = div()
+            .id(gpui::ElementId::Name(format!("{prefix}-menu-box").into()))
             .absolute()
             .top(s(32.))
             .right(s(10.))
@@ -396,7 +398,12 @@ pub fn render_popup(
             .occlude()
             .flex()
             .flex_col()
-            .gap(s(1.));
+            .gap(s(1.))
+            .on_hover(move |hovered, w, cx| {
+                if !*hovered {
+                    on_leave(Action::TogglePopupMenu, w, cx);
+                }
+            });
         for (i, (label, act, danger)) in menu_items.into_iter().enumerate() {
             let cb = on_action.clone();
             menu = menu.child(
