@@ -56,6 +56,21 @@ pub fn subtitle(text: impl Into<SharedString>, t: ShellTokens) -> Div {
         .child(text.into())
 }
 
+pub fn zebra_well_bold(t: ShellTokens) -> Div {
+    div()
+        .relative()
+        .overflow_hidden()
+        .rounded(px(8.))
+        .border_1()
+        .border_color(c(t.stroke))
+        .bg(c(t.mica))
+        .child(div().absolute().inset_0().bg(gpui::pattern_slash(
+            crate::design::rgb_a(t.text >> 8, 0.035).into(),
+            6.0,
+            12.0,
+        )))
+}
+
 pub fn zebra_well(t: ShellTokens) -> Div {
     div()
         .relative()

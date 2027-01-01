@@ -8,7 +8,7 @@ use crate::{
     },
     ui::components::{
         BtnSize, BtnVariant, f_btn, f_card, page_title, seg_btn, seg_group, step_slider,
-        toggle_switch, zebra_well,
+        toggle_switch, zebra_well, zebra_well_bold,
     },
 };
 use gpui::{Animation, AnimationExt, AnyElement, FontWeight, div, ease_out_quint, prelude::*, px, rgb};
@@ -499,7 +499,7 @@ fn render_themes_dock(
         strip = strip.child(
             div()
                 .id(gpui::ElementId::Name(format!("th-{}", tid.name()).into()))
-                .w(px(276.))
+                .w(px(286.))
                 .h_full()
                 .min_h(px(240.))
                 .flex_none()
@@ -525,7 +525,7 @@ fn render_themes_dock(
                         .child(tid.name()),
                 )
                 .child(
-                    zebra_well(t)
+                    zebra_well_bold(t)
                         .flex_1()
                         .min_h(px(176.))
                         .p(px(10.))
@@ -779,7 +779,7 @@ fn render_skins_dock(
                         .child(sk.name()),
                 )
                 .child(
-                    zebra_well(t)
+                    zebra_well_bold(t)
                         .flex_1()
                         .min_h_0()
                         .p(px(12.))
@@ -857,7 +857,7 @@ fn render_taskbar_dock(
                         .child(rd.name()),
                 )
                 .child(
-                    zebra_well(t)
+                    zebra_well_bold(t)
                         .flex_1()
                         .min_h_0()
                         .p(px(12.))
