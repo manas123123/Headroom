@@ -557,7 +557,7 @@ impl Render for HeadroomApp {
                 .flex_none()
                 .flex()
                 .items_center()
-                .pt(px(6.))
+                .when(!window.is_maximized(), |d| d.pt(px(6.)))
                 .child({
                     let d = div()
                         .id("drag-sb-brand")
@@ -634,7 +634,7 @@ impl Render for HeadroomApp {
                 .flex_none()
                 .flex()
                 .items_center()
-                .pt(px(6.))
+                .when(!window.is_maximized(), |d| d.pt(px(6.)))
                 .child({
                     let d = div()
                         .id("drag-sbc-l")
@@ -750,7 +750,7 @@ impl Render for HeadroomApp {
             .flex_none()
             .flex()
             .items_center()
-            .child(div().flex_1().h_full().pt(px(6.)).child({
+            .child(div().flex_1().h_full().when(!window.is_maximized(), |d| d.pt(px(6.))).child({
                 let d = div()
                     .id("drag-titlebar")
                     .size_full()
