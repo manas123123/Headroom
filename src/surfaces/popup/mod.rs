@@ -258,7 +258,7 @@ pub fn render_popup(
                                 .justify_center()
                                 .text_size(s(12.))
                                 .text_color(rgb_a(theme.text, 0.65))
-                                .when(interactive, |d| {
+                                .when(interactive && prefix != "ov-prev", |d| {
                                     d.cursor_pointer()
                                         .hover(move |st| st.bg(rgb_a(theme.text, 0.12)))
                                         .on_click(move |_, w, cx| {
@@ -361,7 +361,7 @@ pub fn render_popup(
         root = root.child(pager);
     }
 
-    if opts.live && opts.interactive && state.popup_menu {
+    if opts.live && opts.interactive && opts.id_prefix != "ov-prev" && state.popup_menu {
         let prefix = opts.id_prefix;
         let menu_items: [(&str, Action, bool); 4] = [
             ("Open Headroom", Action::Navigate(Page::Overview), false),
