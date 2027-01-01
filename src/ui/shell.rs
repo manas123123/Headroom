@@ -1364,17 +1364,7 @@ impl Render for HeadroomApp {
                         div()
                             .h(px(2.))
                             .w_full()
-                            .bg(rgb_a(t.text >> 8, 0.06))
-                            .child(
-                                div()
-                                    .h_full()
-                                    .bg(rgb_a(0xf87171, 0.72))
-                                    .with_animation(
-                                        "toast-prog",
-                                        Animation::new(dur_ms(4500, self.state.reduced_motion)),
-                                        |el, d| el.w(gpui::relative(1.0 - d)),
-                                    ),
-                            ),
+                            .bg(rgb_a(0xf87171, 0.72)),
                     )
                     .with_animation(
                         gpui::ElementId::Name(
