@@ -477,15 +477,18 @@ pub fn render_overview(
         .child("Fri");
 
     let cell_sz = ((content_width - 32. - 34. - 51. * 3.) / 52.).clamp(10., 22.);
-    let mut grid = div().flex_1().min_w_0().flex().gap(px(3.));
+    let mut grid = div().relative().flex_1().min_w_0().flex().gap(px(3.));
+    let mut hovered_tip: Option<(usize, usize, String)> = None;
     for (ci, col) in hm.cols.iter().enumerate() {
         let mut col_el = div().flex_1().min_w_0().flex().flex_col().gap(px(3.));
         for (ri, cell) in col.iter().enumerate() {
             let bg_hex = YEARLY_HM_COLORS[cell.level.min(6)];
             let key = cell.key.clone();
             let hover_key = key.clone();
-            let tip_text = format!("{} · {}% used", cell.label, cell.pct);
             let selected = state.ins_selected_cell.as_deref() == Some(key.as_str());
+            if selected {
+                hovered_tip = Some((ci, ri, format!("{} · {}% used", cell.label, cell.pct)));
+            }
             let on_pick = on_action.clone();
             let on_hov = on_action.clone();
             col_el = col_el.child(
@@ -506,13 +509,6 @@ pub fn render_overview(
                             on_hov(Action::InsightsPickHmCell(hover_key.clone()), w, cx);
                         }
                     })
-                    .tooltip(move |_, cx| {
-                        cx.new(|_| HmTooltip {
-                            text: tip_text.clone(),
-                            t,
-                        })
-                        .into()
-                    })
                     .on_click(move |_, w, cx| {
                         on_pick(Action::InsightsPickHmCell(key.clone()), w, cx)
                     }),
@@ -520,14 +516,38 @@ pub fn render_overview(
         }
         grid = grid.child(col_el);
     }
-
-    let selected_info = state.ins_selected_cell.as_deref().and_then(|k| {
-        hm.cols
-            .iter()
-            .flat_map(|c| c.iter())
-            .find(|cell| cell.key == k)
-            .map(|cell| format!("{} · {}% used", cell.label, cell.pct))
-    });
+    if let Some((ci, ri, text)) = hovered_tip {
+        let tip_w = 132.0_f32;
+        let x_frac = (ci as f32 + 0.5) / 52.0;
+        let y_top = ri as f32 * (cell_sz + 3.0) - 32.0;
+        let tip = div()
+            .absolute()
+            .top(px(y_top))
+            .w(px(tip_w))
+            .px(px(10.))
+            .py(px(5.))
+            .rounded(px(6.))
+            .bg(c(t.card_solid))
+            .border_1()
+            .border_color(c(t.stroke_strong))
+            .shadow_lg()
+            .flex()
+            .items_center()
+            .justify_center()
+            .text_size(px(11.5))
+            .font_weight(FontWeight::SEMIBOLD)
+            .text_color(c(t.text))
+            .whitespace_nowrap()
+            .child(text);
+        let tip = if ci >= 47 {
+            tip.right(px(0.))
+        } else if ci <= 4 {
+            tip.left(px(0.))
+        } else {
+            tip.left(gpui::relative(x_frac)).ml(px(-tip_w * 0.5))
+        };
+        grid = grid.child(tip);
+    }
 
     let mut legend = div()
         .flex()
@@ -552,24 +572,10 @@ pub fn render_overview(
                 .gap(px(10.))
                 .child(
                     div()
-                        .flex()
-                        .items_center()
-                        .gap(px(10.))
-                        .child(
-                            div()
-                                .text_size(px(13.))
-                                .font_weight(FontWeight::SEMIBOLD)
-                                .text_color(c(t.text))
-                                .child("Activity Heatmap"),
-                        )
-                        .child(
-                            div()
-                                .text_size(px(11.))
-                                .text_color(c(t.text_3))
-                                .child(selected_info.unwrap_or_else(|| {
-                                    format!("Peak: {}", hm.peak_label)
-                                })),
-                        ),
+                        .text_size(px(13.))
+                        .font_weight(FontWeight::SEMIBOLD)
+                        .text_color(c(t.text))
+                        .child("Activity Heatmap"),
                 )
                 .child(legend),
         )
@@ -591,29 +597,6 @@ pub fn render_overview(
         },
     ))
     .into_any_element()
-}
-
-struct HmTooltip {
-    text: String,
-    t: ShellTokens,
-}
-
-impl gpui::Render for HmTooltip {
-    fn render(&mut self, _window: &mut gpui::Window, _cx: &mut gpui::Context<Self>) -> impl IntoElement {
-        div()
-            .px(px(10.))
-            .py(px(5.))
-            .rounded(px(6.))
-            .bg(c(self.t.card_solid))
-            .border_1()
-            .border_color(c(self.t.stroke_strong))
-            .shadow_lg()
-            .text_size(px(11.5))
-            .font_weight(FontWeight::SEMIBOLD)
-            .text_color(c(self.t.text))
-            .whitespace_nowrap()
-            .child(self.text.clone())
-    }
 }
 
 fn ov_stat_card(
