@@ -51,8 +51,8 @@ pub fn render_studio(
     } else {
         page_count_max.div_ceil(2)
     };
-    let est_h = 52.0 + rows_on_page as f32 * 82.0 + if total_pages > 1 { 20.0 } else { 0.0 };
-    let fit_scale = (286.0 / est_h).clamp(0.55, 1.0);
+    let est_h = 64.0 + rows_on_page as f32 * 96.0 + if total_pages > 1 { 26.0 } else { 0.0 };
+    let fit_scale = (276.0 / est_h).clamp(0.45, 1.0);
     let mut stage_state = state.clone();
     stage_state.popup_scale =
         ((state.popup_scale as f32 * fit_scale).round().clamp(52.0, 125.0)) as u16;
