@@ -483,9 +483,11 @@ pub fn render_overview(
         for (ri, cell) in col.iter().enumerate() {
             let bg_hex = YEARLY_HM_COLORS[cell.level.min(6)];
             let key = cell.key.clone();
+            let hover_key = key.clone();
             let tip_text = format!("{} · {}% used", cell.label, cell.pct);
             let selected = state.ins_selected_cell.as_deref() == Some(key.as_str());
             let on_pick = on_action.clone();
+            let on_hov = on_action.clone();
             col_el = col_el.child(
                 div()
                     .id(gpui::ElementId::Name(format!("hm-{ci}-{ri}").into()))
@@ -498,7 +500,12 @@ pub fn render_overview(
                         d.border_1().border_color(c(t.text))
                     })
                     .cursor_pointer()
-                    .hover(move |s| s.border_1().border_color(rgb_a(0xffffff, 0.72)))
+                    .hover(move |s| s.border_1().border_color(rgb_a(0xffffff, 0.85)))
+                    .on_hover(move |hovered, w, cx| {
+                        if *hovered {
+                            on_hov(Action::InsightsPickHmCell(hover_key.clone()), w, cx);
+                        }
+                    })
                     .tooltip(move |_, cx| {
                         cx.new(|_| HmTooltip {
                             text: tip_text.clone(),
