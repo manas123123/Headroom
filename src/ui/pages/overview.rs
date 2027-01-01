@@ -464,6 +464,7 @@ pub fn render_overview(
         for (ri, cell) in col.iter().enumerate() {
             let bg_hex = YEARLY_HM_COLORS[cell.level.min(6)];
             let key = cell.key.clone();
+            let tip_text = format!("{} · {}% used", cell.label, cell.pct);
             let selected = state.ins_selected_cell.as_deref() == Some(key.as_str());
             let on_pick = on_action.clone();
             col_el = col_el.child(
@@ -478,7 +479,14 @@ pub fn render_overview(
                         d.border_1().border_color(c(t.text))
                     })
                     .cursor_pointer()
-                    .hover(move |s| s.border_1().border_color(rgb_a(0xffffff, 0.55)))
+                    .hover(move |s| s.border_1().border_color(rgb_a(0xffffff, 0.72)))
+                    .tooltip(move |_, cx| {
+                        cx.new(|_| HmTooltip {
+                            text: tip_text.clone(),
+                            t,
+                        })
+                        .into()
+                    })
                     .on_click(move |_, w, cx| {
                         on_pick(Action::InsightsPickHmCell(key.clone()), w, cx)
                     }),
@@ -557,6 +565,29 @@ pub fn render_overview(
         },
     ))
     .into_any_element()
+}
+
+struct HmTooltip {
+    text: String,
+    t: ShellTokens,
+}
+
+impl gpui::Render for HmTooltip {
+    fn render(&mut self, _window: &mut gpui::Window, _cx: &mut gpui::Context<Self>) -> impl IntoElement {
+        div()
+            .px(px(10.))
+            .py(px(5.))
+            .rounded(px(6.))
+            .bg(c(self.t.card_solid))
+            .border_1()
+            .border_color(c(self.t.stroke_strong))
+            .shadow_lg()
+            .text_size(px(11.5))
+            .font_weight(FontWeight::SEMIBOLD)
+            .text_color(c(self.t.text))
+            .whitespace_nowrap()
+            .child(self.text.clone())
+    }
 }
 
 fn ov_stat_card(
