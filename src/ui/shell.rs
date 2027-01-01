@@ -409,23 +409,23 @@ impl HeadroomApp {
         let col = if active { t.accent } else { t.text_2 };
         let svg_str = match page {
             Page::Overview => format!(
-                r##"<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 18 18" width="14" height="14" fill="none"><rect x="2.2" y="2.2" width="5.8" height="5.8" rx="1.4" stroke="#{hex:06x}" stroke-width="1.45"/><rect x="10" y="2.2" width="5.8" height="5.8" rx="1.4" stroke="#{hex:06x}" stroke-width="1.45"/><rect x="2.2" y="10" width="5.8" height="5.8" rx="1.4" stroke="#{hex:06x}" stroke-width="1.45"/><rect x="10" y="10" width="5.8" height="5.8" rx="1.4" stroke="#{hex:06x}" stroke-width="1.45"/></svg>"##,
+                r##"<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 18 18" width="64" height="64" fill="none"><rect x="2.2" y="2.2" width="5.8" height="5.8" rx="1.4" stroke="#{hex:06x}" stroke-width="1.45"/><rect x="10" y="2.2" width="5.8" height="5.8" rx="1.4" stroke="#{hex:06x}" stroke-width="1.45"/><rect x="2.2" y="10" width="5.8" height="5.8" rx="1.4" stroke="#{hex:06x}" stroke-width="1.45"/><rect x="10" y="10" width="5.8" height="5.8" rx="1.4" stroke="#{hex:06x}" stroke-width="1.45"/></svg>"##,
                 hex = col >> 8
             ),
             Page::Insights => format!(
-                r##"<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 18 18" width="14" height="14" fill="none"><path d="M2.5 13.5L6.8 9.2L10 12.2L15.5 5.5" stroke="#{hex:06x}" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/><path d="M12.2 5.5H15.5V8.8" stroke="#{hex:06x}" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>"##,
+                r##"<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 18 18" width="64" height="64" fill="none"><path d="M2.5 13.5L6.8 9.2L10 12.2L15.5 5.5" stroke="#{hex:06x}" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/><path d="M12.2 5.5H15.5V8.8" stroke="#{hex:06x}" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>"##,
                 hex = col >> 8
             ),
             Page::Providers => format!(
-                r##"<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 18 18" width="14" height="14" fill="none"><path d="M9 2.5L15 5.8L9 9.1L3 5.8L9 2.5Z" stroke="#{hex:06x}" stroke-width="1.4" stroke-linejoin="round"/><path d="M3 9L9 12.3L15 9M3 12.2L9 15.5L15 12.2" stroke="#{hex:06x}" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/></svg>"##,
+                r##"<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 18 18" width="64" height="64" fill="none"><path d="M9 2.5L15 5.8L9 9.1L3 5.8L9 2.5Z" stroke="#{hex:06x}" stroke-width="1.4" stroke-linejoin="round"/><path d="M3 9L9 12.3L15 9M3 12.2L9 15.5L15 12.2" stroke="#{hex:06x}" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/></svg>"##,
                 hex = col >> 8
             ),
             Page::Studio => format!(
-                r##"<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 18 18" width="14" height="14" fill="none"><path d="M9 2.4L10.9 6.7L15.6 7.1L12 10.2L13.1 14.8L9 12.3L4.9 14.8L6 10.2L2.4 7.1L7.1 6.7L9 2.4Z" stroke="#{hex:06x}" stroke-width="1.4" stroke-linejoin="round"/></svg>"##,
+                r##"<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 18 18" width="64" height="64" fill="none"><path d="M9 2.4L10.9 6.7L15.6 7.1L12 10.2L13.1 14.8L9 12.3L4.9 14.8L6 10.2L2.4 7.1L7.1 6.7L9 2.4Z" stroke="#{hex:06x}" stroke-width="1.4" stroke-linejoin="round"/></svg>"##,
                 hex = col >> 8
             ),
             Page::Settings => format!(
-                r##"<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" width="14" height="14" fill="none"><path d="M10 12.5a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5Z" stroke="#{hex:06x}" stroke-width="1.5"/><path d="M16.2 10a6.2 6.2 0 0 0-.1-1l1.5-1.2-1.4-2.4-1.8.6a6 6 0 0 0-1.7-1L12.3 3h-2.6l-.4 2a6 6 0 0 0-1.7 1l-1.8-.6-1.4 2.4L5.9 9a6.2 6.2 0 0 0 0 2l-1.5 1.2 1.4 2.4 1.8-.6a6 6 0 0 0 1.7 1l.4 2h2.6l.4-2a6 6 0 0 0 1.7-1l1.8.6 1.4-2.4-1.5-1.2c.06-.33.1-.66.1-1Z" stroke="#{hex:06x}" stroke-width="1.35" stroke-linejoin="round"/></svg>"##,
+                r##"<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" width="64" height="64" fill="none"><path d="M10 12.5a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5Z" stroke="#{hex:06x}" stroke-width="1.5"/><path d="M16.2 10a6.2 6.2 0 0 0-.1-1l1.5-1.2-1.4-2.4-1.8.6a6 6 0 0 0-1.7-1L12.3 3h-2.6l-.4 2a6 6 0 0 0-1.7 1l-1.8-.6-1.4 2.4L5.9 9a6.2 6.2 0 0 0 0 2l-1.5 1.2 1.4 2.4 1.8-.6a6 6 0 0 0 1.7 1l.4 2h2.6l.4-2a6 6 0 0 0 1.7-1l1.8.6 1.4-2.4-1.5-1.2c.06-.33.1-.66.1-1Z" stroke="#{hex:06x}" stroke-width="1.35" stroke-linejoin="round"/></svg>"##,
                 hex = col >> 8
             ),
         };
@@ -568,9 +568,15 @@ impl Render for HeadroomApp {
                         .window_control_area(gpui::WindowControlArea::Drag)
                         .flex()
                         .items_center()
+                        .gap(px(9.))
                         .text_size(px(14.5))
                         .font_weight(FontWeight::SEMIBOLD)
                         .text_color(c(t.text))
+                        .child(crate::ui::components::svg_icon(
+                            r##"<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="64" height="64"><rect width="512" height="512" rx="112" fill="#1a1a1a" stroke="#ffffff" stroke-opacity="0.22" stroke-width="20"/><g fill="#ffffff"><circle cx="188" cy="188" r="47"/><circle cx="324" cy="188" r="47"/><circle cx="188" cy="324" r="47"/></g><circle cx="324" cy="324" r="47" fill="#f5f5f5" fill-opacity="0.4"/></svg>"##.to_string(),
+                            22.0,
+                            22.0,
+                        ))
                         .child("Headroom");
                     #[cfg(windows)]
                     let d = d.on_mouse_down(gpui::MouseButton::Left, |ev, w, cx| {
@@ -596,7 +602,14 @@ impl Render for HeadroomApp {
                         .cursor_pointer()
                         .hover(move |s| s.bg(c(t.layer)).text_color(c(t.text)))
                         .on_click(move |_, w, cx| on_sb(Action::ToggleSidebar, w, cx))
-                        .child("«"),
+                        .child(crate::ui::components::svg_icon(
+                            format!(
+                                r##"<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" width="64" height="64" fill="none"><rect x="2.5" y="3.5" width="15" height="13" rx="2" stroke="#{hex:06x}" stroke-width="1.5"/><path d="M7.5 3.5V16.5" stroke="#{hex:06x}" stroke-width="1.5"/></svg>"##,
+                                hex = t.text_3 >> 8
+                            ),
+                            15.0,
+                            15.0,
+                        )),
                 )
                 .child({
                     let d = div()
