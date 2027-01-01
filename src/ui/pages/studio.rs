@@ -1073,6 +1073,8 @@ fn interactive_monitor(
                 .bottom_0()
                 .h(px(16.))
                 .rounded_b(px(9.))
+                .border_t_1()
+                .border_color(c(t.stroke))
                 .bg(c(t.card_solid)),
         );
 
