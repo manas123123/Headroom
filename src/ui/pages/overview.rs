@@ -477,7 +477,19 @@ pub fn render_overview(
         .child("Fri");
 
     let cell_sz = ((content_width - 32. - 34. - 51. * 3.) / 52.).clamp(10., 22.);
-    let mut grid = div().relative().flex_1().min_w_0().flex().gap(px(3.));
+    let on_grid_leave = on_action.clone();
+    let mut grid = div()
+        .id("hm-grid")
+        .relative()
+        .flex_1()
+        .min_w_0()
+        .flex()
+        .gap(px(3.))
+        .on_hover(move |hovered, w, cx| {
+            if !*hovered {
+                on_grid_leave(Action::InsightsPickHmCell(String::new()), w, cx);
+            }
+        });
     let mut hovered_tip: Option<(usize, usize, String)> = None;
     for (ci, col) in hm.cols.iter().enumerate() {
         let mut col_el = div().flex_1().min_w_0().flex().flex_col().gap(px(3.));
