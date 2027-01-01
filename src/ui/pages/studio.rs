@@ -917,15 +917,18 @@ fn render_layout_dock(
 
     let row = |lbl: &'static str, ctrl: AnyElement, border_top: bool| {
         div()
+            .flex_1()
+            .min_h_0()
             .flex()
             .items_center()
             .justify_between()
             .gap(px(12.))
-            .py(px(10.))
+            .px(px(16.))
             .when(border_top, |d| d.border_t_1().border_color(c(t.stroke)))
             .child(
                 div()
                     .text_size(px(12.5))
+                    .font_weight(FontWeight::MEDIUM)
                     .text_color(c(t.text_2))
                     .child(lbl),
             )
@@ -935,18 +938,31 @@ fn render_layout_dock(
     div()
         .flex_1()
         .min_h_0()
+        .h_full()
         .flex()
-        .gap(px(20.))
-        .items_center()
-        .child(interactive_monitor(
-            state.hot_enabled,
-            state.hot_position,
-            t,
-            on_action,
-        ))
+        .gap(px(14.))
         .child(
             div()
                 .flex_1()
+                .min_w_0()
+                .h_full()
+                .child(interactive_monitor(
+                    state.hot_enabled,
+                    state.hot_position,
+                    t,
+                    on_action,
+                )),
+        )
+        .child(
+            div()
+                .flex_1()
+                .min_w_0()
+                .h_full()
+                .rounded(px(10.))
+                .bg(c(t.card_solid))
+                .border_1()
+                .border_color(c(t.stroke))
+                .overflow_hidden()
                 .flex()
                 .flex_col()
                 .child(row(
@@ -1005,12 +1021,10 @@ fn interactive_monitor(
 ) -> AnyElement {
     let mut mon = div()
         .relative()
-        .w(px(340.))
-        .h(px(210.))
-        .flex_none()
+        .size_full()
         .rounded(px(10.))
         .bg(c(t.mica))
-        .border_2()
+        .border_1()
         .border_color(c(t.stroke_strong))
         .overflow_hidden()
         .when(!enabled, |d| d.opacity(0.42))
@@ -1020,7 +1034,7 @@ fn interactive_monitor(
                 .left_0()
                 .right_0()
                 .bottom_0()
-                .h(px(14.))
+                .h(px(16.))
                 .bg(c(t.card_solid)),
         );
 
