@@ -239,21 +239,40 @@ pub fn render_overview(
                         .flex()
                         .items_center()
                         .justify_center()
-                        .child(render_popup(
-                            state,
-                            PopupOpts {
-                                skin: state.skin,
-                                live: true,
-                                interactive: true,
-                                fillets: None,
-                                external_fillets: false,
-                                scaled: false,
-                                id_prefix: "ov-prev",
-                                max_width: Some(300.),
-                                fill_window: false,
-                            },
-                            on_action.clone(),
-                        )),
+                        .child({
+                            let total_pages = ids.len().div_ceil(4).max(1);
+                            let page_count_max = ids.len().min(4).max(1);
+                            let rows_on_page = if state.skin.stacked()
+                                || page_count_max == 1
+                                || state.skin == crate::domain::SkinId::CompactRows
+                            {
+                                page_count_max
+                            } else {
+                                page_count_max.div_ceil(2)
+                            };
+                            let est_h = 54.0
+                                + rows_on_page as f32 * 82.0
+                                + if total_pages > 1 { 20.0 } else { 0.0 };
+                            let fit_scale = (312.0 / est_h).clamp(0.55, 1.0);
+                            let mut ov_state = state.clone();
+                            ov_state.popup_scale =
+                                ((fit_scale * 100.0).round().clamp(55.0, 100.0)) as u16;
+                            render_popup(
+                                &ov_state,
+                                PopupOpts {
+                                    skin: state.skin,
+                                    live: true,
+                                    interactive: true,
+                                    fillets: None,
+                                    external_fillets: false,
+                                    scaled: true,
+                                    id_prefix: "ov-prev",
+                                    max_width: Some(300.),
+                                    fill_window: false,
+                                },
+                                on_action.clone(),
+                            )
+                        }),
                 ),
         )
         .child(
