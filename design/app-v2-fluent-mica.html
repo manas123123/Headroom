@@ -2685,10 +2685,14 @@ function pageSettings() {
             <span class="set-item-lbl">Debug logging</span>
             <button type="button" class="f-sw" role="switch" aria-checked="${st.debugLog}" data-action="debug-log"></button>
           </div>
-        </div>
-        <div class="set-danger-bar">
-          <button type="button" class="f-btn danger sm" data-action="ask-clear">Clear history</button>
-          <button type="button" class="f-btn danger sm" data-action="ask-reset-all">Reset all settings</button>
+          <div class="set-item">
+            <span class="set-item-lbl">Clear history</span>
+            <button type="button" class="f-btn sm" style="color:var(--err)" data-action="ask-clear">Clear</button>
+          </div>
+          <div class="set-item">
+            <span class="set-item-lbl">Reset all settings</span>
+            <button type="button" class="f-btn sm" style="color:var(--err)" data-action="ask-reset-all">Reset</button>
+          </div>
         </div>
       </section>
     </div>
@@ -2701,7 +2705,7 @@ function pageSettings() {
             <button type="button" class="f-sw" role="switch" aria-checked="${st.alertEnabled}" data-action="toggle-alert"></button>
           </div>
         </div>
-        <div class="acc-wrap ${st.alertEnabled?'open':''}" data-acc="alert"><div class="acc-inner">
+        <div class="acc-wrap open" data-acc="alert" style="${st.alertEnabled?'':'opacity:0.38;pointer-events:none'}"><div class="acc-inner">
           <div class="set-alert-body">
             <div class="slab-alert-pills" role="tablist" aria-label="Alert scope">
               <button type="button" class="slab-alert-pill ${isAll?'active':''}" role="tab" aria-selected="${isAll}" data-action="al-target" data-v="all">All providers</button>
