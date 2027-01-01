@@ -704,7 +704,7 @@ fn render_skins_dock(
         .flex_1()
         .min_h_0()
         .flex()
-        .gap(px(12.))
+        .gap(px(14.))
         .overflow_x_scroll()
         .pb(px(4.));
     for sk in skins {
@@ -713,7 +713,7 @@ fn render_skins_dock(
         strip = strip.child(
             div()
                 .id(gpui::ElementId::Name(format!("sk-{}", sk.name()).into()))
-                .w(px(276.))
+                .w(px(340.))
                 .h_full()
                 .flex_none()
                 .flex()
@@ -740,7 +740,7 @@ fn render_skins_dock(
                     zebra_well(t)
                         .flex_1()
                         .min_h_0()
-                        .p(px(10.))
+                        .p(px(12.))
                         .flex()
                         .items_center()
                         .justify_center()
@@ -755,7 +755,7 @@ fn render_skins_dock(
                                 external_fillets: false,
                                 scaled: false,
                                 id_prefix: "sk-prev",
-                                max_width: Some(252.),
+                                max_width: Some(316.),
                                 fill_window: false,
                             },
                             on_action.clone(),
