@@ -83,24 +83,31 @@ pub fn render_popup(
         .flex_col()
         .gap(s(7.));
     if two_col {
-        let mut grid = div()
+        let mut rows = div()
             .w_full()
             .when(opts.fill_window, |d| d.flex_1())
-            .grid()
-            .grid_cols(2)
+            .flex()
+            .flex_col()
             .gap(s(7.));
-        for &id in ids {
-            grid = grid.child(div().w_full().min_w_0().child(render_provider_card(
-                state,
-                id,
-                &opts,
-                scale,
-                true,
-                card_inner_w,
-                &on_action,
-            )));
+        for pair in ids.chunks(2) {
+            let mut row = div().w_full().flex().gap(s(7.));
+            for &id in pair {
+                row = row.child(div().flex_1().min_w_0().child(render_provider_card(
+                    state,
+                    id,
+                    &opts,
+                    scale,
+                    true,
+                    card_inner_w,
+                    &on_action,
+                )));
+            }
+            if pair.len() == 1 {
+                row = row.child(div().flex_1().min_w_0());
+            }
+            rows = rows.child(row);
         }
-        cards_wrap = grid;
+        cards_wrap = rows;
     } else if ids.is_empty() {
         cards_wrap = cards_wrap.child(
             div()
