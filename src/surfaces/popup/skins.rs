@@ -332,7 +332,10 @@ pub fn render_skin_vis(
                 .bg(rgb_a(theme.text, 0.14))
                 .child(
                     div()
-                        .h_full()
+                        .absolute()
+                        .left_0()
+                        .top_0()
+                        .bottom_0()
                         .w(relative(val as f32 / 100.))
                         .rounded_full()
                         .bg(rgb(bar_rgb)),
