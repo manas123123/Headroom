@@ -423,8 +423,8 @@ pub fn render_studio(
     };
 
     let dock_card = f_card(t)
-        .p(px(14.))
-        .gap(px(14.))
+        .p_0()
+        .gap_0()
         .overflow_hidden()
         .child(
             div()
@@ -433,7 +433,10 @@ pub fn render_studio(
                 .items_center()
                 .justify_between()
                 .gap(px(10.))
-                .pb(px(10.))
+                .px(px(14.))
+                .py(px(10.))
+                .rounded_t(px(11.))
+                .bg(rgb_a(t.text >> 8, 0.025))
                 .border_b_1()
                 .border_color(c(t.stroke))
                 .child(tabs)
@@ -442,7 +445,8 @@ pub fn render_studio(
         .child(
             div()
                 .w_full()
-                .when(!state.custom_open, |d| d.h(px(312.)).overflow_hidden())
+                .p(px(14.))
+                .when(!state.custom_open, |d| d.h(px(336.)).overflow_hidden())
                 .flex()
                 .flex_col()
                 .child(dock_body)
