@@ -1078,11 +1078,10 @@ fn interactive_monitor(
     for pos in HotPosition::ALL {
         let active = selected == pos;
         let cb = on_action.clone();
-        let mut z = div()
+        let z = div()
             .id(gpui::ElementId::Name(
                 format!("mon-zone-{}", pos.short()).into(),
             ))
-            .absolute()
             .flex()
             .items_center()
             .justify_center()
@@ -1108,52 +1107,77 @@ fn interactive_monitor(
             .on_click(move |_, w, cx| cb(Action::SetHotPosition(pos), w, cx))
             .child(pos.short());
 
-        z = match pos {
-            HotPosition::TopLeft => z.top_0().left_0().w(px(50.)).h(px(30.)).rounded_br(px(10.)),
-            HotPosition::TopCenter => z
+        let z_el = match pos {
+            HotPosition::TopLeft => z
+                .absolute()
                 .top_0()
-                .left(px(134.))
-                .w(px(72.))
-                .h(px(24.))
-                .rounded_b(px(10.)),
+                .left_0()
+                .w(px(58.))
+                .h(px(34.))
+                .rounded_br(px(10.))
+                .into_any_element(),
+            HotPosition::TopCenter => div()
+                .absolute()
+                .top_0()
+                .left_0()
+                .right_0()
+                .flex()
+                .justify_center()
+                .child(z.w(px(90.)).h(px(28.)).rounded_b(px(10.)))
+                .into_any_element(),
             HotPosition::TopRight => z
+                .absolute()
                 .top_0()
                 .right_0()
-                .w(px(50.))
-                .h(px(30.))
-                .rounded_bl(px(10.)),
-            HotPosition::MiddleLeft => z
+                .w(px(58.))
+                .h(px(34.))
+                .rounded_bl(px(10.))
+                .into_any_element(),
+            HotPosition::MiddleLeft => div()
+                .absolute()
+                .top_0()
+                .bottom(px(16.))
                 .left_0()
-                .top(px(70.))
-                .w(px(26.))
-                .h(px(62.))
-                .rounded_r(px(10.)),
-            HotPosition::MiddleRight => z
+                .flex()
+                .items_center()
+                .child(z.w(px(30.)).h(px(68.)).rounded_r(px(10.)))
+                .into_any_element(),
+            HotPosition::MiddleRight => div()
+                .absolute()
+                .top_0()
+                .bottom(px(16.))
                 .right_0()
-                .top(px(70.))
-                .w(px(26.))
-                .h(px(62.))
-                .rounded_l(px(10.)),
+                .flex()
+                .items_center()
+                .child(z.w(px(30.)).h(px(68.)).rounded_l(px(10.)))
+                .into_any_element(),
             HotPosition::BottomLeft => z
-                .bottom_0()
+                .absolute()
+                .bottom(px(16.))
                 .left_0()
-                .w(px(50.))
-                .h(px(30.))
-                .rounded_tr(px(10.)),
-            HotPosition::BottomCenter => z
-                .bottom_0()
-                .left(px(134.))
-                .w(px(72.))
-                .h(px(24.))
-                .rounded_t(px(10.)),
-            HotPosition::BottomRight => z
-                .bottom_0()
+                .w(px(58.))
+                .h(px(34.))
+                .rounded_tr(px(10.))
+                .into_any_element(),
+            HotPosition::BottomCenter => div()
+                .absolute()
+                .bottom(px(16.))
+                .left_0()
                 .right_0()
-                .w(px(50.))
-                .h(px(30.))
-                .rounded_tl(px(10.)),
+                .flex()
+                .justify_center()
+                .child(z.w(px(90.)).h(px(28.)).rounded_t(px(10.)))
+                .into_any_element(),
+            HotPosition::BottomRight => z
+                .absolute()
+                .bottom(px(16.))
+                .right_0()
+                .w(px(58.))
+                .h(px(34.))
+                .rounded_tl(px(10.))
+                .into_any_element(),
         };
-        mon = mon.child(z);
+        mon = mon.child(z_el);
     }
 
     mon.into_any_element()
