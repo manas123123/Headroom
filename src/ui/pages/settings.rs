@@ -282,34 +282,33 @@ pub fn render_settings(
                     true,
                     false,
                     t,
-                )),
-        )
-        .child(
-            div()
-                .flex()
-                .items_center()
-                .justify_between()
-                .gap(px(10.))
-                .px(px(18.))
-                .py(px(12.))
-                .border_t_1()
-                .border_color(c(t.stroke))
-                .rounded_b(px(11.))
-                .bg(rgb_a(0xc42b1c, 0.08))
-                .child(
-                    f_btn("set-clear", "Clear history", BtnVariant::Danger, BtnSize::Sm, t)
-                        .on_click(move |_, w, cx| on_clr(Action::AskClearHistory, w, cx)),
-                )
-                .child(
+                ))
+                .child(set_row(
+                    "Clear history",
+                    f_btn("set-clear", "Clear", BtnVariant::Default, BtnSize::Sm, t)
+                        .text_color(c(t.err))
+                        .on_click(move |_, w, cx| on_clr(Action::AskClearHistory, w, cx))
+                        .into_any_element(),
+                    true,
+                    false,
+                    t,
+                ))
+                .child(set_row(
+                    "Reset all settings",
                     f_btn(
                         "set-reset-all",
-                        "Reset all settings",
-                        BtnVariant::Danger,
+                        "Reset",
+                        BtnVariant::Default,
                         BtnSize::Sm,
                         t,
                     )
-                    .on_click(move |_, w, cx| on_rst_all(Action::AskResetAllSettings, w, cx)),
-                ),
+                    .text_color(c(t.err))
+                    .on_click(move |_, w, cx| on_rst_all(Action::AskResetAllSettings, w, cx))
+                    .into_any_element(),
+                    true,
+                    false,
+                    t,
+                )),
         );
 
     let left_col = div()
