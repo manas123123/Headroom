@@ -36,7 +36,7 @@ struct DragProviderGhost {
 impl Render for DragProviderGhost {
     fn render(&mut self, _window: &mut Window, _cx: &mut Context<Self>) -> impl IntoElement {
         #[cfg(windows)]
-        crate::tray::mark_drag_active_ms(80);
+        crate::tray::mark_drag_active_ms(250);
         let t = self.t;
         div()
             .w(px(self.card_w.clamp(300., 460.)))
@@ -356,29 +356,43 @@ pub fn render_providers(
     }
 
     if !enabled.is_empty() {
+        use std::cell::RefCell;
+        use std::collections::HashSet;
+        thread_local! {
+            static SEEN_ENABLED: RefCell<(bool, HashSet<ProviderId>)> =
+                RefCell::new((false, HashSet::new()));
+        }
+        let newly_added: HashSet<ProviderId> = SEEN_ENABLED.with(|c| {
+            let mut st = c.borrow_mut();
+            let cur: HashSet<ProviderId> = enabled.iter().copied().collect();
+            if !st.0 {
+                st.0 = true;
+                st.1 = cur;
+                HashSet::new()
+            } else {
+                let added: HashSet<ProviderId> = cur.difference(&st.1).copied().collect();
+                st.1 = cur;
+                added
+            }
+        });
         let card_w =
             ((content_width - 12. * (enabled_cols - 1) as f32) / enabled_cols as f32).max(300.);
         page = page.child(section_lbl("Enabled", t));
         let mut grid = div().grid().grid_cols(enabled_cols).gap(px(12.)).w_full();
-        for (idx, &id) in enabled.iter().enumerate() {
-            let delay = (idx.min(8) as f32) * 0.05;
-            grid = grid.child(
-                div()
-                    .w_full()
-                    .min_w_0()
-                    .child(render_enabled_card(
-                        state, id, card_w, t, closing, on_action,
-                    ))
-                    .with_animation(
-                        gpui::ElementId::Name(format!("prov-en-in-{}", id.0).into()),
-                        Animation::new(dur_ms(280, state.reduced_motion))
-                            .with_easing(ease_out_quint()),
-                        move |el, d| {
-                            let p = ((d - delay) / (1.0 - delay)).clamp(0.0, 1.0);
-                            el.opacity(p).mt(px(10. * (1.0 - p)))
-                        },
-                    ),
-            );
+        for &id in &enabled {
+            let card = div().w_full().min_w_0().child(render_enabled_card(
+                state, id, card_w, t, closing, on_action,
+            ));
+            if newly_added.contains(&id) {
+                grid = grid.child(card.with_animation(
+                    gpui::ElementId::Name(format!("prov-en-in-{}", id.0).into()),
+                    Animation::new(dur_ms(260, state.reduced_motion))
+                        .with_easing(ease_out_quint()),
+                    |el, d| el.opacity(d).mt(px(12. * (1.0 - d))),
+                ));
+            } else {
+                grid = grid.child(card);
+            }
         }
         page = page.child(grid);
     }
@@ -386,10 +400,9 @@ pub fn render_providers(
     if !available.is_empty() {
         page = page.child(section_lbl("Available", t));
         let mut grid = div().grid().grid_cols(avail_cols).gap(px(12.)).w_full();
-        for (idx, &id) in available.iter().enumerate() {
+        for &id in &available {
             let meta = registry::get(id).meta;
             let cb = on_action.clone();
-            let delay = (idx.min(8) as f32) * 0.04;
             grid = grid.child(
                 div()
                     .id(gpui::ElementId::Name(format!("pavail-{}", id.0).into()))
@@ -452,15 +465,6 @@ pub fn render_providers(
                             .text_color(c(t.text))
                             .whitespace_nowrap()
                             .child("+ Add"),
-                    )
-                    .with_animation(
-                        gpui::ElementId::Name(format!("prov-av-in-{}", id.0).into()),
-                        Animation::new(dur_ms(260, state.reduced_motion))
-                            .with_easing(ease_out_quint()),
-                        move |el, d| {
-                            let p = ((d - delay) / (1.0 - delay)).clamp(0.0, 1.0);
-                            el.opacity(p).mt(px(8. * (1.0 - p)))
-                        },
                     ),
             );
         }
@@ -639,7 +643,7 @@ fn render_enabled_card(
             let pct_label = pct_label.clone();
             move |_, _, _, cx| {
                 #[cfg(windows)]
-                crate::tray::mark_drag_active_ms(120);
+                crate::tray::mark_drag_active_ms(250);
                 let pct_label = pct_label.clone();
                 cx.new(|_| DragProviderGhost {
                     id,
@@ -770,6 +774,7 @@ fn render_enabled_card(
                         )
                         .child(
                             div()
+                                .relative()
                                 .w_full()
                                 .h(px(5.))
                                 .rounded_full()
@@ -777,24 +782,13 @@ fn render_enabled_card(
                                 .overflow_hidden()
                                 .child(
                                     div()
-                                        .h_full()
+                                        .absolute()
+                                        .left_0()
+                                        .top_0()
+                                        .bottom_0()
+                                        .w(relative(f32::from(q.remaining.unwrap_or(0)) / 100.0))
                                         .rounded_full()
-                                        .bg(c(fill_col))
-                                        .with_animation(
-                                            gpui::ElementId::Name(
-                                                format!("prov-bar-{}-{wi}", id.0).into(),
-                                            ),
-                                            Animation::new(dur_ms(420, state.reduced_motion))
-                                                .with_easing(ease_out_quint()),
-                                            {
-                                                let target = f32::from(q.remaining.unwrap_or(0)) / 100.0;
-                                                let delay = 0.15 + (wi as f32) * 0.08;
-                                                move |el, d| {
-                                                    let p = ((d - delay) / (1.0 - delay)).clamp(0.0, 1.0);
-                                                    el.w(relative(target * p))
-                                                }
-                                            },
-                                        ),
+                                        .bg(c(fill_col)),
                                 ),
                         ),
                 );
