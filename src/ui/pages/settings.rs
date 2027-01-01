@@ -23,19 +23,19 @@ pub fn render_settings(
     let ov_count = state.alert_overrides_count();
 
     let ico_gear = format!(
-        r##"<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" width="13" height="13" fill="none"><path d="M10 12.5a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5Z" stroke="#{hex:06x}" stroke-width="1.5"/><path d="M16.2 10a6.2 6.2 0 0 0-.1-1l1.5-1.2-1.4-2.4-1.8.6a6 6 0 0 0-1.7-1L12.3 3h-2.6l-.4 2a6 6 0 0 0-1.7 1l-1.8-.6-1.4 2.4L5.9 9a6.2 6.2 0 0 0 0 2l-1.5 1.2 1.4 2.4 1.8-.6a6 6 0 0 0 1.7 1l.4 2h2.6l.4-2a6 6 0 0 0 1.7-1l1.8.6 1.4-2.4-1.5-1.2c.06-.33.1-.66.1-1Z" stroke="#{hex:06x}" stroke-width="1.35" stroke-linejoin="round"/></svg>"##,
+        r##"<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" width="64" height="64" fill="none"><path d="M10 12.5a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5Z" stroke="#{hex:06x}" stroke-width="1.5"/><path d="M16.2 10a6.2 6.2 0 0 0-.1-1l1.5-1.2-1.4-2.4-1.8.6a6 6 0 0 0-1.7-1L12.3 3h-2.6l-.4 2a6 6 0 0 0-1.7 1l-1.8-.6-1.4 2.4L5.9 9a6.2 6.2 0 0 0 0 2l-1.5 1.2 1.4 2.4 1.8-.6a6 6 0 0 0 1.7 1l.4 2h2.6l.4-2a6 6 0 0 0 1.7-1l1.8.6 1.4-2.4-1.5-1.2c.06-.33.1-.66.1-1Z" stroke="#{hex:06x}" stroke-width="1.35" stroke-linejoin="round"/></svg>"##,
         hex = t.text >> 8
     );
     let ico_db = format!(
-        r##"<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" width="13" height="13" fill="none"><ellipse cx="10" cy="5.5" rx="6" ry="2.4" stroke="#{hex:06x}" stroke-width="1.4"/><path d="M4 5.5v4.5c0 1.33 2.69 2.4 6 2.4s6-1.07 6-2.4V5.5M4 10v4.5c0 1.33 2.69 2.4 6 2.4s6-1.07 6-2.4V10" stroke="#{hex:06x}" stroke-width="1.4"/></svg>"##,
+        r##"<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" width="64" height="64" fill="none"><ellipse cx="10" cy="5.5" rx="6" ry="2.4" stroke="#{hex:06x}" stroke-width="1.4"/><path d="M4 5.5v4.5c0 1.33 2.69 2.4 6 2.4s6-1.07 6-2.4V5.5M4 10v4.5c0 1.33 2.69 2.4 6 2.4s6-1.07 6-2.4V10" stroke="#{hex:06x}" stroke-width="1.4"/></svg>"##,
         hex = t.text >> 8
     );
     let ico_bell = format!(
-        r##"<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" width="13" height="13" fill="none"><path d="M10 3a4.5 4.5 0 0 0-4.5 4.5v2.9L4 12.8v.7h12v-.7l-1.5-2.4V7.5A4.5 4.5 0 0 0 10 3Z" stroke="#{hex:06x}" stroke-width="1.4" stroke-linejoin="round"/><path d="M8.3 15.2a1.8 1.8 0 0 0 3.4 0" stroke="#{hex:06x}" stroke-width="1.4" stroke-linecap="round"/></svg>"##,
+        r##"<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" width="64" height="64" fill="none"><path d="M10 3a4.5 4.5 0 0 0-4.5 4.5v2.9L4 12.8v.7h12v-.7l-1.5-2.4V7.5A4.5 4.5 0 0 0 10 3Z" stroke="#{hex:06x}" stroke-width="1.4" stroke-linejoin="round"/><path d="M8.3 15.2a1.8 1.8 0 0 0 3.4 0" stroke="#{hex:06x}" stroke-width="1.4" stroke-linecap="round"/></svg>"##,
         hex = t.text >> 8
     );
     let ico_disp = format!(
-        r##"<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" width="13" height="13" fill="none"><rect x="2.5" y="3.5" width="15" height="10" rx="1.8" stroke="#{hex:06x}" stroke-width="1.4"/><path d="M7.5 16.5h5M10 13.5v3" stroke="#{hex:06x}" stroke-width="1.4" stroke-linecap="round"/></svg>"##,
+        r##"<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" width="64" height="64" fill="none"><rect x="2.5" y="3.5" width="15" height="10" rx="1.8" stroke="#{hex:06x}" stroke-width="1.4"/><path d="M7.5 16.5h5M10 13.5v3" stroke="#{hex:06x}" stroke-width="1.4" stroke-linecap="round"/></svg>"##,
         hex = t.text >> 8
     );
 
