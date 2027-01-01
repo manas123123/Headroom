@@ -773,6 +773,7 @@ fn set_card(t: ShellTokens) -> gpui::Div {
         .bg(c(t.card))
         .border_1()
         .border_color(c(t.stroke))
+        .shadow(crate::design::card_shadows(t))
         .hover(move |s| s.border_color(c(t.stroke_strong)))
         .overflow_hidden()
 }

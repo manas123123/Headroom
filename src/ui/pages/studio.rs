@@ -471,6 +471,7 @@ fn render_themes_dock(
                 .bg(c(t.card))
                 .border_1()
                 .border_color(c(if active { t.accent } else { t.stroke }))
+                .shadow(crate::design::card_shadows(t))
                 .cursor_pointer()
                 .hover(move |s| {
                     s.border_color(c(if active { t.accent } else { t.stroke_strong }))
@@ -724,6 +725,7 @@ fn render_skins_dock(
                 .bg(c(t.card))
                 .border_1()
                 .border_color(c(if active { t.accent } else { t.stroke }))
+                .shadow(crate::design::card_shadows(t))
                 .cursor_pointer()
                 .hover(move |s| {
                     s.border_color(c(if active { t.accent } else { t.stroke_strong }))
@@ -797,6 +799,7 @@ fn render_taskbar_dock(
                 .bg(c(t.card))
                 .border_1()
                 .border_color(c(if active { t.accent } else { t.stroke }))
+                .shadow(crate::design::card_shadows(t))
                 .cursor_pointer()
                 .hover(move |s| {
                     s.border_color(c(if active { t.accent } else { t.stroke_strong }))

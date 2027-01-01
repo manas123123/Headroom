@@ -417,6 +417,7 @@ pub fn render_providers(
                     .bg(c(t.card))
                     .border_1()
                     .border_color(c(t.stroke))
+                    .shadow(crate::design::card_shadows(t))
                     .cursor_pointer()
                     .hover(move |s| {
                         s.border_color(rgb_a(meta.brand_hex, 0.55))
