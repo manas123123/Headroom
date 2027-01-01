@@ -45,6 +45,17 @@ pub fn render_studio(
     // Top Live Stage
     let active_ids = state.active_providers();
     let total_pages = active_ids.len().div_ceil(4).max(1);
+    let page_count_max = active_ids.len().min(4).max(1);
+    let rows_on_page = if state.skin.stacked() || page_count_max == 1 || state.skin == SkinId::CompactRows {
+        page_count_max
+    } else {
+        page_count_max.div_ceil(2)
+    };
+    let est_h = 52.0 + rows_on_page as f32 * 82.0 + if total_pages > 1 { 20.0 } else { 0.0 };
+    let fit_scale = (286.0 / est_h).clamp(0.55, 1.0);
+    let mut stage_state = state.clone();
+    stage_state.popup_scale =
+        ((state.popup_scale as f32 * fit_scale).round().clamp(52.0, 125.0)) as u16;
 
     let mut popups_row = div()
         .id("st-popups-row")
@@ -58,7 +69,7 @@ pub fn render_studio(
         .gap(px(14.));
     if total_pages > 1 {
         for p_idx in 0..total_pages {
-            let mut page_state = state.clone();
+            let mut page_state = stage_state.clone();
             page_state.popup_page = p_idx;
             popups_row = popups_row.child(render_popup(
                 &page_state,
@@ -83,7 +94,7 @@ pub fn render_studio(
             310.
         };
         popups_row = popups_row.child(render_popup(
-            state,
+            &stage_state,
             PopupOpts {
                 skin: state.skin,
                 live: true,
