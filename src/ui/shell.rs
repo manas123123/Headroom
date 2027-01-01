@@ -1316,7 +1316,7 @@ impl Render for HeadroomApp {
                                     .items_center()
                                     .justify_center()
                                     .child(crate::ui::components::svg_icon(
-                                        r##"<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" width="16" height="16" fill="none"><path d="M10 3a4.5 4.5 0 0 0-4.5 4.5v2.9L4 12.8v.7h12v-.7l-1.5-2.4V7.5A4.5 4.5 0 0 0 10 3Z" stroke="#f87171" stroke-width="1.5" stroke-linejoin="round"/><path d="M8.3 15.2a1.8 1.8 0 0 0 3.4 0" stroke="#f87171" stroke-width="1.5" stroke-linecap="round"/></svg>"##.to_string(),
+                                        r##"<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" width="64" height="64" fill="none"><path d="M10 3a4.5 4.5 0 0 0-4.5 4.5v2.9L4 12.8v.7h12v-.7l-1.5-2.4V7.5A4.5 4.5 0 0 0 10 3Z" stroke="#f87171" stroke-width="1.5" stroke-linejoin="round"/><path d="M8.3 15.2a1.8 1.8 0 0 0 3.4 0" stroke="#f87171" stroke-width="1.5" stroke-linecap="round"/></svg>"##.to_string(),
                                         16.0,
                                         16.0,
                                     )),
@@ -1386,13 +1386,13 @@ impl Render for HeadroomApp {
                             .into(),
                         ),
                         Animation::new(dur_ms(
-                            if toast_is_closing { 160 } else { 200 },
+                            if toast_is_closing { 190 } else { 260 },
                             self.state.reduced_motion,
                         ))
                         .with_easing(ease_out_quint()),
                         move |el, d| {
                             let p = if toast_is_closing { d } else { 1.0 - d };
-                            el.opacity(1.0 - p).mr(px(-18. * p))
+                            el.opacity(1.0 - p).right(px(20. - 18. * p))
                         },
                     ),
             );
