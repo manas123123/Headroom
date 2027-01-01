@@ -20,6 +20,10 @@ use gpui::{
 #[derive(Clone, Copy, Debug)]
 struct DragProvider(ProviderId);
 
+thread_local! {
+    static ACTIVE_DRAG: std::cell::Cell<Option<ProviderId>> = const { std::cell::Cell::new(None) };
+}
+
 struct DragProviderGhost {
     id: ProviderId,
     name: &'static str,
@@ -36,7 +40,7 @@ struct DragProviderGhost {
 impl Render for DragProviderGhost {
     fn render(&mut self, _window: &mut Window, _cx: &mut Context<Self>) -> impl IntoElement {
         #[cfg(windows)]
-        crate::tray::mark_drag_active_ms(250);
+        crate::tray::mark_drag_active_ms(300);
         let t = self.t;
         div()
             .w(px(self.card_w.clamp(300., 460.)))
@@ -634,17 +638,20 @@ fn render_enabled_card(
     let bar_pct = f32::from(q5.remaining.unwrap_or(0)) / 100.0;
     let pct_label = q5.fmt_pct(state.show_used);
     let src_label = state.source_label(id);
+    let is_dragging_self = ACTIVE_DRAG.with(|c| c.get() == Some(id));
     f_card(t)
         .w_full()
         .id(gpui::ElementId::Name(format!("pcard-drag-{}", id.0).into()))
         .gap(px(11.))
         .p(px(15.))
+        .when(is_dragging_self, |d| d.opacity(0.32))
         .hover(move |s| s.border_color(c(t.stroke_strong)).bg(c(t.card_hover)))
         .on_drag(DragProvider(id), {
             let pct_label = pct_label.clone();
             move |_, _, _, cx| {
+                ACTIVE_DRAG.with(|c| c.set(Some(id)));
                 #[cfg(windows)]
-                crate::tray::mark_drag_active_ms(250);
+                crate::tray::mark_drag_active_ms(300);
                 let pct_label = pct_label.clone();
                 cx.new(|_| DragProviderGhost {
                     id,
@@ -665,11 +672,13 @@ fn render_enabled_card(
         })
         .on_drag_move::<DragProvider>(move |ev, w, cx| {
             let from = ev.drag(cx).0;
+            ACTIVE_DRAG.with(|c| c.set(Some(from)));
             if from != id && ev.bounds.contains(&ev.event.position) {
                 on_move_cb(Action::ReorderProvider { from, to: id }, w, cx);
             }
         })
         .on_drop(move |drag: &DragProvider, w, cx| {
+            ACTIVE_DRAG.with(|c| c.set(None));
             if drag.0 != id {
                 on_drop_cb(
                     Action::ReorderProvider {
