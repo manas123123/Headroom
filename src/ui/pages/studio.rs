@@ -759,21 +759,25 @@ fn render_skins_dock(
                         .items_center()
                         .justify_center()
                         .overflow_hidden()
-                        .child(render_popup(
-                            state,
-                            PopupOpts {
-                                skin: sk,
-                                live: false,
-                                interactive: false,
-                                fillets: None,
-                                external_fillets: false,
-                                scaled: false,
-                                id_prefix: "sk-prev",
-                                max_width: Some(316.),
-                                fill_window: false,
-                            },
-                            on_action.clone(),
-                        )),
+                        .child({
+                            let mut sk_state = state.clone();
+                            sk_state.popup_scale = 80;
+                            render_popup(
+                                &sk_state,
+                                PopupOpts {
+                                    skin: sk,
+                                    live: false,
+                                    interactive: false,
+                                    fillets: None,
+                                    external_fillets: false,
+                                    scaled: true,
+                                    id_prefix: "sk-prev",
+                                    max_width: None,
+                                    fill_window: false,
+                                },
+                                on_action.clone(),
+                            )
+                        }),
                 ),
         );
     }
