@@ -11,8 +11,17 @@ fn provider_logo_image(id: ProviderId, light_bg: bool) -> Arc<Image> {
     macro_rules! cached_logo {
         ($path:literal, $fmt:expr) => {{
             static IMG: OnceLock<Arc<Image>> = OnceLock::new();
-            IMG.get_or_init(|| Arc::new(Image::from_bytes($fmt, include_bytes!($path).to_vec())))
-                .clone()
+            IMG.get_or_init(|| {
+                let raw = include_bytes!($path);
+                let bytes = if matches!($fmt, ImageFormat::Svg) {
+                    let s = String::from_utf8_lossy(raw);
+                    crate::ui::components::swap_svg_rb(&s).into_bytes()
+                } else {
+                    raw.to_vec()
+                };
+                Arc::new(Image::from_bytes($fmt, bytes))
+            })
+            .clone()
         }};
     }
     match (id.0, light_bg) {

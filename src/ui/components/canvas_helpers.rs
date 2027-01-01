@@ -245,7 +245,7 @@ pub fn external_arrow_icon(color_rgba: u32, size_px: f32) -> AnyElement {
 }
 
 /// Renders and caches an inline SVG string at the given logical size (`resvg`-safe: no `rgba()`).
-fn swap_svg_rb(svg: &str) -> String {
+pub fn swap_svg_rb(svg: &str) -> String {
     let bytes = svg.as_bytes();
     let mut out = String::with_capacity(svg.len());
     let mut i = 0;
