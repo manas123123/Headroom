@@ -18,7 +18,7 @@ use gpui::{Animation, AnimationExt, AnyElement, FontWeight, div, ease_out_quint,
 pub fn render_overview(
     state: &AppState,
     t: ShellTokens,
-    _content_width: f32,
+    content_width: f32,
     _scale_factor: f32,
     on_action: &(impl Fn(Action, &mut gpui::Window, &mut gpui::App) + 'static + Clone),
 ) -> AnyElement {
@@ -457,6 +457,7 @@ pub fn render_overview(
         .child("Wed")
         .child("Fri");
 
+    let cell_sz = ((content_width - 32. - 34. - 51. * 3.) / 52.).clamp(10., 22.);
     let mut grid = div().flex_1().min_w_0().flex().gap(px(3.));
     for (ci, col) in hm.cols.iter().enumerate() {
         let mut col_el = div().flex_1().min_w_0().flex().flex_col().gap(px(3.));
@@ -469,7 +470,7 @@ pub fn render_overview(
                 div()
                     .id(gpui::ElementId::Name(format!("hm-{ci}-{ri}").into()))
                     .w_full()
-                    .h(px(13.))
+                    .h(px(cell_sz))
                     .rounded(px(3.))
                     .bg(rgb(bg_hex))
                     .when(cell.is_future, |d| d.opacity(0.28))
