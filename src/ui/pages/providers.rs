@@ -22,83 +22,6 @@ struct DragProvider(ProviderId);
 
 thread_local! {
     static ACTIVE_DRAG: std::cell::Cell<Option<ProviderId>> = const { std::cell::Cell::new(None) };
-    static FLIP_POS: std::cell::RefCell<std::collections::HashMap<ProviderId, (f32, f32)>> =
-        std::cell::RefCell::new(std::collections::HashMap::new());
-    static FLIP_ANIM: std::cell::RefCell<std::collections::HashMap<ProviderId, (f32, f32, std::time::Instant)>> =
-        std::cell::RefCell::new(std::collections::HashMap::new());
-}
-
-fn wrap_flip(
-    id: ProviderId,
-    reduced_motion: bool,
-    el: gpui::Div,
-) -> AnyElement {
-    let dur = dur_ms(280, reduced_motion);
-    let anim = if reduced_motion {
-        None
-    } else {
-        FLIP_ANIM.with(|m| {
-            let mut map = m.borrow_mut();
-            if let Some(&(dx, dy, t0)) = map.get(&id) {
-                if t0.elapsed() < dur {
-                    Some((dx, dy, t0))
-                } else {
-                    map.remove(&id);
-                    None
-                }
-            } else {
-                None
-            }
-        })
-    };
-    let probe = gpui::canvas(
-        move |b, _, _| {
-            let nx = f32::from(b.origin.x);
-            let ny = f32::from(b.origin.y);
-            let changed = FLIP_POS.with(|p| {
-                let mut map = p.borrow_mut();
-                if let Some((ox, oy)) = map.insert(id, (nx, ny)) {
-                    let dx = ox - nx;
-                    let dy = oy - ny;
-                    if dx.abs() > 2.0 || dy.abs() > 2.0 {
-                        Some((dx, dy))
-                    } else {
-                        None
-                    }
-                } else {
-                    None
-                }
-            });
-            if let Some((dx, dy)) = changed
-                && !reduced_motion
-            {
-                FLIP_ANIM.with(|m| {
-                    m.borrow_mut().insert(id, (dx, dy, std::time::Instant::now()));
-                });
-                #[cfg(windows)]
-                crate::tray::mark_ui_active_ms(320);
-            }
-        },
-        |_, _, _, _| {},
-    )
-    .absolute()
-    .inset_0();
-
-    let wrapped = div().relative().w_full().min_w_0().child(el).child(probe);
-    if let Some((dx, dy, t0)) = anim {
-        wrapped
-            .with_animation(
-                gpui::ElementId::Name(format!("flip-{}-{}", id.0, t0.elapsed().as_millis() / 4).into()),
-                Animation::new(dur).with_easing(ease_out_quint()),
-                move |d_el, d| {
-                    let p = 1.0 - d;
-                    d_el.ml(px(dx * p)).mt(px(dy * p))
-                },
-            )
-            .into_any_element()
-    } else {
-        wrapped.into_any_element()
-    }
 }
 
 struct DragProviderGhost {
@@ -465,18 +388,14 @@ pub fn render_providers(
                 state, id, card_w, t, closing, on_action,
             ));
             if newly_added.contains(&id) {
-                grid = grid.child(wrap_flip(
-                    id,
-                    state.reduced_motion,
-                    div().w_full().min_w_0().child(card.with_animation(
-                        gpui::ElementId::Name(format!("prov-en-in-{}", id.0).into()),
-                        Animation::new(dur_ms(260, state.reduced_motion))
-                            .with_easing(ease_out_quint()),
-                        |el, d| el.opacity(d),
-                    )),
+                grid = grid.child(card.with_animation(
+                    gpui::ElementId::Name(format!("prov-en-in-{}", id.0).into()),
+                    Animation::new(dur_ms(220, state.reduced_motion))
+                        .with_easing(ease_out_quint()),
+                    |el, d| el.opacity(d),
                 ));
             } else {
-                grid = grid.child(wrap_flip(id, state.reduced_motion, card));
+                grid = grid.child(card);
             }
         }
         page = page.child(grid);
@@ -488,12 +407,9 @@ pub fn render_providers(
         for &id in &available {
             let meta = registry::get(id).meta;
             let cb = on_action.clone();
-            grid = grid.child(wrap_flip(
-                id,
-                state.reduced_motion,
-                div().w_full().min_w_0().child(
-                    div()
-                        .id(gpui::ElementId::Name(format!("pavail-{}", id.0).into()))
+            grid = grid.child(
+                div()
+                    .id(gpui::ElementId::Name(format!("pavail-{}", id.0).into()))
                     .w_full()
                     .min_w_0()
                     .flex()
@@ -555,8 +471,7 @@ pub fn render_providers(
                             .whitespace_nowrap()
                             .child("+ Add"),
                     ),
-                ),
-            ));
+            );
         }
         page = page.child(grid);
     }
