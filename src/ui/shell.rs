@@ -1026,6 +1026,26 @@ impl Render for HeadroomApp {
             .font_family(FONT_UI)
             .text_size(px(13.5))
             .flex()
+            .child(
+                // HTML .mica-bg ambient top glow gradient
+                div()
+                    .absolute()
+                    .top_0()
+                    .left_0()
+                    .right_0()
+                    .h(px(480.))
+                    .bg(gpui::linear_gradient(
+                        180.0,
+                        gpui::linear_color_stop(
+                            rgb_a(if t.is_light() { 0x0067c0 } else { 0xffffff }, if t.is_light() { 0.055 } else { 0.042 }),
+                            0.0,
+                        ),
+                        gpui::linear_color_stop(
+                            rgb_a(if t.is_light() { 0x0067c0 } else { 0xffffff }, 0.0),
+                            1.0,
+                        ),
+                    )),
+            )
             .child(sidebar)
             .child(content_pane);
 
