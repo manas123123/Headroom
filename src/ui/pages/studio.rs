@@ -408,19 +408,8 @@ pub fn render_studio(
         .flex_col()
         .gap(px(14.))
         .child(header)
-        .child(stage_card.with_animation(
-            "st-stage-in",
-            Animation::new(dur_ms(220, state.reduced_motion)).with_easing(ease_out_quint()),
-            |el, d| el.opacity(0.2 + 0.8 * d).mt(px(8. * (1.0 - d))),
-        ))
-        .child(dock_card.with_animation(
-            "st-dock-in",
-            Animation::new(dur_ms(260, state.reduced_motion)).with_easing(ease_out_quint()),
-            |el, d| {
-                let p = ((d - 0.14) / 0.86).clamp(0.0, 1.0);
-                el.opacity(0.15 + 0.85 * p).mt(px(8. * (1.0 - p)))
-            },
-        ))
+        .child(stage_card)
+        .child(dock_card)
         .into_any_element()
 }
 
