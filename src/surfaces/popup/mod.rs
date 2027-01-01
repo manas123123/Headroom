@@ -171,6 +171,12 @@ pub fn render_popup(
             d.rounded(s(14.))
                 .border_1()
                 .border_color(rgb_a(theme.text, 0.14))
+                .shadow(vec![gpui::BoxShadow {
+                    color: rgb_a(0x0000_00, 0.55).into(),
+                    offset: gpui::point(px(0.), px(10.)),
+                    blur_radius: px(28.),
+                    spread_radius: px(0.),
+                }])
         })
         .bg(rgb(theme.bg))
         .text_color(rgb(theme.text));

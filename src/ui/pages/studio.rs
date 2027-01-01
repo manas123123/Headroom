@@ -230,7 +230,7 @@ pub fn render_studio(
                         .child(
                             f_btn(
                                 "st-open-pop",
-                                "Open popup",
+                                "",
                                 BtnVariant::Accent,
                                 BtnSize::Sm,
                                 t,
@@ -238,12 +238,22 @@ pub fn render_studio(
                             .h(px(28.))
                             .px(px(12.))
                             .rounded_full()
-                            .on_click(move |_, w, cx| on_float(Action::TogglePopup, w, cx)),
+                            .gap(px(6.))
+                            .on_click(move |_, w, cx| on_float(Action::TogglePopup, w, cx))
+                            .child(crate::ui::components::svg_icon(
+                                format!(
+                                    r##"<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16" width="64" height="64" fill="none"><rect x="2" y="3" width="12" height="10" rx="2" stroke="#{hex:06x}" stroke-width="1.5"/><path d="M2 6.5h12" stroke="#{hex:06x}" stroke-width="1.4"/></svg>"##,
+                                    hex = t.accent_text >> 8
+                                ),
+                                13.0,
+                                13.0,
+                            ))
+                            .child("Open popup"),
                         )
                         .child(
                             f_btn(
                                 "st-prev-notch",
-                                "Preview notch",
+                                "",
                                 BtnVariant::Default,
                                 BtnSize::Sm,
                                 t,
@@ -251,7 +261,17 @@ pub fn render_studio(
                             .h(px(28.))
                             .px(px(12.))
                             .rounded_full()
-                            .on_click(move |_, w, cx| on_notch(Action::TestNotch, w, cx)),
+                            .gap(px(6.))
+                            .on_click(move |_, w, cx| on_notch(Action::TestNotch, w, cx))
+                            .child(crate::ui::components::svg_icon(
+                                format!(
+                                    r##"<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16" width="64" height="64" fill="none"><path d="M2.5 3.5h11M5 3.5v2.2a1.8 1.8 0 0 0 1.8 1.8h2.4A1.8 1.8 0 0 0 11 5.7V3.5" stroke="#{hex:06x}" stroke-width="1.45" stroke-linecap="round" stroke-linejoin="round"/><path d="M4.5 11.5h7" stroke="#{hex:06x}" stroke-width="1.4" stroke-linecap="round"/></svg>"##,
+                                    hex = t.text_2 >> 8
+                                ),
+                                13.0,
+                                13.0,
+                            ))
+                            .child("Preview notch"),
                         ),
                 ),
         )
@@ -272,7 +292,15 @@ pub fn render_studio(
         );
 
     // Bottom Tabbed Dock
-    let mut tabs = div().flex().items_center().gap(px(4.));
+    let mut tabs = div()
+        .flex()
+        .items_center()
+        .gap(px(2.))
+        .p(px(3.))
+        .rounded(px(7.))
+        .bg(c(t.card_solid))
+        .border_1()
+        .border_color(c(t.stroke));
     for tab in StudioTab::ALL {
         let active = state.studio_tab == tab;
         let cb = on_action.clone();
@@ -726,7 +754,7 @@ fn render_skins_dock(
         strip = strip.child(
             div()
                 .id(gpui::ElementId::Name(format!("sk-{}", sk.name()).into()))
-                .w(px(340.))
+                .w(px(330.))
                 .h_full()
                 .flex_none()
                 .flex()

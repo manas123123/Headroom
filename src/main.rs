@@ -24,11 +24,11 @@ fn main() {
     }
 
     Application::new().run(|cx: &mut App| {
-        let bounds = Bounds::centered(None, size(px(1240.), px(890.)), cx);
+        let bounds = Bounds::centered(None, size(px(1280.), px(920.)), cx);
         cx.open_window(
             WindowOptions {
                 window_bounds: Some(WindowBounds::Windowed(bounds)),
-                window_min_size: Some(size(px(1240.), px(890.))),
+                window_min_size: Some(size(px(1280.), px(920.))),
                 titlebar: Some(TitlebarOptions {
                     title: Some("Headroom".into()),
                     appears_transparent: true,
