@@ -1,5 +1,5 @@
 use crate::{
-    design::{MS_ACCORDION, ShellTokens, c, dur_ms, rgb_a},
+    design::{ShellTokens, c, dur_ms, rgb_a},
     domain::{AlertDnd, CONNECTED_DISPLAYS, REFRESH_INTERVALS, UpdateState},
     providers::registry,
     state::{Action, AppState},
@@ -16,7 +16,7 @@ use gpui::{Animation, AnimationExt, AnyElement, FontWeight, div, ease_out_quint,
 pub fn render_settings(
     state: &AppState,
     t: ShellTokens,
-    closing: &ClosingFlags,
+    _closing: &ClosingFlags,
     on_action: &(impl Fn(Action, &mut gpui::Window, &mut gpui::App) + 'static + Clone),
 ) -> AnyElement {
     let active = state.active_providers();
@@ -294,6 +294,7 @@ pub fn render_settings(
                 .py(px(12.))
                 .border_t_1()
                 .border_color(c(t.stroke))
+                .rounded_b(px(11.))
                 .bg(rgb_a(0xc42b1c, 0.08))
                 .child(
                     f_btn("set-clear", "Clear history", BtnVariant::Danger, BtnSize::Sm, t)
@@ -368,8 +369,7 @@ pub fn render_settings(
         t,
     ));
 
-    let alert_closing = !state.alert_enabled && closing.alert_panel;
-    if state.alert_enabled || alert_closing {
+    {
         let target = state.alert_target;
         let is_all = target.is_none();
         let ov = target.and_then(|id| state.alert_overrides.get(id.0).and_then(|x| *x));
@@ -629,23 +629,8 @@ pub fn render_settings(
         alert_card = alert_card.child(
             div()
                 .overflow_hidden()
-                .child(body)
-                .with_animation(
-                    gpui::ElementId::Name(
-                        if alert_closing {
-                            "set-alert-acc-close"
-                        } else {
-                            "set-alert-acc-open"
-                        }
-                        .into(),
-                    ),
-                    Animation::new(dur_ms(MS_ACCORDION, state.reduced_motion))
-                        .with_easing(ease_out_quint()),
-                    move |el, d| {
-                        let p = if alert_closing { 1.0 - d } else { d };
-                        el.opacity(p).max_h(px(520. * p))
-                    },
-                ),
+                .when(!state.alert_enabled, |d| d.opacity(0.38))
+                .child(body),
         );
     }
 
@@ -792,6 +777,7 @@ fn set_card_head(
         .gap(px(10.))
         .px(px(18.))
         .py(px(13.))
+        .rounded_t(px(11.))
         .bg(rgb_a(t.text >> 8, 0.035))
         .border_b_1()
         .border_color(c(t.stroke))
