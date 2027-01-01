@@ -63,10 +63,10 @@ pub fn zebra_well(t: ShellTokens) -> Div {
         .rounded(px(9.))
         .border_1()
         .border_color(c(t.stroke))
-        .bg(c(t.mica))
+        .bg(if t.is_light() { c(t.mica) } else { gpui::rgb(0x0c0c0d) })
         .child(div().absolute().inset_0().bg(gpui::pattern_slash(
-            crate::design::rgb_a(t.text >> 8, 0.032).into(),
-            1.0,
+            crate::design::rgb_a(t.text >> 8, 0.038).into(),
+            1.5,
             10.0,
         )))
         .child(
