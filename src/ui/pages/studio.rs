@@ -1115,7 +1115,8 @@ fn interactive_monitor(
                 .left_0()
                 .w(px(58.))
                 .h(px(34.))
-                .rounded_tl(px(9.))
+                .border_t_0()
+                .border_l_0()
                 .rounded_br(px(10.))
                 .into_any_element(),
             HotPosition::TopCenter => div()
@@ -1125,7 +1126,7 @@ fn interactive_monitor(
                 .right_0()
                 .flex()
                 .justify_center()
-                .child(z.w(px(90.)).h(px(28.)).rounded_b(px(10.)))
+                .child(z.w(px(90.)).h(px(28.)).border_t_0().rounded_b(px(10.)))
                 .into_any_element(),
             HotPosition::TopRight => z
                 .absolute()
@@ -1133,7 +1134,8 @@ fn interactive_monitor(
                 .right_0()
                 .w(px(58.))
                 .h(px(34.))
-                .rounded_tr(px(9.))
+                .border_t_0()
+                .border_r_0()
                 .rounded_bl(px(10.))
                 .into_any_element(),
             HotPosition::MiddleLeft => div()
@@ -1143,7 +1145,7 @@ fn interactive_monitor(
                 .left_0()
                 .flex()
                 .items_center()
-                .child(z.w(px(30.)).h(px(68.)).rounded_r(px(10.)))
+                .child(z.w(px(30.)).h(px(68.)).border_l_0().rounded_r(px(10.)))
                 .into_any_element(),
             HotPosition::MiddleRight => div()
                 .absolute()
@@ -1152,7 +1154,7 @@ fn interactive_monitor(
                 .right_0()
                 .flex()
                 .items_center()
-                .child(z.w(px(30.)).h(px(68.)).rounded_l(px(10.)))
+                .child(z.w(px(30.)).h(px(68.)).border_r_0().rounded_l(px(10.)))
                 .into_any_element(),
             HotPosition::BottomLeft => z
                 .absolute()
@@ -1160,6 +1162,8 @@ fn interactive_monitor(
                 .left_0()
                 .w(px(58.))
                 .h(px(34.))
+                .border_l_0()
+                .border_b_0()
                 .rounded_tr(px(10.))
                 .into_any_element(),
             HotPosition::BottomCenter => div()
@@ -1169,7 +1173,7 @@ fn interactive_monitor(
                 .right_0()
                 .flex()
                 .justify_center()
-                .child(z.w(px(90.)).h(px(28.)).rounded_t(px(10.)))
+                .child(z.w(px(90.)).h(px(28.)).border_b_0().rounded_t(px(10.)))
                 .into_any_element(),
             HotPosition::BottomRight => z
                 .absolute()
@@ -1177,6 +1181,8 @@ fn interactive_monitor(
                 .right_0()
                 .w(px(58.))
                 .h(px(34.))
+                .border_r_0()
+                .border_b_0()
                 .rounded_tl(px(10.))
                 .into_any_element(),
         };
