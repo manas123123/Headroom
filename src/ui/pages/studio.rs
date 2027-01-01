@@ -156,8 +156,9 @@ pub fn render_studio(
         );
 
     let stage_card = f_card(t)
-        .p(px(14.))
-        .gap(px(12.))
+        .p_0()
+        .gap_0()
+        .overflow_hidden()
         .child(
             div()
                 .flex()
@@ -165,17 +166,20 @@ pub fn render_studio(
                 .items_center()
                 .justify_between()
                 .gap(px(12.))
+                .px(px(14.))
+                .py(px(10.))
+                .bg(rgb_a(t.text >> 8, 0.025))
+                .border_b_1()
+                .border_color(c(t.stroke))
                 .child(
                     div()
                         .flex()
                         .items_center()
                         .gap(px(10.))
                         .px(px(12.))
-                        .py(px(6.))
-                        .rounded(px(999.))
-                        .bg(rgb_a(t.text >> 8, 0.04))
-                        .border_1()
-                        .border_color(c(t.stroke))
+                        .py(px(4.))
+                        .rounded_full()
+                        .bg(rgb_a(t.text >> 8, 0.05))
                         .child(
                             div()
                                 .text_size(px(11.5))
@@ -183,7 +187,7 @@ pub fn render_studio(
                                 .text_color(c(t.text_2))
                                 .child("Popup size"),
                         )
-                        .child(div().w(px(124.)).child(step_slider(
+                        .child(div().w(px(120.)).child(step_slider(
                             "st-scale",
                             75,
                             125,
@@ -222,7 +226,7 @@ pub fn render_studio(
                     div()
                         .flex()
                         .items_center()
-                        .gap(px(8.))
+                        .gap(px(6.))
                         .child(
                             f_btn(
                                 "st-open-pop",
@@ -231,6 +235,9 @@ pub fn render_studio(
                                 BtnSize::Sm,
                                 t,
                             )
+                            .h(px(28.))
+                            .px(px(12.))
+                            .rounded_full()
                             .on_click(move |_, w, cx| on_float(Action::TogglePopup, w, cx)),
                         )
                         .child(
@@ -241,12 +248,17 @@ pub fn render_studio(
                                 BtnSize::Sm,
                                 t,
                             )
+                            .h(px(28.))
+                            .px(px(12.))
+                            .rounded_full()
                             .on_click(move |_, w, cx| on_notch(Action::TestNotch, w, cx)),
                         ),
                 ),
         )
         .child(
             zebra_well(t)
+                .rounded_none()
+                .border_0()
                 .h(px(370.))
                 .overflow_hidden()
                 .p(px(14.))
