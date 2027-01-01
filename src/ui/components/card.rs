@@ -64,11 +64,17 @@ pub fn zebra_well_bold(t: ShellTokens) -> Div {
         .border_1()
         .border_color(c(t.stroke))
         .bg(c(t.mica))
-        .child(div().absolute().inset_0().bg(gpui::pattern_slash(
-            crate::design::rgb_a(t.text >> 8, 0.035).into(),
-            6.0,
-            12.0,
-        )))
+        .child(
+            div()
+                .absolute()
+                .inset_0()
+                .rounded(px(7.))
+                .bg(gpui::pattern_slash(
+                    crate::design::rgb_a(t.text >> 8, 0.035).into(),
+                    6.0,
+                    12.0,
+                )),
+        )
 }
 
 pub fn zebra_well(t: ShellTokens) -> Div {
@@ -79,11 +85,17 @@ pub fn zebra_well(t: ShellTokens) -> Div {
         .border_1()
         .border_color(c(t.stroke))
         .bg(if t.is_light() { c(t.mica) } else { gpui::rgb(0x0c0c0d) })
-        .child(div().absolute().inset_0().bg(gpui::pattern_slash(
-            crate::design::rgb_a(t.text >> 8, 0.038).into(),
-            1.5,
-            10.0,
-        )))
+        .child(
+            div()
+                .absolute()
+                .inset_0()
+                .rounded(px(8.))
+                .bg(gpui::pattern_slash(
+                    crate::design::rgb_a(t.text >> 8, 0.038).into(),
+                    1.5,
+                    10.0,
+                )),
+        )
         .child(
             div()
                 .absolute()
@@ -91,6 +103,7 @@ pub fn zebra_well(t: ShellTokens) -> Div {
                 .left_0()
                 .right_0()
                 .h(px(240.))
+                .rounded_t(px(8.))
                 .bg(gpui::linear_gradient(
                     180.0,
                     gpui::linear_color_stop(crate::design::rgb_a(t.accent >> 8, 0.065), 0.0),
