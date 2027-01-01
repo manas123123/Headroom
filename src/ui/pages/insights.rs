@@ -590,23 +590,30 @@ pub fn render_insights(
         );
     }
 
-    let x_ticks: [&str; 5] = match range {
-        InsightsRange::H24 => ["24h ago", "18h ago", "12h ago", "6h ago", "Now"],
-        InsightsRange::D7 => ["7d ago", "5d ago", "3.5d ago", "2d ago", "Now"],
-        InsightsRange::D30 => ["30d ago", "22d ago", "15d ago", "7d ago", "Now"],
-        InsightsRange::D90 => ["90d ago", "68d ago", "45d ago", "22d ago", "Now"],
-        InsightsRange::Y1 => ["12m ago", "9m ago", "6m ago", "3m ago", "Now"],
-        InsightsRange::All => ["Start", "1y ago", "6m ago", "2m ago", "Now"],
+    let x_ticks: Vec<&str> = match range {
+        InsightsRange::H24 => vec!["24h ago", "18h ago", "12h ago", "6h ago", "Now"],
+        InsightsRange::D7 => vec![
+            "7d ago", "6d ago", "5d ago", "4d ago", "3d ago", "2d ago", "1d ago", "Now",
+        ],
+        InsightsRange::D30 => vec!["30d ago", "22d ago", "15d ago", "7d ago", "Now"],
+        InsightsRange::D90 => vec!["90d ago", "68d ago", "45d ago", "22d ago", "Now"],
+        InsightsRange::Y1 => vec!["12m ago", "9m ago", "6m ago", "3m ago", "Now"],
+        InsightsRange::All => vec!["Start", "1y ago", "6m ago", "2m ago", "Now"],
     };
 
     let timeline_svg = build_sawtooth_svg(&series_list, alert_pct, t, w_svg, h_svg);
     let chart_w = (content_width - 88.).clamp(280., 1240.);
-    let chart_h = 216.0_f32;
+    let chart_h = 192.0_f32;
     let mut plot = div()
         .relative()
         .flex_1()
         .h(px(chart_h))
-        .child(svg_icon(timeline_svg, chart_w, chart_h))
+        .child(
+            div()
+                .absolute()
+                .inset_0()
+                .child(svg_icon(timeline_svg, chart_w, chart_h)),
+        )
         .child(
             div()
                 .absolute()
