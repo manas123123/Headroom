@@ -499,6 +499,7 @@ fn render_themes_dock(
         let mut preview_state = state.clone();
         preview_state.theme_id = tid;
         preview_state.popup_page = 0;
+        preview_state.popup_scale = 84;
 
         strip = strip.child(
             div()
@@ -545,7 +546,7 @@ fn render_themes_dock(
                                 interactive: false,
                                 fillets: None,
                                 external_fillets: false,
-                                scaled: false,
+                                scaled: true,
                                 id_prefix: "th-prev",
                                 max_width: Some(252.),
                                 fill_window: false,
