@@ -29,6 +29,8 @@ pub struct ClosingFlags {
 pub struct HeadroomApp {
     pub state: AppState,
     pub focus_handle: gpui::FocusHandle,
+    pub prov_drag: crate::ui::drag_flip::DragFlipController,
+    pub main_scroll: gpui::ScrollHandle,
     pub popup_closing: bool,
     pub toast_closing: Option<ToastMessage>,
     pub closing: ClosingFlags,
@@ -42,12 +44,20 @@ impl HeadroomApp {
         Self {
             state,
             focus_handle: cx.focus_handle(),
+            prov_drag: crate::ui::drag_flip::DragFlipController::new(),
+            main_scroll: gpui::ScrollHandle::new(),
             popup_closing: false,
             toast_closing: None,
             closing: ClosingFlags::default(),
             on_sync_tray: None,
             on_hide_or_quit: None,
             on_desktop_popup: None,
+        }
+    }
+
+    pub fn sync_tray_now(&self, cx: &mut gpui::App) {
+        if let Some(f) = &self.on_sync_tray {
+            f(&self.state, cx);
         }
     }
 
@@ -77,6 +87,19 @@ impl HeadroomApp {
             }
             Action::SetAlertWkPct(v) if v.clamp(5, 95) == self.state.alert_wk_pct && self.state.alert_target.is_none() => {
                 return;
+            }
+            _ => {}
+        }
+        match &action {
+            Action::Navigate(_)
+            | Action::SetProviderFilter(_)
+            | Action::SetProviderQuery(_)
+            | Action::ClearProviderSearch
+            | Action::ResetProviderFilters => {
+                self.prov_drag.reset_layout_snapshots();
+            }
+            Action::ToggleProvider(id) => {
+                self.prov_drag.mark_toggle(id.0);
             }
             _ => {}
         }
@@ -255,6 +278,8 @@ impl HeadroomApp {
                     | Action::InsightsSetRange(_)
                     | Action::InsightsToggleCustomize
                     | Action::ToggleProvider(_)
+                    | Action::ReorderProvider { .. }
+                    | Action::RestoreProviderOrder(_)
                     | Action::SetProviderFilter(_)
                     | Action::ResetProviderFilters
                     | Action::ToggleSourceMenu(_)
@@ -300,10 +325,13 @@ impl HeadroomApp {
         } else {
             80
         };
+        let is_drag_reorder = matches!(action, Action::ReorderProvider { .. });
         let effect = reduce(&mut self.state, action);
         match effect {
             SideEffect::SyncTrayState => {
-                if let Some(f) = &self.on_sync_tray {
+                if !(is_drag_reorder && self.prov_drag.is_dragging())
+                    && let Some(f) = &self.on_sync_tray
+                {
                     f(&self.state, cx);
                 }
             }
@@ -862,7 +890,20 @@ impl Render for HeadroomApp {
                 &on_action,
             ),
             Page::Providers => {
-                render_providers(&self.state, t, &self.closing, content_width, &on_action)
+                let entity_drop = cx.entity();
+                let on_drop_commit = move |_: &mut Window, cx: &mut gpui::App| {
+                    entity_drop.update(cx, |this, cx| this.sync_tray_now(cx));
+                };
+                render_providers(
+                    &self.state,
+                    t,
+                    &self.closing,
+                    content_width,
+                    &self.prov_drag,
+                    &self.main_scroll,
+                    &on_action,
+                    on_drop_commit,
+                )
             }
             Page::Studio => render_studio(&self.state, t, &on_action),
             Page::Settings => render_settings(&self.state, t, &self.closing, &on_action),
@@ -949,6 +990,7 @@ impl Render for HeadroomApp {
             .child(
                 div()
                     .id("main-scroll")
+                    .track_scroll(&self.main_scroll)
                     .flex_1()
                     .w_full()
                     .flex()
@@ -963,6 +1005,8 @@ impl Render for HeadroomApp {
             );
 
         let on_key = on_action.clone();
+        let prov_drag_key = self.prov_drag.clone();
+        let is_prov_dragging = self.state.page == Page::Providers && self.prov_drag.is_dragging();
         let popup_open = self.state.popup_open;
         let src_menu_open = self.state.open_src_menu.is_some();
         let ins_cust_open = self.state.ins_customize_open;
@@ -973,11 +1017,20 @@ impl Render for HeadroomApp {
         let mut root = div()
             .relative()
             .size_full()
+            .when(is_prov_dragging, |d| d.cursor_grabbing())
             .track_focus(&self.focus_handle)
             .on_key_down(move |ev, w, cx| {
                 let key = ev.keystroke.key.as_str();
                 if key == "escape" {
-                    if rec_hotkey {
+                    if prov_drag_key.is_dragging() {
+                        if let Some(orig) = prov_drag_key.cancel_drag(std::time::Instant::now()) {
+                            let restore: Vec<_> =
+                                orig.into_iter().map(crate::domain::ProviderId).collect();
+                            #[cfg(windows)]
+                            crate::tray::mark_drag_active_ms(260);
+                            on_key(Action::RestoreProviderOrder(restore), w, cx);
+                        }
+                    } else if rec_hotkey {
                         on_key(Action::CancelRecordHotkey, w, cx);
                     } else if modal_open {
                         on_key(Action::CancelModal, w, cx);
@@ -1072,6 +1125,19 @@ impl Render for HeadroomApp {
             )
             .child(sidebar)
             .child(content_pane);
+
+        // Floating Providers drag ghost overlay (root-level non-interactive layer)
+        if self.state.page == Page::Providers
+            && let Some(ghost) = self
+                .prov_drag
+                .ghost_render_info(std::time::Instant::now(), window.viewport_size())
+        {
+            root = root.child(crate::ui::pages::providers::render_provider_drag_ghost(
+                &self.state,
+                ghost,
+                t,
+            ));
+        }
 
         // In-window popup / notch preview overlay
         if self.state.popup_open {

@@ -48,6 +48,7 @@ pub enum Action {
     ToggleProvider(ProviderId),
     MoveProvider { id: ProviderId, delta: isize },
     ReorderProvider { from: ProviderId, to: ProviderId },
+    RestoreProviderOrder(Vec<ProviderId>),
     ToggleSourceMenu(ProviderId),
     CloseSourceMenu,
     PickSource { id: ProviderId, source_idx: usize },

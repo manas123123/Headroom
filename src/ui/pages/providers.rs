@@ -1,5 +1,5 @@
 use crate::{
-    design::{ShellTokens, c, dur_ms, rgb_a},
+    design::{ShellTokens, c, rgb_a},
     domain::{ConnectionState, ProviderCategory, ProviderFilter, ProviderId},
     providers::registry,
     state::{Action, AppState},
@@ -9,165 +9,19 @@ use crate::{
             BadgeTone, BtnSize, BtnVariant, badge_sm, external_arrow_icon, f_btn, f_card,
             page_title, section_lbl, seg_btn, seg_group, subtitle, toggle_switch,
         },
+        drag_flip::{
+            DragFlipController, GhostRenderInfo, PlaceholderState, drag_event_layer,
+            flip_container, flip_slot,
+        },
         shell::ClosingFlags,
     },
 };
 use gpui::{
-    Animation, AnimationExt, AnyElement, Context, FontWeight, Render, Window, div, ease_out_quint,
-    prelude::*, px, relative,
+    Animation, AnimationExt, AnyElement, FontWeight, MouseButton, ScrollHandle, div,
+    ease_out_quint, point, prelude::*, px, relative,
 };
 
-#[derive(Clone, Copy, Debug)]
-struct DragProvider(ProviderId);
-
-thread_local! {
-    static ACTIVE_DRAG: std::cell::Cell<Option<ProviderId>> = const { std::cell::Cell::new(None) };
-}
-
-struct DragProviderGhost {
-    id: ProviderId,
-    name: &'static str,
-    conn_label: &'static str,
-    conn_tone: BadgeTone,
-    bar_pct: f32,
-    bar_col: u32,
-    pct_label: String,
-    source_label: &'static str,
-    card_w: f32,
-    t: ShellTokens,
-}
-
-impl Render for DragProviderGhost {
-    fn render(&mut self, _window: &mut Window, _cx: &mut Context<Self>) -> impl IntoElement {
-        #[cfg(windows)]
-        crate::tray::mark_drag_active_ms(300);
-        let t = self.t;
-        div()
-            .w(px(self.card_w.clamp(300., 460.)))
-            .flex()
-            .flex_col()
-            .gap(px(11.))
-            .p(px(15.))
-            .rounded(px(8.))
-            .bg(c(t.card))
-            .border_1()
-            .border_color(c(t.accent))
-            .shadow_lg()
-            .opacity(0.95)
-            .child(
-                div()
-                    .flex()
-                    .items_center()
-                    .justify_between()
-                    .gap(px(8.))
-                    .child(
-                        div()
-                            .flex()
-                            .items_center()
-                            .gap(px(8.))
-                            .min_w_0()
-                            .child(drag_grip(t))
-                            .child(provider_mark_for_bg(self.id, 30., t.is_light()))
-                            .child(
-                                div()
-                                    .flex()
-                                    .flex_col()
-                                    .gap(px(2.))
-                                    .min_w_0()
-                                    .child(
-                                        div()
-                                            .text_size(px(13.5))
-                                            .font_weight(FontWeight::SEMIBOLD)
-                                            .text_color(c(t.text))
-                                            .truncate()
-                                            .child(self.name),
-                                    )
-                                    .child(badge_sm(self.conn_label, self.conn_tone, true, t)),
-                            ),
-                    )
-                    .child(
-                        // Static visual replica of the enabled toggle pill
-                        div()
-                            .w(px(38.))
-                            .h(px(20.))
-                            .rounded_full()
-                            .bg(c(t.accent))
-                            .p(px(3.))
-                            .flex()
-                            .items_center()
-                            .justify_end()
-                            .child(div().size(px(14.)).rounded_full().bg(c(t.accent_text))),
-                    ),
-            )
-            .child(
-                div()
-                    .flex()
-                    .items_center()
-                    .gap(px(8.))
-                    .child(
-                        div()
-                            .flex_1()
-                            .h(px(6.))
-                            .rounded_full()
-                            .bg(rgb_a(t.text >> 8, 0.14))
-                            .overflow_hidden()
-                            .child(
-                                div()
-                                    .h_full()
-                                    .w(relative(self.bar_pct))
-                                    .rounded_full()
-                                    .bg(c(self.bar_col)),
-                            ),
-                    )
-                    .child(
-                        div()
-                            .w(px(34.))
-                            .flex()
-                            .justify_end()
-                            .text_size(px(11.5))
-                            .font_weight(FontWeight::SEMIBOLD)
-                            .text_color(c(t.text_2))
-                            .child(self.pct_label.clone()),
-                    ),
-            )
-            .child(
-                div()
-                    .flex()
-                    .items_center()
-                    .justify_between()
-                    .gap(px(8.))
-                    .pt(px(8.))
-                    .border_t_1()
-                    .border_color(c(t.stroke))
-                    .child(
-                        div()
-                            .px(px(10.))
-                            .py(px(4.))
-                            .rounded(px(6.))
-                            .bg(c(t.card))
-                            .border_1()
-                            .border_color(c(t.stroke_strong))
-                            .text_size(px(11.5))
-                            .font_weight(FontWeight::MEDIUM)
-                            .text_color(c(t.text))
-                            .child(format!("{} ▾", self.source_label)),
-                    )
-                    .child(
-                        div()
-                            .flex()
-                            .items_center()
-                            .gap(px(8.))
-                            .text_size(px(11.5))
-                            .font_weight(FontWeight::MEDIUM)
-                            .text_color(c(t.text_2))
-                            .child("Guide")
-                            .child(external_arrow_icon(t.text_2, 11.)),
-                    ),
-            )
-    }
-}
-
-fn drag_grip(t: ShellTokens) -> gpui::Div {
+fn drag_grip(t: ShellTokens, opacity_val: f32) -> gpui::Div {
     let dot = || div().size(px(2.5)).rounded_full().bg(c(t.text_3));
     div()
         .flex()
@@ -175,18 +29,90 @@ fn drag_grip(t: ShellTokens) -> gpui::Div {
         .gap(px(2.5))
         .px(px(2.))
         .flex_none()
-        .cursor_grab()
+        .opacity(opacity_val)
         .child(div().flex().gap(px(2.5)).child(dot()).child(dot()))
         .child(div().flex().gap(px(2.5)).child(dot()).child(dot()))
         .child(div().flex().gap(px(2.5)).child(dot()).child(dot()))
 }
 
+fn lerp_rgb_rgba(from_rgba: u32, to_rgba: u32, t: f32) -> gpui::Rgba {
+    let t = t.clamp(0.0, 1.0);
+    let ch = |a: u32, b: u32, shift: u32| -> u8 {
+        let av = ((a >> shift) & 0xff) as f32;
+        let bv = ((b >> shift) & 0xff) as f32;
+        (av + (bv - av) * t).round().clamp(0.0, 255.0) as u8
+    };
+    let r = u32::from(ch(from_rgba, to_rgba, 24));
+    let g = u32::from(ch(from_rgba, to_rgba, 16));
+    let b = u32::from(ch(from_rgba, to_rgba, 8));
+    let a = u32::from(ch(from_rgba, to_rgba, 0));
+    gpui::rgba((r << 24) | (g << 16) | (b << 8) | a)
+}
+
+/// Floating elevated ghost replica matching HTML `.prov-drag-ghost`, rendered at root level.
+pub fn render_provider_drag_ghost(
+    state: &AppState,
+    info: GhostRenderInfo,
+    t: ShellTokens,
+) -> AnyElement {
+    let id = ProviderId(info.key);
+    let e = info.elevation.clamp(0.0, 1.0);
+    let border_col = lerp_rgb_rgba(t.stroke, t.accent, e);
+    let shadow_y = 3.0 + 17.0 * e;
+    let shadow_blur = 8.0 + 26.0 * e;
+    let shadow_alpha = 0.40 + 0.12 * e;
+    let mut shadows = vec![gpui::BoxShadow {
+        color: rgb_a(0x0000_00, shadow_alpha).into(),
+        offset: point(px(0.), px(shadow_y)),
+        blur_radius: px(shadow_blur),
+        spread_radius: px(0.),
+    }];
+    if e > 0.02 {
+        shadows.push(gpui::BoxShadow {
+            color: rgb_a(t.accent >> 8, 0.90 * e).into(),
+            offset: point(px(0.), px(0.)),
+            blur_radius: px(0.),
+            spread_radius: px(1.0 * e),
+        });
+    }
+    let noop = |_: Action, _: &mut gpui::Window, _: &mut gpui::App| {};
+    let inner = render_enabled_card_inner(
+        state,
+        id,
+        t,
+        &ClosingFlags::default(),
+        false,
+        &noop,
+    );
+    div()
+        .absolute()
+        .left(px(f32::from(info.origin.x)))
+        .top(px(f32::from(info.origin.y)))
+        .w(px(f32::from(info.size.width).max(260.)))
+        .flex()
+        .flex_col()
+        .gap(px(11.))
+        .p(px(15.))
+        .rounded(px(12.))
+        .bg(c(t.card))
+        .border_1()
+        .border_color(border_col)
+        .shadow(shadows)
+        .opacity(1.0 - 0.04 * e)
+        .child(inner)
+        .into_any_element()
+}
+
+#[allow(clippy::too_many_arguments)]
 pub fn render_providers(
     state: &AppState,
     t: ShellTokens,
     closing: &ClosingFlags,
     content_width: f32,
+    drag: &DragFlipController,
+    scroll_handle: &ScrollHandle,
     on_action: &(impl Fn(Action, &mut gpui::Window, &mut gpui::App) + 'static + Clone),
+    on_drop_commit: impl Fn(&mut gpui::Window, &mut gpui::App) + 'static + Clone,
 ) -> AnyElement {
     let enabled_cols = if content_width >= 1240. {
         3
@@ -245,6 +171,11 @@ pub fn render_providers(
         .iter()
         .copied()
         .filter(|&id| matches(id))
+        .collect();
+    let enabled_order_keys: Vec<usize> = state
+        .active_providers()
+        .iter()
+        .map(|id| id.0)
         .collect();
     let available: Vec<ProviderId> = registry::all_ids()
         .into_iter()
@@ -359,337 +290,542 @@ pub fn render_providers(
             .into_any_element();
     }
 
+    let any_dragging = drag.is_dragging();
+    let mut grid_slot = div().flex().flex_col().gap(px(20.)).w_full();
+
     if !enabled.is_empty() {
-        use std::cell::RefCell;
-        use std::collections::HashSet;
-        thread_local! {
-            static SEEN_ENABLED: RefCell<(bool, HashSet<ProviderId>)> =
-                RefCell::new((false, HashSet::new()));
-        }
-        let newly_added: HashSet<ProviderId> = SEEN_ENABLED.with(|c| {
-            let mut st = c.borrow_mut();
-            let cur: HashSet<ProviderId> = enabled.iter().copied().collect();
-            if !st.0 {
-                st.0 = true;
-                st.1 = cur;
-                HashSet::new()
-            } else {
-                let added: HashSet<ProviderId> = cur.difference(&st.1).copied().collect();
-                st.1 = cur;
-                added
-            }
-        });
-        let card_w =
-            ((content_width - 12. * (enabled_cols - 1) as f32) / enabled_cols as f32).max(300.);
-        page = page.child(section_lbl("Enabled", t));
         let mut grid = div().grid().grid_cols(enabled_cols).gap(px(12.)).w_full();
         for &id in &enabled {
-            let card = div().w_full().min_w_0().child(render_enabled_card(
-                state, id, card_w, t, closing, on_action,
-            ));
-            if newly_added.contains(&id) {
-                grid = grid.child(card.with_animation(
-                    gpui::ElementId::Name(format!("prov-en-in-{}", id.0).into()),
-                    Animation::new(dur_ms(220, state.reduced_motion))
-                        .with_easing(ease_out_quint()),
-                    |el, d| el.opacity(d),
-                ));
-            } else {
-                grid = grid.child(card);
-            }
+            let ph = drag.placeholder_state(id.0);
+            let card_el = render_enabled_card(
+                state,
+                id,
+                t,
+                closing,
+                drag,
+                ph,
+                any_dragging,
+                &enabled_order_keys,
+                on_action,
+            );
+            grid = grid.child(flip_slot(drag.clone(), id.0, true, card_el));
         }
-        page = page.child(grid);
+        grid_slot = grid_slot.child(
+            div()
+                .flex()
+                .flex_col()
+                .gap(px(8.))
+                .child(section_lbl("Enabled", t))
+                .child(grid),
+        );
     }
 
     if !available.is_empty() {
-        page = page.child(section_lbl("Available", t));
         let mut grid = div().grid().grid_cols(avail_cols).gap(px(12.)).w_full();
         for &id in &available {
             let meta = registry::get(id).meta;
             let cb = on_action.clone();
-            grid = grid.child(
-                div()
-                    .id(gpui::ElementId::Name(format!("pavail-{}", id.0).into()))
-                    .w_full()
-                    .min_w_0()
-                    .flex()
-                    .items_center()
-                    .justify_between()
-                    .gap(px(10.))
-                    .p(px(14.))
-                    .rounded(px(12.))
-                    .bg(c(t.card))
-                    .border_1()
-                    .border_color(c(t.stroke))
-                    .shadow(crate::design::card_shadows(t))
-                    .cursor_pointer()
-                    .hover(move |s| {
+            let tile = div()
+                .id(gpui::ElementId::Name(format!("pavail-{}", id.0).into()))
+                .w_full()
+                .min_w_0()
+                .flex()
+                .items_center()
+                .justify_between()
+                .gap(px(10.))
+                .p(px(14.))
+                .rounded(px(12.))
+                .bg(c(t.card))
+                .border_1()
+                .border_color(c(t.stroke))
+                .shadow(crate::design::card_shadows(t))
+                .cursor_pointer()
+                .when(!any_dragging, |d| {
+                    d.hover(move |s| {
                         s.border_color(rgb_a(meta.brand_hex, 0.55))
                             .bg(c(t.card_hover))
                     })
-                    .on_click(move |_, w, cx| cb(Action::ToggleProvider(id), w, cx))
-                    .child(
-                        div()
-                            .flex()
-                            .items_center()
-                            .gap(px(10.))
-                            .min_w_0()
-                            .child(provider_logo_tile(id, 34., t))
-                            .child(
-                                div()
-                                    .flex()
-                                    .flex_col()
-                                    .gap(px(2.))
-                                    .min_w_0()
-                                    .child(
-                                        div()
-                                            .text_size(px(13.))
-                                            .font_weight(FontWeight::SEMIBOLD)
-                                            .text_color(c(t.text))
-                                            .truncate()
-                                            .child(meta.name),
-                                    )
-                                    .child(
-                                        div()
-                                            .text_size(px(10.5))
-                                            .text_color(c(t.text_3))
-                                            .child(meta.category.label()),
-                                    ),
-                            ),
-                    )
-                    .child(
-                        div()
-                            .px(px(10.))
-                            .py(px(4.))
-                            .rounded_full()
-                            .bg(rgb_a(t.text >> 8, 0.08))
-                            .border_1()
-                            .border_color(c(t.stroke_strong))
-                            .text_size(px(11.))
-                            .font_weight(FontWeight::SEMIBOLD)
-                            .text_color(c(t.text))
-                            .whitespace_nowrap()
-                            .child("+ Add"),
-                    ),
-            );
+                })
+                .on_click(move |_, w, cx| cb(Action::ToggleProvider(id), w, cx))
+                .child(
+                    div()
+                        .flex()
+                        .items_center()
+                        .gap(px(10.))
+                        .min_w_0()
+                        .child(provider_logo_tile(id, 34., t))
+                        .child(
+                            div()
+                                .flex()
+                                .flex_col()
+                                .gap(px(2.))
+                                .min_w_0()
+                                .child(
+                                    div()
+                                        .text_size(px(13.))
+                                        .font_weight(FontWeight::SEMIBOLD)
+                                        .text_color(c(t.text))
+                                        .truncate()
+                                        .child(meta.name),
+                                )
+                                .child(
+                                    div()
+                                        .text_size(px(10.5))
+                                        .text_color(c(t.text_3))
+                                        .child(meta.category.label()),
+                                ),
+                        ),
+                )
+                .child(
+                    div()
+                        .px(px(10.))
+                        .py(px(4.))
+                        .rounded_full()
+                        .bg(rgb_a(t.text >> 8, 0.08))
+                        .border_1()
+                        .border_color(c(t.stroke_strong))
+                        .text_size(px(11.))
+                        .font_weight(FontWeight::SEMIBOLD)
+                        .text_color(c(t.text))
+                        .whitespace_nowrap()
+                        .child("+ Add"),
+                );
+            grid = grid.child(flip_slot(drag.clone(), id.0, false, tile));
         }
-        page = page.child(grid);
+        grid_slot = grid_slot.child(
+            div()
+                .flex()
+                .flex_col()
+                .gap(px(8.))
+                .child(section_lbl("Available", t))
+                .child(grid),
+        );
     }
 
-    page.into_any_element()
+    page = page.child(flip_container(
+        drag.clone(),
+        scroll_handle.clone(),
+        state.reduced_motion,
+        grid_slot,
+    ));
+
+    let on_start = {
+        let cb = on_action.clone();
+        move |w: &mut gpui::Window, cx: &mut gpui::App| {
+            cb(Action::CloseSourceMenu, w, cx);
+        }
+    };
+    let on_reorder = {
+        let cb = on_action.clone();
+        move |from: usize, to: usize, w: &mut gpui::Window, cx: &mut gpui::App| {
+            cb(
+                Action::ReorderProvider {
+                    from: ProviderId(from),
+                    to: ProviderId(to),
+                },
+                w,
+                cx,
+            );
+        }
+    };
+    let on_cancel = {
+        let cb = on_action.clone();
+        move |orig: Vec<usize>, w: &mut gpui::Window, cx: &mut gpui::App| {
+            let order: Vec<ProviderId> = orig.into_iter().map(ProviderId).collect();
+            cb(Action::RestoreProviderOrder(order), w, cx);
+        }
+    };
+
+    drag_event_layer(drag.clone(), on_start, on_reorder, on_drop_commit, on_cancel, page)
+        .into_any_element()
 }
 
+#[allow(clippy::too_many_arguments)]
 fn render_enabled_card(
     state: &AppState,
     id: ProviderId,
-    card_w: f32,
     t: ShellTokens,
     closing: &ClosingFlags,
+    drag: &DragFlipController,
+    placeholder: PlaceholderState,
+    any_dragging: bool,
+    enabled_order_keys: &[usize],
     on_action: &(impl Fn(Action, &mut gpui::Window, &mut gpui::App) + 'static + Clone),
 ) -> AnyElement {
+    let drag_down = drag.clone();
+    let order_keys = enabled_order_keys.to_vec();
+    let is_normal = placeholder == PlaceholderState::None;
+
+    let mut card = f_card(t)
+        .w_full()
+        .min_w_0()
+        .id(gpui::ElementId::Name(format!("pcard-drag-{}", id.0).into()))
+        .gap(px(11.))
+        .p(px(15.))
+        .cursor_grab()
+        .when(any_dragging, |d| d.cursor_grabbing());
+
+    card = match placeholder {
+        PlaceholderState::DraggingSlot => card
+            .opacity(0.42)
+            .border_color(rgb_a(t.accent >> 8, 0.42))
+            .bg(rgb_a(t.accent >> 8, 0.035)),
+        PlaceholderState::SettlingHidden => card.opacity(0.0),
+        PlaceholderState::None => card,
+    };
+
+    if is_normal && !any_dragging {
+        card = card.hover(move |s| s.border_color(c(t.stroke_strong)).bg(c(t.card_hover)));
+    }
+
+    card.on_mouse_down(MouseButton::Left, move |ev, w, _cx| {
+        drag_down.begin_pending(id.0, ev.position, order_keys.clone());
+        w.refresh();
+    })
+    .child(render_enabled_card_inner(
+        state, id, t, closing, true, on_action,
+    ))
+    .into_any_element()
+}
+
+fn render_enabled_card_inner(
+    state: &AppState,
+    id: ProviderId,
+    t: ShellTokens,
+    closing: &ClosingFlags,
+    interactive: bool,
+    on_action: &(impl Fn(Action, &mut gpui::Window, &mut gpui::App) + 'static + Clone),
+) -> gpui::Div {
     let meta = registry::get(id).meta;
     let conn = state.conn(id);
-    let q5 = state.quota(id, 0, false);
-    let bar_col = match q5.remaining {
-        Some(r) if r <= state.alert_threshold => t.err,
-        Some(r) if r <= 35 => t.warn,
-        _ => t.accent,
-    };
     let tone = match conn {
         ConnectionState::Ready => BadgeTone::Ok,
         ConnectionState::SignedOut | ConnectionState::Stale => BadgeTone::Warn,
         ConnectionState::Error | ConnectionState::Outage => BadgeTone::Err,
         ConnectionState::Checking => BadgeTone::Neutral,
     };
+    let id_pfx = if interactive { "p" } else { "pg" };
 
-    let on_tog = on_action.clone();
-    let on_src = on_action.clone();
-    let on_guide = on_action.clone();
-    let on_dash = on_action.clone();
-    let on_act = on_action.clone();
-    let on_move_cb = on_action.clone();
-    let on_drop_cb = on_action.clone();
-    let menu_open = state.open_src_menu == Some(id);
-    let menu_closing = !menu_open && closing.src_menu == Some(id);
+    let header_right: AnyElement = if interactive {
+        let on_tog = on_action.clone();
+        div()
+            .on_mouse_down(MouseButton::Left, |_, _, cx| cx.stop_propagation())
+            .child(
+                toggle_switch(
+                    gpui::ElementId::Name(format!("{id_pfx}tog-on-{}", id.0).into()),
+                    true,
+                    state.reduced_motion,
+                    t,
+                )
+                .on_click(move |_, w, cx| on_tog(Action::ToggleProvider(id), w, cx)),
+            )
+            .into_any_element()
+    } else {
+        // Static replica of the enabled toggle pill for the floating drag ghost.
+        div()
+            .w(px(38.))
+            .h(px(20.))
+            .rounded_full()
+            .bg(c(t.accent))
+            .p(px(3.))
+            .flex()
+            .items_center()
+            .justify_end()
+            .child(div().size(px(14.)).rounded_full().bg(c(t.accent_text)))
+            .into_any_element()
+    };
 
-    let mut foot_right = div().flex().items_center().gap(px(6.)).child(
-        f_btn(
-            gpui::ElementId::Name(format!("pguide-{}", id.0).into()),
-            "Guide",
-            BtnVariant::Default,
-            BtnSize::Sm,
-            t,
-        )
-        .on_click(move |_, w, cx| on_guide(Action::OpenAuthGuide(id), w, cx)),
-    );
-    if let Some(act_lbl) = conn.action_label() {
-        let var = if matches!(conn, ConnectionState::SignedOut | ConnectionState::Error) {
-            BtnVariant::Accent
+    let mut meters = div().flex().flex_col().gap(px(8.));
+    for (wi, lbl) in [(0usize, "5h"), (1usize, "Weekly")] {
+        let q = state.quota(id, wi, false);
+        let alert_lim = if wi == 0 {
+            state.alert_5h_pct
         } else {
-            BtnVariant::Default
+            state.alert_wk_pct
         };
-        foot_right = foot_right.child(
+        let fill_col = match q.remaining {
+            Some(r) if r <= alert_lim => t.err,
+            Some(r) if r <= 35 => t.warn,
+            _ => t.accent,
+        };
+        meters = meters.child(
+            div()
+                .flex()
+                .flex_col()
+                .gap(px(4.))
+                .child(
+                    div()
+                        .flex()
+                        .items_center()
+                        .justify_between()
+                        .text_size(px(11.))
+                        .child(div().text_color(c(t.text_2)).child(lbl))
+                        .child(
+                            div()
+                                .flex()
+                                .items_center()
+                                .gap(px(8.))
+                                .child(div().text_color(c(t.text_3)).child(q.reset.unwrap_or("—")))
+                                .child(
+                                    div()
+                                        .font_weight(FontWeight::SEMIBOLD)
+                                        .text_color(c(t.text))
+                                        .child(q.fmt_pct(state.show_used)),
+                                ),
+                        ),
+                )
+                .child(
+                    div()
+                        .relative()
+                        .w_full()
+                        .h(px(5.))
+                        .rounded_full()
+                        .bg(rgb_a(t.text >> 8, 0.12))
+                        .overflow_hidden()
+                        .child(
+                            div()
+                                .absolute()
+                                .left_0()
+                                .top_0()
+                                .bottom_0()
+                                .w(relative(f32::from(q.remaining.unwrap_or(0)) / 100.0))
+                                .rounded_full()
+                                .bg(c(fill_col)),
+                        ),
+                ),
+        );
+    }
+
+    let footer: AnyElement = if interactive {
+        let on_src = on_action.clone();
+        let on_guide = on_action.clone();
+        let on_dash = on_action.clone();
+        let on_act = on_action.clone();
+        let menu_open = state.open_src_menu == Some(id);
+        let menu_closing = !menu_open && closing.src_menu == Some(id);
+
+        let mut foot_right = div().flex().items_center().gap(px(6.)).child(
             f_btn(
-                gpui::ElementId::Name(format!("pact-{}", id.0).into()),
-                act_lbl,
-                var,
+                gpui::ElementId::Name(format!("{id_pfx}guide-{}", id.0).into()),
+                "Guide",
+                BtnVariant::Default,
                 BtnSize::Sm,
                 t,
             )
-            .on_click(move |_, w, cx| on_act(Action::ProviderAction(id), w, cx)),
+            .on_click(move |_, w, cx| on_guide(Action::OpenAuthGuide(id), w, cx)),
         );
-    }
-    foot_right = foot_right.child(
-        f_btn(
-            gpui::ElementId::Name(format!("pdash-{}", id.0).into()),
-            "",
-            BtnVariant::Default,
-            BtnSize::Sm,
-            t,
-        )
-        .px(px(7.))
-        .child(external_arrow_icon(t.text_2, 12.))
-        .on_click(move |_, w, cx| on_dash(Action::OpenDashboard(id), w, cx)),
-    );
-
-    let mut src_area = div().relative().child(
-        f_btn(
-            gpui::ElementId::Name(format!("psrc-btn-{}", id.0).into()),
-            format!("{} ▾", state.source_label(id)),
-            BtnVariant::Default,
-            BtnSize::Sm,
-            t,
-        )
-        .on_click(move |_, w, cx| on_src(Action::ToggleSourceMenu(id), w, cx)),
-    );
-    if menu_open || menu_closing {
-        let mut menu = div()
-            .absolute()
-            .top(px(30.))
-            .left_0()
-            .min_w(px(148.))
-            .p(px(4.))
-            .rounded(px(7.))
-            .bg(c(t.card_solid))
-            .border_1()
-            .border_color(c(t.stroke_strong))
-            .shadow_lg()
-            .occlude()
-            .flex()
-            .flex_col()
-            .gap(px(1.));
-        let cur_idx = state.sources[id.0];
-        for (si, &src) in meta.sources.iter().enumerate() {
-            let cb = on_action.clone();
-            let active = si == cur_idx;
-            menu = menu.child(
-                div()
-                    .id(gpui::ElementId::Name(
-                        format!("psrc-opt-{}-{si}", id.0).into(),
-                    ))
-                    .flex()
-                    .items_center()
-                    .justify_between()
-                    .px(px(8.))
-                    .py(px(5.))
-                    .rounded(px(5.))
-                    .text_size(px(11.5))
-                    .cursor_pointer()
-                    .when(active, |d| d.bg(c(t.accent_soft)).text_color(c(t.text)))
-                    .when(!active, |d| d.text_color(c(t.text_2)))
-                    .hover(move |s| s.bg(c(t.card_hover)).text_color(c(t.text)))
-                    .on_click(move |_, w, cx| cb(Action::PickSource { id, source_idx: si }, w, cx))
-                    .child(src)
-                    .when(active, |d| {
-                        d.child(div().text_color(c(t.accent)).child("✓"))
-                    }),
+        if let Some(act_lbl) = conn.action_label() {
+            let var = if matches!(conn, ConnectionState::SignedOut | ConnectionState::Error) {
+                BtnVariant::Accent
+            } else {
+                BtnVariant::Default
+            };
+            foot_right = foot_right.child(
+                f_btn(
+                    gpui::ElementId::Name(format!("{id_pfx}act-{}", id.0).into()),
+                    act_lbl,
+                    var,
+                    BtnSize::Sm,
+                    t,
+                )
+                .on_click(move |_, w, cx| on_act(Action::ProviderAction(id), w, cx)),
             );
         }
-        src_area = src_area.child(
-            gpui::deferred(
-                menu.with_animation(
-                    gpui::ElementId::Name(
-                        format!(
-                            "{}-{}",
-                            if menu_closing {
-                                "psrc-unbloom"
-                            } else {
-                                "psrc-bloom"
-                            },
-                            id.0
-                        )
-                        .into(),
-                    ),
-                    Animation::new(dur_ms(
-                        if menu_closing { 140 } else { 150 },
-                        state.reduced_motion,
-                    ))
-                    .with_easing(ease_out_quint()),
-                    move |el, d| {
-                        let p = if menu_closing { d } else { 1.0 - d };
-                        el.opacity(1.0 - p).mt(px(-4. * p))
-                    },
-                ),
+        foot_right = foot_right.child(
+            f_btn(
+                gpui::ElementId::Name(format!("{id_pfx}dash-{}", id.0).into()),
+                "",
+                BtnVariant::Default,
+                BtnSize::Sm,
+                t,
             )
-            .with_priority(10),
+            .px(px(7.))
+            .child(external_arrow_icon(t.text_2, 12.))
+            .on_click(move |_, w, cx| on_dash(Action::OpenDashboard(id), w, cx)),
         );
-    }
 
-    let bar_pct = f32::from(q5.remaining.unwrap_or(0)) / 100.0;
-    let pct_label = q5.fmt_pct(state.show_used);
-    let src_label = state.source_label(id);
-    let is_dragging_self = ACTIVE_DRAG.with(|c| c.get() == Some(id));
-    f_card(t)
-        .w_full()
-        .id(gpui::ElementId::Name(format!("pcard-drag-{}", id.0).into()))
-        .gap(px(11.))
-        .p(px(15.))
-        .when(is_dragging_self, |d| d.opacity(0.32))
-        .hover(move |s| s.border_color(c(t.stroke_strong)).bg(c(t.card_hover)))
-        .on_drag(DragProvider(id), {
-            let pct_label = pct_label.clone();
-            move |_, _, _, cx| {
-                ACTIVE_DRAG.with(|c| c.set(Some(id)));
-                #[cfg(windows)]
-                crate::tray::mark_drag_active_ms(300);
-                let pct_label = pct_label.clone();
-                cx.new(|_| DragProviderGhost {
-                    id,
-                    name: meta.name,
-                    conn_label: conn.label(),
-                    conn_tone: tone,
-                    bar_pct,
-                    bar_col,
-                    pct_label,
-                    source_label: src_label,
-                    card_w,
-                    t,
-                })
-            }
-        })
-        .drag_over::<DragProvider>(move |style, _, _, _| {
-            style.border_color(c(t.accent)).bg(c(t.accent_soft))
-        })
-        .on_drag_move::<DragProvider>(move |ev, w, cx| {
-            let from = ev.drag(cx).0;
-            ACTIVE_DRAG.with(|c| c.set(Some(from)));
-            if from != id && ev.bounds.contains(&ev.event.position) {
-                on_move_cb(Action::ReorderProvider { from, to: id }, w, cx);
-            }
-        })
-        .on_drop(move |drag: &DragProvider, w, cx| {
-            ACTIVE_DRAG.with(|c| c.set(None));
-            if drag.0 != id {
-                on_drop_cb(
-                    Action::ReorderProvider {
-                        from: drag.0,
-                        to: id,
-                    },
-                    w,
-                    cx,
+        let mut src_area = div().relative().child(
+            f_btn(
+                gpui::ElementId::Name(format!("{id_pfx}src-btn-{}", id.0).into()),
+                format!("{} ▾", state.source_label(id)),
+                BtnVariant::Default,
+                BtnSize::Sm,
+                t,
+            )
+            .on_click(move |_, w, cx| on_src(Action::ToggleSourceMenu(id), w, cx)),
+        );
+        if menu_open || menu_closing {
+            let mut menu = div()
+                .absolute()
+                .top(px(30.))
+                .left_0()
+                .min_w(px(148.))
+                .p(px(4.))
+                .rounded(px(7.))
+                .bg(c(t.card_solid))
+                .border_1()
+                .border_color(c(t.stroke_strong))
+                .shadow_lg()
+                .occlude()
+                .flex()
+                .flex_col()
+                .gap(px(1.));
+            let cur_idx = state.sources[id.0];
+            for (si, &src) in meta.sources.iter().enumerate() {
+                let cb = on_action.clone();
+                let active = si == cur_idx;
+                menu = menu.child(
+                    div()
+                        .id(gpui::ElementId::Name(
+                            format!("psrc-opt-{}-{si}", id.0).into(),
+                        ))
+                        .flex()
+                        .items_center()
+                        .justify_between()
+                        .px(px(8.))
+                        .py(px(5.))
+                        .rounded(px(5.))
+                        .text_size(px(11.5))
+                        .cursor_pointer()
+                        .when(active, |d| d.bg(c(t.accent_soft)).text_color(c(t.text)))
+                        .when(!active, |d| d.text_color(c(t.text_2)))
+                        .hover(move |s| s.bg(c(t.card_hover)).text_color(c(t.text)))
+                        .on_click(move |_, w, cx| {
+                            cb(Action::PickSource { id, source_idx: si }, w, cx)
+                        })
+                        .child(src)
+                        .when(active, |d| {
+                            d.child(div().text_color(c(t.accent)).child("✓"))
+                        }),
                 );
             }
-        })
+            src_area = src_area.child(
+                gpui::deferred(
+                    menu.with_animation(
+                        gpui::ElementId::Name(
+                            format!(
+                                "{}-{}",
+                                if menu_closing {
+                                    "psrc-unbloom"
+                                } else {
+                                    "psrc-bloom"
+                                },
+                                id.0
+                            )
+                            .into(),
+                        ),
+                        Animation::new(crate::design::dur_ms(
+                            if menu_closing { 140 } else { 150 },
+                            state.reduced_motion,
+                        ))
+                        .with_easing(ease_out_quint()),
+                        move |el, d| {
+                            let p = if menu_closing { d } else { 1.0 - d };
+                            el.opacity(1.0 - p).mt(px(-4. * p))
+                        },
+                    ),
+                )
+                .with_priority(10),
+            );
+        }
+
+        div()
+            .flex()
+            .items_center()
+            .justify_between()
+            .gap(px(8.))
+            .pt(px(8.))
+            .border_t_1()
+            .border_color(c(t.stroke))
+            .child(
+                div()
+                    .on_mouse_down(MouseButton::Left, |_, _, cx| cx.stop_propagation())
+                    .child(src_area),
+            )
+            .child(
+                div()
+                    .on_mouse_down(MouseButton::Left, |_, _, cx| cx.stop_propagation())
+                    .child(foot_right),
+            )
+            .into_any_element()
+    } else {
+        // Static footer replica for the floating drag ghost.
+        let mut right = div().flex().items_center().gap(px(6.)).child(
+            div()
+                .h(px(26.))
+                .px(px(10.))
+                .rounded(px(6.))
+                .bg(c(t.card))
+                .border_1()
+                .border_color(c(t.stroke_strong))
+                .flex()
+                .items_center()
+                .text_size(px(11.5))
+                .font_weight(FontWeight::MEDIUM)
+                .text_color(c(t.text))
+                .child("Guide"),
+        );
+        if let Some(act_lbl) = conn.action_label() {
+            let is_acc = matches!(conn, ConnectionState::SignedOut | ConnectionState::Error);
+            right = right.child(
+                div()
+                    .h(px(26.))
+                    .px(px(10.))
+                    .rounded(px(6.))
+                    .bg(c(if is_acc { t.accent } else { t.card }))
+                    .border_1()
+                    .border_color(c(if is_acc { t.accent } else { t.stroke_strong }))
+                    .flex()
+                    .items_center()
+                    .text_size(px(11.5))
+                    .font_weight(FontWeight::MEDIUM)
+                    .text_color(c(if is_acc { t.accent_text } else { t.text }))
+                    .child(act_lbl),
+            );
+        }
+        right = right.child(
+            div()
+                .h(px(26.))
+                .px(px(7.))
+                .rounded(px(6.))
+                .bg(c(t.card))
+                .border_1()
+                .border_color(c(t.stroke_strong))
+                .flex()
+                .items_center()
+                .child(external_arrow_icon(t.text_2, 12.)),
+        );
+        div()
+            .flex()
+            .items_center()
+            .justify_between()
+            .gap(px(8.))
+            .pt(px(8.))
+            .border_t_1()
+            .border_color(c(t.stroke))
+            .child(
+                div()
+                    .h(px(26.))
+                    .px(px(10.))
+                    .rounded(px(6.))
+                    .bg(c(t.card))
+                    .border_1()
+                    .border_color(c(t.stroke_strong))
+                    .flex()
+                    .items_center()
+                    .text_size(px(11.5))
+                    .font_weight(FontWeight::MEDIUM)
+                    .text_color(c(t.text))
+                    .child(format!("{} ▾", state.source_label(id))),
+            )
+            .child(right)
+            .into_any_element()
+    };
+
+    div()
+        .flex()
+        .flex_col()
+        .gap(px(11.))
         .child(
             div()
                 .flex()
@@ -702,7 +838,7 @@ fn render_enabled_card(
                         .items_center()
                         .gap(px(8.))
                         .min_w_0()
-                        .child(drag_grip(t))
+                        .child(drag_grip(t, if interactive { 0.35 } else { 0.90 }))
                         .child(provider_logo_tile(id, 38., t))
                         .child(
                             div()
@@ -724,100 +860,19 @@ fn render_enabled_card(
                                         .items_center()
                                         .gap(px(5.))
                                         .child(badge_sm(conn.label(), tone, true, t))
-                                        .child(badge_sm(meta.category.label(), BadgeTone::Neutral, false, t)),
+                                        .child(badge_sm(
+                                            meta.category.label(),
+                                            BadgeTone::Neutral,
+                                            false,
+                                            t,
+                                        )),
                                 ),
                         ),
                 )
-                .child(
-                    toggle_switch(
-                        gpui::ElementId::Name(format!("ptog-on-{}", id.0).into()),
-                        true,
-                        state.reduced_motion,
-                        t,
-                    )
-                    .on_click(move |_, w, cx| on_tog(Action::ToggleProvider(id), w, cx)),
-                ),
+                .child(header_right),
         )
-        .child({
-            let mut meters = div().flex().flex_col().gap(px(8.));
-            for (wi, lbl) in [(0usize, "5h"), (1usize, "Weekly")] {
-                let q = state.quota(id, wi, false);
-                let alert_lim = if wi == 0 {
-                    state.alert_5h_pct
-                } else {
-                    state.alert_wk_pct
-                };
-                let fill_col = match q.remaining {
-                    Some(r) if r <= alert_lim => t.err,
-                    Some(r) if r <= 35 => t.warn,
-                    _ => t.accent,
-                };
-                meters = meters.child(
-                    div()
-                        .flex()
-                        .flex_col()
-                        .gap(px(4.))
-                        .child(
-                            div()
-                                .flex()
-                                .items_center()
-                                .justify_between()
-                                .text_size(px(11.))
-                                .child(div().text_color(c(t.text_2)).child(lbl))
-                                .child(
-                                    div()
-                                        .flex()
-                                        .items_center()
-                                        .gap(px(8.))
-                                        .child(
-                                            div()
-                                                .text_color(c(t.text_3))
-                                                .child(q.reset.unwrap_or("—")),
-                                        )
-                                        .child(
-                                            div()
-                                                .font_weight(FontWeight::SEMIBOLD)
-                                                .text_color(c(t.text))
-                                                .child(q.fmt_pct(state.show_used)),
-                                        ),
-                                ),
-                        )
-                        .child(
-                            div()
-                                .relative()
-                                .w_full()
-                                .h(px(5.))
-                                .rounded_full()
-                                .bg(rgb_a(t.text >> 8, 0.12))
-                                .overflow_hidden()
-                                .child(
-                                    div()
-                                        .absolute()
-                                        .left_0()
-                                        .top_0()
-                                        .bottom_0()
-                                        .w(relative(f32::from(q.remaining.unwrap_or(0)) / 100.0))
-                                        .rounded_full()
-                                        .bg(c(fill_col)),
-                                ),
-                        ),
-                );
-            }
-            meters
-        })
-        .child(
-            div()
-                .flex()
-                .items_center()
-                .justify_between()
-                .gap(px(8.))
-                .pt(px(8.))
-                .border_t_1()
-                .border_color(c(t.stroke))
-                .child(src_area)
-                .child(foot_right),
-        )
-        .into_any_element()
+        .child(meters)
+        .child(footer)
 }
 
 fn provider_logo_tile(id: ProviderId, size_px: f32, t: ShellTokens) -> gpui::Div {

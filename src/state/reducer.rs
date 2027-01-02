@@ -175,6 +175,9 @@ pub fn reduce(state: &mut AppState, action: Action) -> SideEffect {
             state.prov_filter = ProviderFilter::All;
         }
         Action::ToggleProvider(id) => {
+            if state.open_src_menu == Some(id) {
+                state.open_src_menu = None;
+            }
             if let Some(pos) = state.enabled_order.iter().position(|x| *x == id) {
                 state.enabled_order.remove(pos);
             } else {
@@ -203,6 +206,11 @@ pub fn reduce(state: &mut AppState, action: Action) -> SideEffect {
                 state.enabled_order.insert(j, moved);
                 return SideEffect::SyncTrayState;
             }
+        }
+        Action::RestoreProviderOrder(order) => {
+            state.enabled_order = order;
+            state.normalize();
+            return SideEffect::SyncTrayState;
         }
         Action::ToggleSourceMenu(id) => {
             state.open_src_menu = if state.open_src_menu == Some(id) {
@@ -998,5 +1006,27 @@ mod tests {
         assert_eq!(hm.cols.len(), 52);
         assert!(hm.cols.iter().all(|c| c.len() == 7));
         assert!(!hm.month_labels.is_empty());
+    }
+
+    #[test]
+    fn restore_provider_order_restores_and_normalizes() {
+        let mut s = AppState::new();
+        s.enabled_order = vec![ProviderId(0), ProviderId(1), ProviderId(2)];
+        s.popup_page = 0;
+        let orig = s.enabled_order.clone();
+        reduce(
+            &mut s,
+            Action::ReorderProvider {
+                from: ProviderId(0),
+                to: ProviderId(2),
+            },
+        );
+        assert_eq!(
+            s.enabled_order,
+            vec![ProviderId(1), ProviderId(2), ProviderId(0)]
+        );
+        let eff = reduce(&mut s, Action::RestoreProviderOrder(orig.clone()));
+        assert!(matches!(eff, SideEffect::SyncTrayState));
+        assert_eq!(s.enabled_order, orig);
     }
 }

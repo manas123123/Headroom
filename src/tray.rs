@@ -786,7 +786,7 @@ unsafe extern "system" fn frame_pacer_proc(
                         let min_gap_ms = if entry.in_size_move {
                             33
                         } else if now <= global_drag {
-                            16
+                            8
                         } else if is_active {
                             16
                         } else if is_hover {
