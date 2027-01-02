@@ -469,6 +469,15 @@ pub fn reduce(state: &mut AppState, action: Action) -> SideEffect {
                 }
             }
         },
+        Action::ApplyLiveSnapshot(snap) => {
+            if let Some(slot) = state.live_snapshots.get_mut(snap.provider_id.0) {
+                *slot = Some(snap);
+            }
+            if let Some(c_slot) = state.connections.get_mut(snap.provider_id.0) {
+                *c_slot = snap.connection;
+            }
+            return SideEffect::SyncTrayState;
+        }
         Action::SetTrayOnly(v) => {
             state.tray_only = v;
             return SideEffect::SyncTrayState;

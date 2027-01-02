@@ -2,6 +2,7 @@
 
 mod analytics;
 mod auth;
+mod backend;
 mod design;
 mod domain;
 mod providers;

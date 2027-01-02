@@ -10,8 +10,8 @@ use crate::{
         AlertDnd, AlertOverride, AlertResetScope, AlertScope, AppModal, ConnectionState,
         HeatmapMode, HotPosition,
         InsightsCardId, InsightsRange, Page, PopupMode, PopupTheme, ProviderFilter, ProviderId,
-        QuotaWindow, ReadoutId, Scenario, ShellPolarity, SkinFilter, SkinId, StudioTab,
-        ThemeFilter, ThemeId, UpdateState,
+        ProviderSnapshot, QuotaWindow, ReadoutId, Scenario, ShellPolarity, SkinFilter, SkinId,
+        StudioTab, ThemeFilter, ThemeId, UpdateState,
     },
     providers::{ProviderPlugin, registry},
 };
@@ -50,6 +50,7 @@ pub struct AppState {
     pub enabled_order: Vec<ProviderId>,
     pub sources: [usize; registry::PROVIDER_COUNT],
     pub connections: [ConnectionState; registry::PROVIDER_COUNT],
+    pub live_snapshots: [Option<ProviderSnapshot>; registry::PROVIDER_COUNT],
 
     pub overview_window: usize,
     pub ins_selected: Option<Vec<ProviderId>>,
@@ -153,6 +154,7 @@ impl AppState {
             enabled_order: vec![ProviderId(0)],
             sources: [0; registry::PROVIDER_COUNT],
             connections: [ConnectionState::Ready; registry::PROVIDER_COUNT],
+            live_snapshots: [None; registry::PROVIDER_COUNT],
 
             overview_window: 0,
             ins_selected: None,
@@ -266,6 +268,11 @@ impl AppState {
     }
 
     pub fn quota(&self, id: ProviderId, window: usize, sample: bool) -> QuotaWindow {
+        if !sample
+            && let Some(snap) = self.live_snapshots.get(id.0).and_then(|s| *s)
+        {
+            return snap.windows[window.min(1)];
+        }
         let p = registry::get(id);
         let conn = if sample {
             ConnectionState::Ready
