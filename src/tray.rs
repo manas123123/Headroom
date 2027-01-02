@@ -310,6 +310,7 @@ impl Render for TrayPopup {
                     scale_override: None,
                     theme_override: None,
                     page_override: None,
+                    drag: None,
                 },
                 on_action,
             );
@@ -404,6 +405,7 @@ impl Render for TrayPopup {
                     scale_override: None,
                     theme_override: None,
                     page_override: None,
+                    drag: None,
                 },
                 on_action,
             );

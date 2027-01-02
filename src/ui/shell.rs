@@ -30,6 +30,7 @@ pub struct HeadroomApp {
     pub state: AppState,
     pub focus_handle: gpui::FocusHandle,
     pub prov_drag: crate::ui::drag_flip::DragFlipController,
+    pub studio_drag: crate::ui::drag_flip::DragFlipController,
     pub main_scroll: gpui::ScrollHandle,
     pub popup_closing: bool,
     pub toast_closing: Option<ToastMessage>,
@@ -45,6 +46,7 @@ impl HeadroomApp {
             state,
             focus_handle: cx.focus_handle(),
             prov_drag: crate::ui::drag_flip::DragFlipController::new(),
+            studio_drag: crate::ui::drag_flip::DragFlipController::new(),
             main_scroll: gpui::ScrollHandle::new(),
             popup_closing: false,
             toast_closing: None,
@@ -97,9 +99,17 @@ impl HeadroomApp {
             | Action::ClearProviderSearch
             | Action::ResetProviderFilters => {
                 self.prov_drag.reset_layout_snapshots();
+                self.studio_drag.reset_layout_snapshots();
+            }
+            Action::SetSkin(_)
+            | Action::SetPopupScale(_)
+            | Action::ResetPopupScale
+            | Action::RestoreStudioDefaults => {
+                self.studio_drag.reset_layout_snapshots();
             }
             Action::ToggleProvider(id) => {
                 self.prov_drag.mark_toggle(id.0);
+                self.studio_drag.reset_layout_snapshots();
             }
             _ => {}
         }
@@ -329,7 +339,8 @@ impl HeadroomApp {
         let effect = reduce(&mut self.state, action);
         match effect {
             SideEffect::SyncTrayState => {
-                if !(is_drag_reorder && self.prov_drag.is_dragging())
+                if !(is_drag_reorder
+                    && (self.prov_drag.is_dragging() || self.studio_drag.is_dragging()))
                     && let Some(f) = &self.on_sync_tray
                 {
                     f(&self.state, cx);
@@ -905,7 +916,20 @@ impl Render for HeadroomApp {
                     on_drop_commit,
                 )
             }
-            Page::Studio => render_studio(&self.state, t, &on_action),
+            Page::Studio => {
+                let entity_drop = cx.entity();
+                let on_drop_commit = move |_: &mut Window, cx: &mut gpui::App| {
+                    entity_drop.update(cx, |this, cx| this.sync_tray_now(cx));
+                };
+                render_studio(
+                    &self.state,
+                    t,
+                    &self.studio_drag,
+                    &self.main_scroll,
+                    &on_action,
+                    on_drop_commit,
+                )
+            }
             Page::Settings => render_settings(&self.state, t, &self.closing, &on_action),
         };
 
@@ -1006,7 +1030,10 @@ impl Render for HeadroomApp {
 
         let on_key = on_action.clone();
         let prov_drag_key = self.prov_drag.clone();
-        let is_prov_dragging = self.state.page == Page::Providers && self.prov_drag.is_dragging();
+        let studio_drag_key = self.studio_drag.clone();
+        let is_any_card_dragging = (self.state.page == Page::Providers
+            && self.prov_drag.is_dragging())
+            || (self.state.page == Page::Studio && self.studio_drag.is_dragging());
         let popup_open = self.state.popup_open;
         let src_menu_open = self.state.open_src_menu.is_some();
         let ins_cust_open = self.state.ins_customize_open;
@@ -1017,13 +1044,21 @@ impl Render for HeadroomApp {
         let mut root = div()
             .relative()
             .size_full()
-            .when(is_prov_dragging, |d| d.cursor_grabbing())
+            .when(is_any_card_dragging, |d| d.cursor_grabbing())
             .track_focus(&self.focus_handle)
             .on_key_down(move |ev, w, cx| {
                 let key = ev.keystroke.key.as_str();
                 if key == "escape" {
                     if prov_drag_key.is_dragging() {
                         if let Some(orig) = prov_drag_key.cancel_drag(std::time::Instant::now()) {
+                            let restore: Vec<_> =
+                                orig.into_iter().map(crate::domain::ProviderId).collect();
+                            #[cfg(windows)]
+                            crate::tray::mark_drag_active_ms(260);
+                            on_key(Action::RestoreProviderOrder(restore), w, cx);
+                        }
+                    } else if studio_drag_key.is_dragging() {
+                        if let Some(orig) = studio_drag_key.cancel_drag(std::time::Instant::now()) {
                             let restore: Vec<_> =
                                 orig.into_iter().map(crate::domain::ProviderId).collect();
                             #[cfg(windows)]
@@ -1126,7 +1161,7 @@ impl Render for HeadroomApp {
             .child(sidebar)
             .child(content_pane);
 
-        // Floating Providers drag ghost overlay (root-level non-interactive layer)
+        // Floating Providers / Studio drag ghost overlay (root-level non-interactive layer)
         if self.state.page == Page::Providers
             && let Some(ghost) = self
                 .prov_drag
@@ -1136,6 +1171,16 @@ impl Render for HeadroomApp {
                 &self.state,
                 ghost,
                 t,
+            ));
+        } else if self.state.page == Page::Studio
+            && let Some(ghost) = self
+                .studio_drag
+                .ghost_render_info(std::time::Instant::now(), window.viewport_size())
+        {
+            root = root.child(crate::surfaces::popup::render_popup_card_drag_ghost(
+                &self.state,
+                ghost,
+                crate::ui::pages::studio::studio_stage_scale(&self.state),
             ));
         }
 
@@ -1185,6 +1230,7 @@ impl Render for HeadroomApp {
                     scale_override: None,
                     theme_override: None,
                     page_override: None,
+                    drag: None,
                 },
                 on_action.clone(),
             );

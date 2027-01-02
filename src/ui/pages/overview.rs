@@ -298,6 +298,7 @@ pub fn render_overview(
                                     scale_override: Some(fit_scale.clamp(0.55, 1.0)),
                                     theme_override: None,
                                     page_override: None,
+                                    drag: None,
                                 },
                                 on_action.clone(),
                             )

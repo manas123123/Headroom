@@ -33,6 +33,7 @@ pub struct PopupOpts<'a> {
     pub scale_override: Option<f32>,
     pub theme_override: Option<crate::domain::ThemeId>,
     pub page_override: Option<usize>,
+    pub drag: Option<crate::ui::drag_flip::DragFlipController>,
 }
 
 pub fn render_popup(
@@ -447,6 +448,86 @@ pub fn render_popup(
     root.into_any_element()
 }
 
+/// Elevated floating card replica matching HTML `#studio-live-popup .hr-card` drag ghost.
+pub fn render_popup_card_drag_ghost(
+    state: &AppState,
+    info: crate::ui::drag_flip::GhostRenderInfo,
+    stage_scale: f32,
+) -> AnyElement {
+    let theme = state.active_theme();
+    let active_ids = state.active_providers();
+    let total_pages = active_ids.len().div_ceil(4).max(1);
+    let base_w = if total_pages > 1 {
+        state.skin.width().min(292.)
+    } else if active_ids.len() == 1 && !state.skin.stacked() {
+        state.skin.width().min(214.)
+    } else {
+        state.skin.width().min(310.)
+    };
+    let ids_len = active_ids.len().min(4);
+    let two_col = !state.skin.stacked() && ids_len >= 2 && state.skin != SkinId::CompactRows;
+    let card_inner_w = if two_col {
+        ((base_w - 22.0 - 7.0) * 0.5 - 18.0) * stage_scale
+    } else {
+        (base_w - 22.0 - 18.0) * stage_scale
+    }
+    .max(48.0);
+    let e = info.elevation.clamp(0.0, 1.0);
+    let shadow_y = 3.0 + 13.0 * e;
+    let shadow_blur = 8.0 + 28.0 * e;
+    let shadow_alpha = 0.40 + 0.08 * e;
+    let mut shadows = vec![gpui::BoxShadow {
+        color: rgb_a(0x0000_00, shadow_alpha).into(),
+        offset: gpui::point(px(0.), px(shadow_y)),
+        blur_radius: px(shadow_blur),
+        spread_radius: px(0.),
+    }];
+    if e > 0.02 {
+        shadows.push(gpui::BoxShadow {
+            color: rgb_a(theme.accent, 0.90 * e).into(),
+            offset: gpui::point(px(0.), px(0.)),
+            blur_radius: px(0.),
+            spread_radius: px(1.0 * e),
+        });
+    }
+    let opts = PopupOpts {
+        skin: state.skin,
+        live: true,
+        interactive: false,
+        fillets: None,
+        external_fillets: false,
+        scaled: true,
+        id_prefix: "st-ghost",
+        max_width: Some(base_w),
+        fill_window: false,
+        scale_override: Some(stage_scale),
+        theme_override: None,
+        page_override: None,
+        drag: None,
+    };
+    let noop = |_: Action, _: &mut gpui::Window, _: &mut gpui::App| {};
+    let card = render_provider_card(
+        state,
+        ProviderId(info.key),
+        &opts,
+        theme,
+        stage_scale,
+        two_col,
+        card_inner_w,
+        &noop,
+    );
+    div()
+        .absolute()
+        .left(px(f32::from(info.origin.x)))
+        .top(px(f32::from(info.origin.y)))
+        .w(px(f32::from(info.size.width).max(60.)))
+        .rounded(px(9.0 * stage_scale))
+        .shadow(shadows)
+        .opacity(1.0 - 0.05 * e)
+        .child(card)
+        .into_any_element()
+}
+
 fn render_provider_card(
     state: &AppState,
     id: ProviderId,
@@ -469,6 +550,9 @@ fn render_provider_card(
     let resets = state.resets_avail(id, sample);
 
     let mut card = div()
+        .id(gpui::ElementId::Name(
+            format!("{}-card-{}", opts.id_prefix, id.0).into(),
+        ))
         .w_full()
         .flex()
         .flex_col()
@@ -478,6 +562,38 @@ fn render_provider_card(
         .bg(rgb(theme.card))
         .border_1()
         .border_color(rgb_a(theme.text, 0.09));
+
+    if let Some(ref drag) = opts.drag {
+        use crate::ui::drag_flip::PlaceholderState;
+        let ph = drag.placeholder_state(id.0);
+        let any_dragging = drag.is_dragging();
+        let drag_down = drag.clone();
+        let order_keys: Vec<usize> = state.active_providers().iter().map(|p| p.0).collect();
+        card = card
+            .cursor_grab()
+            .when(any_dragging, |d| d.cursor_grabbing());
+        card = match ph {
+            PlaceholderState::DraggingSlot => card
+                .opacity(0.30)
+                .border_color(rgb_a(theme.accent, 0.45)),
+            PlaceholderState::SettlingHidden => card.opacity(0.0),
+            PlaceholderState::None => card.when(!any_dragging, |d| {
+                d.hover(move |st| st.border_color(rgb_a(theme.accent, 0.55)))
+            }),
+        };
+        card = card.on_mouse_down(gpui::MouseButton::Left, move |ev, w, _cx| {
+            drag_down.begin_pending(id.0, ev.position, order_keys.clone());
+            w.refresh();
+        });
+    }
+
+    let wrap_flip = |el: AnyElement| -> AnyElement {
+        if let Some(ref drag) = opts.drag {
+            crate::ui::drag_flip::flip_slot(drag.clone(), id.0, true, el).into_any_element()
+        } else {
+            el
+        }
+    };
 
     let mut hdr = div()
         .h(s(16.))
@@ -522,8 +638,8 @@ fn render_provider_card(
             }
             _ => (rgb(theme.alert), "Open Providers to retry."),
         };
-        return card
-            .child(
+        return wrap_flip(
+            card.child(
                 div()
                     .flex()
                     .flex_col()
@@ -542,7 +658,8 @@ fn render_provider_card(
                             .child(hint),
                     ),
             )
-            .into_any_element();
+            .into_any_element(),
+        );
     }
 
     if opts.skin == SkinId::CompactRows {
@@ -596,7 +713,7 @@ fn render_provider_card(
                 );
             card = card.child(row);
         }
-        return card.into_any_element();
+        return wrap_flip(card.into_any_element());
     }
 
     if opts.skin == SkinId::QuotaColumns {
@@ -667,7 +784,7 @@ fn render_provider_card(
                     ),
             );
         }
-        return card.child(cols).into_any_element();
+        return wrap_flip(card.child(cols).into_any_element());
     }
 
     for wi in 0..2 {
@@ -756,7 +873,7 @@ fn render_provider_card(
         card = card.child(btn);
     }
 
-    card.into_any_element()
+    wrap_flip(card.into_any_element())
 }
 
 fn render_pin_icon(color: gpui::Rgba, filled: bool, scale: f32) -> impl IntoElement {

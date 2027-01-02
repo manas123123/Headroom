@@ -10,13 +10,35 @@ use crate::{
         BtnSize, BtnVariant, f_btn, f_card, page_title, seg_btn, seg_group, step_slider,
         toggle_switch, zebra_well_bold, zebra_well_stage,
     },
+    ui::drag_flip::{DragFlipController, drag_event_layer, flip_container},
 };
-use gpui::{Animation, AnimationExt, AnyElement, FontWeight, div, ease_out_quint, prelude::*, px, rgb};
+use gpui::{
+    Animation, AnimationExt, AnyElement, FontWeight, ScrollHandle, div, ease_out_quint, prelude::*,
+    px, rgb,
+};
+
+pub fn studio_stage_scale(state: &AppState) -> f32 {
+    let active_ids = state.active_providers();
+    let total_pages = active_ids.len().div_ceil(4).max(1);
+    let page_count_max = active_ids.len().min(4).max(1);
+    let rows_on_page =
+        if state.skin.stacked() || page_count_max == 1 || state.skin == SkinId::CompactRows {
+            page_count_max
+        } else {
+            page_count_max.div_ceil(2)
+        };
+    let est_h = 64.0 + rows_on_page as f32 * 96.0 + if total_pages > 1 { 26.0 } else { 0.0 };
+    let fit_scale = (276.0 / est_h).clamp(0.45, 1.0);
+    (state.popup_scale as f32 * fit_scale / 100.0).clamp(0.52, 1.25)
+}
 
 pub fn render_studio(
     state: &AppState,
     t: ShellTokens,
+    drag: &DragFlipController,
+    scroll_handle: &ScrollHandle,
     on_action: &(impl Fn(Action, &mut gpui::Window, &mut gpui::App) + 'static + Clone),
+    on_drop_commit: impl Fn(&mut gpui::Window, &mut gpui::App) + 'static + Clone,
 ) -> AnyElement {
     let th = state.active_theme();
     let on_restore = on_action.clone();
@@ -45,15 +67,7 @@ pub fn render_studio(
     // Top Live Stage
     let active_ids = state.active_providers();
     let total_pages = active_ids.len().div_ceil(4).max(1);
-    let page_count_max = active_ids.len().min(4).max(1);
-    let rows_on_page = if state.skin.stacked() || page_count_max == 1 || state.skin == SkinId::CompactRows {
-        page_count_max
-    } else {
-        page_count_max.div_ceil(2)
-    };
-    let est_h = 64.0 + rows_on_page as f32 * 96.0 + if total_pages > 1 { 26.0 } else { 0.0 };
-    let fit_scale = (276.0 / est_h).clamp(0.45, 1.0);
-    let stage_scale = (state.popup_scale as f32 * fit_scale / 100.0).clamp(0.52, 1.25);
+    let stage_scale = studio_stage_scale(state);
 
     let mut popups_row = div()
         .id("st-popups-row")
@@ -82,6 +96,7 @@ pub fn render_studio(
                     scale_override: Some(stage_scale),
                     theme_override: None,
                     page_override: Some(p_idx),
+                    drag: Some(drag.clone()),
                 },
                 on_action.clone(),
             ));
@@ -107,6 +122,7 @@ pub fn render_studio(
                 scale_override: Some(stage_scale),
                 theme_override: None,
                 page_override: None,
+                drag: Some(drag.clone()),
             },
             on_action.clone(),
         ));
@@ -289,7 +305,12 @@ pub fn render_studio(
                 .items_center()
                 .justify_between()
                 .gap(px(10.))
-                .child(popups_row)
+                .child(flip_container(
+                    drag.clone(),
+                    scroll_handle.clone(),
+                    state.reduced_motion,
+                    popups_row,
+                ))
                 .child(mock_taskbar),
         );
 
@@ -460,14 +481,44 @@ pub fn render_studio(
                 ),
         );
 
-    div()
+    let page_div = div()
         .flex()
         .flex_col()
         .gap(px(14.))
         .child(header)
         .child(stage_card)
-        .child(dock_card)
-        .into_any_element()
+        .child(dock_card);
+    let on_start = |_: &mut gpui::Window, _: &mut gpui::App| {};
+    let on_reorder = {
+        let cb = on_action.clone();
+        move |from: usize, to: usize, w: &mut gpui::Window, cx: &mut gpui::App| {
+            cb(
+                Action::ReorderProvider {
+                    from: crate::domain::ProviderId(from),
+                    to: crate::domain::ProviderId(to),
+                },
+                w,
+                cx,
+            );
+        }
+    };
+    let on_cancel = {
+        let cb = on_action.clone();
+        move |orig: Vec<usize>, w: &mut gpui::Window, cx: &mut gpui::App| {
+            let order: Vec<crate::domain::ProviderId> =
+                orig.into_iter().map(crate::domain::ProviderId).collect();
+            cb(Action::RestoreProviderOrder(order), w, cx);
+        }
+    };
+    drag_event_layer(
+        drag.clone(),
+        on_start,
+        on_reorder,
+        on_drop_commit,
+        on_cancel,
+        page_div,
+    )
+    .into_any_element()
 }
 
 fn render_themes_dock(
@@ -551,6 +602,7 @@ fn render_themes_dock(
                                 scale_override: Some(0.84),
                                 theme_override: Some(tid),
                                 page_override: Some(0),
+                                drag: None,
                             },
                             on_action.clone(),
                         )),
@@ -808,6 +860,7 @@ fn render_skins_dock(
                                 scale_override: Some(0.80),
                                 theme_override: None,
                                 page_override: None,
+                                drag: None,
                             },
                             on_action.clone(),
                         )),
