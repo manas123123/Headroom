@@ -1,7 +1,7 @@
 use crate::domain::{
     AlertDnd, AlertResetScope, AlertScope, HeatmapMode, HotPosition, InsightsCardId, InsightsRange,
-    Page, ProviderFilter, ProviderId, ProviderSnapshot, ReadoutId, Scenario, SkinFilter, SkinId,
-    StudioTab, ThemeFilter, ThemeId,
+    OnboardingStep, Page, ProviderFilter, ProviderId, ProviderSnapshot, ReadoutId, Scenario,
+    SkinFilter, SkinId, StudioTab, ThemeFilter, ThemeId,
 };
 
 #[allow(dead_code)]
@@ -96,6 +96,10 @@ pub enum Action {
     ToggleAlertReset,
     SetAlertResetScope(AlertResetScope),
     ApplyLiveSnapshot(ProviderSnapshot),
+    OpenOnboarding,
+    OnboardingStep(OnboardingStep),
+    OnboardingScanLocal,
+    FinishOnboarding,
     SetTrayOnly(bool),
     ToggleHoverOpen,
     ToggleLaunchAtSignin,

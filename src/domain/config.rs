@@ -1,6 +1,45 @@
 #![allow(dead_code)]
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum OnboardingStep {
+    Welcome,
+    Detect,
+    Customize,
+    Finish,
+}
+
+impl OnboardingStep {
+    pub const ALL: [Self; 4] = [Self::Welcome, Self::Detect, Self::Customize, Self::Finish];
+
+    pub fn index(self) -> usize {
+        match self {
+            Self::Welcome => 0,
+            Self::Detect => 1,
+            Self::Customize => 2,
+            Self::Finish => 3,
+        }
+    }
+
+    pub fn next(self) -> Option<Self> {
+        match self {
+            Self::Welcome => Some(Self::Detect),
+            Self::Detect => Some(Self::Customize),
+            Self::Customize => Some(Self::Finish),
+            Self::Finish => None,
+        }
+    }
+
+    pub fn prev(self) -> Option<Self> {
+        match self {
+            Self::Welcome => None,
+            Self::Detect => Some(Self::Welcome),
+            Self::Customize => Some(Self::Detect),
+            Self::Finish => Some(Self::Customize),
+        }
+    }
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Page {
     Overview,
     Insights,

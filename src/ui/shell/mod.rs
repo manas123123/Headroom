@@ -379,6 +379,13 @@ impl Render for HeadroomApp {
         ) {
             root = root.child(toast);
         }
+        if self.state.onboarding_open {
+            root = root.child(crate::ui::onboarding::render_onboarding(
+                &self.state,
+                t,
+                &on_action,
+            ));
+        }
         if let Some(handles) = titlebar::render_top_resize_handles(window) {
             root = root.child(handles);
         }

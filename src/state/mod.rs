@@ -5,13 +5,13 @@ pub use actions::*;
 pub use reducer::*;
 
 use crate::{
+    auth::DetectedAccount,
     design::popup_theme,
     domain::{
         AlertDnd, AlertOverride, AlertResetScope, AlertScope, AppModal, ConnectionState,
-        HeatmapMode, HotPosition,
-        InsightsCardId, InsightsRange, Page, PopupMode, PopupTheme, ProviderFilter, ProviderId,
-        ProviderSnapshot, QuotaWindow, ReadoutId, Scenario, ShellPolarity, SkinFilter, SkinId,
-        StudioTab, ThemeFilter, ThemeId, UpdateState,
+        HeatmapMode, HotPosition, InsightsCardId, InsightsRange, OnboardingStep, Page, PopupMode,
+        PopupTheme, ProviderFilter, ProviderId, ProviderSnapshot, QuotaWindow, ReadoutId, Scenario,
+        ShellPolarity, SkinFilter, SkinId, StudioTab, ThemeFilter, ThemeId, UpdateState,
     },
     providers::{ProviderPlugin, registry},
 };
@@ -111,6 +111,9 @@ pub struct AppState {
     pub notice: Option<String>,
     pub toast: Option<ToastMessage>,
     pub running: bool,
+    pub onboarding_open: bool,
+    pub onboarding_step: OnboardingStep,
+    pub onboarding_detected: Vec<DetectedAccount>,
 }
 
 impl Default for AppState {
@@ -215,6 +218,9 @@ impl AppState {
             notice: None,
             toast: None,
             running: true,
+            onboarding_open: false,
+            onboarding_step: OnboardingStep::Welcome,
+            onboarding_detected: Vec::new(),
         }
     }
 

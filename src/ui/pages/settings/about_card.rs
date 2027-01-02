@@ -15,6 +15,7 @@ pub(super) fn render_about_card(
     on_action: &(impl Fn(Action, &mut gpui::Window, &mut gpui::App) + 'static + Clone),
 ) -> gpui::Div {
     let on_upd = on_action.clone();
+    let on_setup = on_action.clone();
     let upd_lbl = match state.update_state {
         UpdateState::Idle => "Check for updates",
         UpdateState::Checking => "Checking…",
@@ -52,8 +53,18 @@ pub(super) fn render_about_card(
                     }),
             )
             .child(
-                f_btn("set-upd", upd_lbl, BtnVariant::Default, BtnSize::Sm, t)
-                    .on_click(move |_, w, cx| on_upd(Action::CheckForUpdates, w, cx)),
+                div()
+                    .flex()
+                    .items_center()
+                    .gap(px(8.))
+                    .child(
+                        f_btn("set-replay-ob", "Replay setup", BtnVariant::Ghost, BtnSize::Sm, t)
+                            .on_click(move |_, w, cx| on_setup(Action::OpenOnboarding, w, cx)),
+                    )
+                    .child(
+                        f_btn("set-upd", upd_lbl, BtnVariant::Default, BtnSize::Sm, t)
+                            .on_click(move |_, w, cx| on_upd(Action::CheckForUpdates, w, cx)),
+                    ),
             ),
     )
 }

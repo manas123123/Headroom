@@ -1,7 +1,7 @@
 use crate::{
     domain::{
         AlertDnd, AlertOverride, AlertResetScope, AppModal, CONNECTED_DISPLAYS, ConnectionState,
-        HotPosition, Page,
+        HotPosition, OnboardingStep, Page,
         PopupMode, ProviderFilter, Scenario, SkinId, ThemeId, UpdateState,
     },
     providers::registry,
@@ -476,6 +476,25 @@ pub fn reduce(state: &mut AppState, action: Action) -> SideEffect {
             if let Some(c_slot) = state.connections.get_mut(snap.provider_id.0) {
                 *c_slot = snap.connection;
             }
+            return SideEffect::SyncTrayState;
+        }
+        Action::OpenOnboarding => {
+            state.onboarding_open = true;
+            state.onboarding_step = OnboardingStep::Welcome;
+            state.onboarding_detected = crate::auth::cli_probe::scan_all();
+        }
+        Action::OnboardingStep(step) => {
+            state.onboarding_step = step;
+            if step == OnboardingStep::Detect && state.onboarding_detected.is_empty() {
+                state.onboarding_detected = crate::auth::cli_probe::scan_all();
+            }
+        }
+        Action::OnboardingScanLocal => {
+            state.onboarding_detected = crate::auth::cli_probe::scan_all();
+        }
+        Action::FinishOnboarding => {
+            state.onboarding_open = false;
+            state.page = Page::Overview;
             return SideEffect::SyncTrayState;
         }
         Action::SetTrayOnly(v) => {
@@ -1056,5 +1075,20 @@ mod tests {
         let eff = reduce(&mut s, Action::RestoreProviderOrder(orig.clone()));
         assert!(matches!(eff, SideEffect::SyncTrayState));
         assert_eq!(s.enabled_order, orig);
+    }
+
+    #[test]
+    fn onboarding_flow_opens_steps_and_finishes() {
+        let mut s = AppState::new();
+        assert!(!s.onboarding_open);
+        reduce(&mut s, Action::OpenOnboarding);
+        assert!(s.onboarding_open);
+        assert_eq!(s.onboarding_step, OnboardingStep::Welcome);
+        reduce(&mut s, Action::OnboardingStep(OnboardingStep::Customize));
+        assert_eq!(s.onboarding_step, OnboardingStep::Customize);
+        let eff = reduce(&mut s, Action::FinishOnboarding);
+        assert!(matches!(eff, SideEffect::SyncTrayState));
+        assert!(!s.onboarding_open);
+        assert_eq!(s.page, Page::Overview);
     }
 }
