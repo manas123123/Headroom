@@ -1,0 +1,470 @@
+use crate::{
+    design::{ShellTokens, c, rgb_a},
+    domain::{AlertDnd, AlertResetScope},
+    providers::registry,
+    state::{Action, AppState},
+    ui::{
+        components::{
+            BadgeTone, BtnSize, BtnVariant, badge_sm, f_btn, step_slider, toggle_switch,
+        },
+        pages::settings::controls::{set_card, set_card_head},
+    },
+};
+use gpui::{FontWeight, div, prelude::*, px, rgb};
+
+pub(super) fn render_alerts_card(
+    state: &AppState,
+    t: ShellTokens,
+    on_action: &(impl Fn(Action, &mut gpui::Window, &mut gpui::App) + 'static + Clone),
+) -> gpui::Div {
+    let active = state.active_providers();
+    let ico_bell = format!(
+        r##"<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" width="64" height="64" fill="none"><path d="M10 3a4.5 4.5 0 0 0-4.5 4.5v2.9L4 12.8v.7h12v-.7l-1.5-2.4V7.5A4.5 4.5 0 0 0 10 3Z" stroke="#{hex:06x}" stroke-width="1.4" stroke-linejoin="round"/><path d="M8.3 15.2a1.8 1.8 0 0 0 3.4 0" stroke="#{hex:06x}" stroke-width="1.4" stroke-linecap="round"/></svg>"##,
+        hex = t.text >> 8
+    );
+
+    let on_alert = on_action.clone();
+    let on_test_toast = on_action.clone();
+    let dnd_badge = if state.alert_dnd != AlertDnd::Off {
+        Some(badge_sm(
+            format!("Paused · {}", state.alert_dnd.badge_label()),
+            BadgeTone::Warn,
+            false,
+            t,
+        ))
+    } else {
+        None
+    };
+
+    let alert_right = div()
+        .flex()
+        .items_center()
+        .gap(px(8.))
+        .when(state.alert_enabled, |d| {
+            d.child(
+                f_btn("set-test-toast", "Test", BtnVariant::Default, BtnSize::Sm, t)
+                    .on_click(move |_, w, cx| on_test_toast(Action::SendTestToast, w, cx)),
+            )
+        })
+        .child(
+            toggle_switch("set-alert-sw", state.alert_enabled, state.reduced_motion, t)
+                .on_click(move |_, w, cx| on_alert(Action::ToggleAlert, w, cx)),
+        );
+
+    let target = state.alert_target;
+    let is_all = target.is_none();
+    let ov = target.and_then(|id| state.alert_overrides.get(id.0).and_then(|x| *x));
+    let is_custom = !is_all && ov.is_some();
+    let is_muted = ov.is_some_and(|o| o.muted);
+    let rule_5h_on = ov.map_or(state.alert_5h_on, |o| o.enabled_5h);
+    let rule_5h_pct = ov.map_or(state.alert_5h_pct, |o| o.pct_5h);
+    let rule_wk_on = ov.map_or(state.alert_wk_on, |o| o.enabled_wk);
+    let rule_wk_pct = ov.map_or(state.alert_wk_pct, |o| o.pct_wk);
+    let rule_reset_on = ov.map_or(state.alert_reset, |o| o.reset_on);
+    let rule_reset_scope = ov.map_or(state.alert_reset_scope, |o| o.reset_scope);
+    let locked = (!is_all && !is_custom) || is_muted;
+
+    let mut pills = div()
+        .id("al-scope-pills")
+        .flex()
+        .items_center()
+        .gap(px(6.))
+        .overflow_x_scroll();
+    let on_all = on_action.clone();
+    pills = pills.child(
+        div()
+            .id("al-scope-all")
+            .flex_none()
+            .px(px(10.))
+            .py(px(5.))
+            .rounded_full()
+            .text_size(px(11.5))
+            .font_weight(FontWeight::MEDIUM)
+            .cursor_pointer()
+            .when(is_all, |d| d.bg(c(t.accent)).text_color(c(t.accent_text)))
+            .when(!is_all, |d| {
+                d.bg(rgb_a(t.text >> 8, 0.06))
+                    .text_color(c(t.text_2))
+                    .hover(move |s| s.text_color(c(t.text)))
+            })
+            .on_click(move |_, w, cx| on_all(Action::SetAlertTarget(None), w, cx))
+            .child("All providers"),
+    );
+    for &pid in active {
+        let act = target == Some(pid);
+        let has_ov = state.alert_overrides.get(pid.0).and_then(|x| *x).is_some();
+        let cb = on_action.clone();
+        pills = pills.child(
+            div()
+                .id(gpui::ElementId::Name(format!("al-scope-{}", pid.0).into()))
+                .flex_none()
+                .flex()
+                .items_center()
+                .gap(px(5.))
+                .px(px(10.))
+                .py(px(5.))
+                .rounded_full()
+                .text_size(px(11.5))
+                .font_weight(FontWeight::MEDIUM)
+                .cursor_pointer()
+                .when(act, |d| d.bg(c(t.accent)).text_color(c(t.accent_text)))
+                .when(!act, |d| {
+                    d.bg(rgb_a(t.text >> 8, 0.06))
+                        .text_color(c(t.text_2))
+                        .hover(move |s| s.text_color(c(t.text)))
+                })
+                .on_click(move |_, w, cx| cb(Action::SetAlertTarget(Some(pid)), w, cx))
+                .child(registry::get(pid).meta.short)
+                .when(has_ov, |d| {
+                    d.child(div().size(px(5.)).rounded_full().bg(rgb(0xf59e0b)))
+                }),
+        );
+    }
+
+    let mut body = div()
+        .p(px(16.))
+        .flex()
+        .flex_col()
+        .gap(px(12.))
+        .child(pills);
+
+    if let Some(pid) = target {
+        let on_ov_tog = on_action.clone();
+        let on_ov_rst = on_action.clone();
+        body = body.child(
+            div()
+                .flex()
+                .items_center()
+                .justify_between()
+                .px(px(12.))
+                .py(px(8.))
+                .rounded(px(9.))
+                .bg(rgb_a(t.text >> 8, 0.03))
+                .border_1()
+                .border_color(c(t.stroke))
+                .child(
+                    div()
+                        .text_size(px(12.))
+                        .text_color(c(t.text_2))
+                        .child(format!("Custom rule · {}", registry::get(pid).meta.short)),
+                )
+                .child(
+                    div()
+                        .flex()
+                        .items_center()
+                        .gap(px(8.))
+                        .when(is_custom, |d| {
+                            d.child(
+                                f_btn("al-ov-rst", "Reset", BtnVariant::Ghost, BtnSize::Sm, t)
+                                    .on_click(move |_, w, cx| {
+                                        on_ov_rst(Action::ResetAlertOverride(pid), w, cx)
+                                    }),
+                            )
+                        })
+                        .child(
+                            toggle_switch("al-ov-sw", is_custom, state.reduced_motion, t)
+                                .on_click(move |_, w, cx| {
+                                    on_ov_tog(Action::ToggleAlertOverride(pid), w, cx)
+                                }),
+                        ),
+                ),
+        );
+        if is_custom {
+            let on_mute = on_action.clone();
+            body = body.child(
+                div()
+                    .flex()
+                    .items_center()
+                    .justify_between()
+                    .px(px(12.))
+                    .py(px(8.))
+                    .rounded(px(9.))
+                    .bg(rgb_a(t.text >> 8, 0.03))
+                    .border_1()
+                    .border_color(c(t.stroke))
+                    .child(
+                        div()
+                            .text_size(px(12.))
+                            .text_color(c(t.text_2))
+                            .child(format!("Mute {} alerts", registry::get(pid).meta.short)),
+                    )
+                    .child(
+                        toggle_switch("al-ov-mute", is_muted, state.reduced_motion, t)
+                            .on_click(move |_, w, cx| {
+                                on_mute(Action::ToggleAlertOverrideMute(pid), w, cx)
+                            }),
+                    ),
+            );
+        }
+    }
+
+    let on_5h_tog = on_action.clone();
+    let on_5h_sl = on_action.clone();
+    let on_wk_tog = on_action.clone();
+    let on_wk_sl = on_action.clone();
+    let on_rst_tog = on_action.clone();
+
+    let mut dnd_bar = div()
+        .flex()
+        .gap(px(4.))
+        .p(px(3.))
+        .rounded(px(8.))
+        .bg(c(t.card_solid))
+        .border_1()
+        .border_color(c(t.stroke));
+    for dnd in AlertDnd::ALL {
+        let act = state.alert_dnd == dnd;
+        let is_paused = dnd != AlertDnd::Off;
+        let cb = on_action.clone();
+        dnd_bar = dnd_bar.child(
+            div()
+                .id(gpui::ElementId::Name(format!("dnd-{}", dnd.label()).into()))
+                .flex_1()
+                .py(px(5.))
+                .rounded(px(6.))
+                .flex()
+                .items_center()
+                .justify_center()
+                .text_size(px(11.5))
+                .font_weight(if act {
+                    FontWeight::SEMIBOLD
+                } else {
+                    FontWeight::MEDIUM
+                })
+                .cursor_pointer()
+                .when(act && is_paused, |d| {
+                    d.bg(rgb_a(0xf59e0b, 0.18)).text_color(rgb(0xfbbf24))
+                })
+                .when(act && !is_paused, |d| {
+                    d.bg(c(t.card_hover)).text_color(c(t.text))
+                })
+                .when(!act, |d| {
+                    d.text_color(c(t.text_2))
+                        .hover(move |s| s.text_color(c(t.text)))
+                })
+                .on_click(move |_, w, cx| cb(Action::SetAlertDnd(dnd), w, cx))
+                .child(dnd.label()),
+        );
+    }
+
+    let mut reset_scope_bar = div()
+        .flex()
+        .gap(px(4.))
+        .p(px(3.))
+        .rounded(px(8.))
+        .bg(c(t.card_solid))
+        .border_1()
+        .border_color(c(t.stroke))
+        .when(!rule_reset_on || locked, |d| d.opacity(0.45));
+    for scope in AlertResetScope::ALL {
+        let act = rule_reset_scope == scope;
+        let cb = on_action.clone();
+        reset_scope_bar = reset_scope_bar.child(
+            div()
+                .id(gpui::ElementId::Name(
+                    format!("rst-scope-{}", scope.label()).into(),
+                ))
+                .flex_1()
+                .py(px(5.))
+                .rounded(px(6.))
+                .flex()
+                .items_center()
+                .justify_center()
+                .text_size(px(11.5))
+                .font_weight(if act {
+                    FontWeight::SEMIBOLD
+                } else {
+                    FontWeight::MEDIUM
+                })
+                .when(!locked && rule_reset_on, |d| d.cursor_pointer())
+                .when(act, |d| d.bg(c(t.card_hover)).text_color(c(t.text)))
+                .when(!act, |d| {
+                    d.text_color(c(t.text_2))
+                        .when(!locked && rule_reset_on, |d| {
+                            d.hover(move |s| s.text_color(c(t.text)))
+                        })
+                })
+                .when(!locked && rule_reset_on, |d| {
+                    d.on_click(move |_, w, cx| cb(Action::SetAlertResetScope(scope), w, cx))
+                })
+                .child(scope.label()),
+        );
+    }
+
+    body = body
+        .child(alert_window_row(
+            "5h",
+            "5h window",
+            rule_5h_on,
+            rule_5h_pct,
+            locked,
+            state.reduced_motion,
+            t,
+            move |w, cx| on_5h_tog(Action::ToggleAlert5h, w, cx),
+            move |v, w, cx| on_5h_sl(Action::SetAlert5hPct(v), w, cx),
+        ))
+        .child(alert_window_row(
+            "wk",
+            "Weekly window",
+            rule_wk_on,
+            rule_wk_pct,
+            locked,
+            state.reduced_motion,
+            t,
+            move |w, cx| on_wk_tog(Action::ToggleAlertWk, w, cx),
+            move |v, w, cx| on_wk_sl(Action::SetAlertWkPct(v), w, cx),
+        ))
+        .child(
+            div()
+                .flex()
+                .flex_col()
+                .gap(px(8.))
+                .pt(px(12.))
+                .border_t_1()
+                .border_color(c(t.stroke))
+                .when(locked, |d| d.opacity(0.45))
+                .child(
+                    div()
+                        .flex()
+                        .items_center()
+                        .justify_between()
+                        .gap(px(10.))
+                        .child(
+                            div()
+                                .flex()
+                                .flex_col()
+                                .gap(px(2.))
+                                .child(
+                                    div()
+                                        .text_size(px(12.5))
+                                        .font_weight(FontWeight::MEDIUM)
+                                        .text_color(c(t.text))
+                                        .child("Usage limit reset"),
+                                )
+                                .child(
+                                    div()
+                                        .text_size(px(11.))
+                                        .text_color(c(t.text_3))
+                                        .child("Notify when a window refills to 100%"),
+                                ),
+                        )
+                        .child(
+                            toggle_switch(
+                                "set-alert-reset",
+                                rule_reset_on,
+                                state.reduced_motion,
+                                t,
+                            )
+                            .when(!locked, |d| {
+                                d.on_click(move |_, w, cx| {
+                                    on_rst_tog(Action::ToggleAlertReset, w, cx)
+                                })
+                            }),
+                        ),
+                )
+                .child(reset_scope_bar),
+        )
+        .child(
+            div()
+                .flex()
+                .flex_col()
+                .gap(px(8.))
+                .pt(px(12.))
+                .border_t_1()
+                .border_color(c(t.stroke))
+                .child(
+                    div()
+                        .text_size(px(12.5))
+                        .text_color(c(t.text_2))
+                        .child("Pause alerts"),
+                )
+                .child(dnd_bar),
+        );
+
+    set_card(t)
+        .child(set_card_head(
+            ico_bell,
+            "Quota Alerts",
+            dnd_badge,
+            Some(alert_right.into_any_element()),
+            t,
+        ))
+        .child(
+            div()
+                .overflow_hidden()
+                .when(!state.alert_enabled, |d| d.opacity(0.38))
+                .child(body),
+        )
+}
+
+#[allow(clippy::too_many_arguments)]
+fn alert_window_row(
+    id_tag: &'static str,
+    label: &'static str,
+    enabled: bool,
+    pct: u8,
+    locked: bool,
+    reduced_motion: bool,
+    t: ShellTokens,
+    on_toggle: impl Fn(&mut gpui::Window, &mut gpui::App) + 'static,
+    on_slide: impl Fn(u8, &mut gpui::Window, &mut gpui::App) + 'static + Clone,
+) -> gpui::Div {
+    div()
+        .flex()
+        .flex_col()
+        .gap(px(8.))
+        .p(px(12.))
+        .rounded(px(10.))
+        .bg(rgb_a(t.text >> 8, 0.03))
+        .border_1()
+        .border_color(c(t.stroke))
+        .when(!enabled || locked, |d| d.opacity(0.45))
+        .child(
+            div()
+                .flex()
+                .items_center()
+                .justify_between()
+                .child(
+                    div()
+                        .flex()
+                        .items_center()
+                        .gap(px(9.))
+                        .child(
+                            toggle_switch(
+                                gpui::ElementId::Name(format!("al-sw-{id_tag}").into()),
+                                enabled,
+                                reduced_motion,
+                                t,
+                            )
+                            .when(!locked, |d| d.on_click(move |_, w, cx| on_toggle(w, cx))),
+                        )
+                        .child(
+                            div()
+                                .text_size(px(12.5))
+                                .font_weight(FontWeight::SEMIBOLD)
+                                .text_color(c(t.text))
+                                .child(label),
+                        ),
+                )
+                .child(
+                    div()
+                        .text_size(px(12.5))
+                        .font_weight(FontWeight::SEMIBOLD)
+                        .text_color(c(t.text))
+                        .child(format!("{pct}%")),
+                ),
+        )
+        .child(step_slider(
+            if id_tag == "5h" { "al-sl-5h" } else { "al-sl-wk" },
+            5,
+            95,
+            u16::from(pct),
+            10,
+            t,
+            move |v, w, cx| {
+                if !locked && enabled {
+                    on_slide(v as u8, w, cx);
+                }
+            },
+        ))
+}

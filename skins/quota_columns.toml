@@ -1,0 +1,7 @@
+id = "quota_columns"
+name = "Quota Columns"
+desc = "Side-by-side 5h/Weekly"
+category = "compact"
+width = 320.0
+stacked = true
+visualizer = "bars"

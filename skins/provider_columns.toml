@@ -1,0 +1,7 @@
+id = "provider_columns"
+name = "Provider Columns"
+desc = "Two-column split"
+category = "compact"
+width = 320.0
+stacked = false
+visualizer = "bars"

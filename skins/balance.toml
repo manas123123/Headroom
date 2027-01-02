@@ -1,0 +1,7 @@
+id = "balance"
+name = "Marker Rail"
+desc = "Range rail & needle"
+category = "minimal"
+width = 320.0
+stacked = false
+visualizer = "balance"

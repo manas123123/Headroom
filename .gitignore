@@ -2,3 +2,6 @@
 /.vs/
 /build-logs/
 *.pdb
+/design/
+/references/
+/planning/

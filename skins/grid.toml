@@ -1,0 +1,7 @@
+id = "grid"
+name = "Pixel Grid"
+desc = "4×25 bottom-up matrix"
+category = "data"
+width = 320.0
+stacked = false
+visualizer = "grid"

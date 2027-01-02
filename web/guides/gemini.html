@@ -1,0 +1,20 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Gemini &amp; Antigravity Setup Guide — Headroom</title>
+  <meta name="description" content="How to connect Antigravity (Gemini &amp; Claude pools) and Gemini Web/CLI to Headroom on Windows." />
+  <style>body{font-family:"Segoe UI",system-ui,sans-serif;background:#070708;color:#f4f4f6;line-height:1.65;max-width:760px;margin:0 auto;padding:36px 24px}a{color:#60cdff;text-decoration:none}code{background:#141418;border:1px solid rgba(255,255,255,.1);border-radius:6px;padding:2px 6px}.tip{background:rgba(74,222,128,.08);border:1px solid rgba(74,222,128,.3);padding:14px;border-radius:10px;margin:18px 0}h1{margin:16px 0 8px}h2{margin-top:28px}.muted{color:#9ca3af}</style>
+</head>
+<body>
+  <a href="../index.html">← Back to Headroom</a>
+  <h1>Gemini &amp; Antigravity Setup Guide</h1>
+  <p class="muted">Understand how Antigravity Gemini, Antigravity Claude, and Gemini Web/CLI connect.</p>
+  <div class="tip"><strong>Set up Antigravity once:</strong> Connecting the local Antigravity CLI (<code>agy</code>) automatically provides quota readings for <strong>both</strong> Antigravity Gemini models and Antigravity Claude models from one probe.</div>
+  <h2>Antigravity (Gemini &amp; Claude model pools)</h2>
+  <p>Ensure <code>agy</code> is installed and on your <code>PATH</code>. Headroom runs <code>agy usage --json</code> locally and separates Gemini and Claude quotas by model ID.</p>
+  <h2>Gemini Web / CLI (Optional separate account)</h2>
+  <p>If you track a separate Google account, Headroom reads <code>%USERPROFILE%\.gemini\oauth_creds.json</code> read-only to query remaining quota fractions and reset times.</p>
+</body>
+</html>

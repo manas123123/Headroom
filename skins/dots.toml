@@ -1,0 +1,7 @@
+id = "dots"
+name = "Dot Grid"
+desc = "2×10 fractional dots"
+category = "data"
+width = 320.0
+stacked = false
+visualizer = "dots"

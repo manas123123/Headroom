@@ -1,0 +1,7 @@
+id = "columns"
+name = "Trend Bars"
+desc = "Mini bar progression"
+category = "data"
+width = 320.0
+stacked = false
+visualizer = "columns"

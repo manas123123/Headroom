@@ -1,0 +1,7 @@
+id = "numerals"
+name = "Big Type"
+desc = "Oversized numerals"
+category = "minimal"
+width = 320.0
+stacked = false
+visualizer = "numerals"
