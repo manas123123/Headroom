@@ -1,179 +1,6 @@
 use std::{cell::RefCell, collections::HashMap, sync::Arc};
 
-use gpui::{
-    AnyElement, Bounds, Image, ImageFormat, PathBuilder, Pixels, Window, fill, img, point,
-    prelude::*, px, rgba, size,
-};
-
-pub fn norm_pt(b: Bounds<Pixels>, x: f32, y: f32) -> gpui::Point<Pixels> {
-    point(
-        b.origin.x + b.size.width * x,
-        b.origin.y + b.size.height * y,
-    )
-}
-
-#[allow(dead_code)]
-pub fn paint_polyline(
-    w: &mut Window,
-    b: Bounds<Pixels>,
-    pts: &[(f32, f32)],
-    stroke_px: f32,
-    color_rgba: u32,
-) {
-    if pts.len() < 2 {
-        return;
-    }
-    let mut pb = PathBuilder::stroke(px(stroke_px));
-    for (i, &(x, y)) in pts.iter().enumerate() {
-        let p = norm_pt(b, x, y);
-        if i == 0 {
-            pb.move_to(p);
-        } else {
-            pb.line_to(p);
-        }
-    }
-    if let Ok(path) = pb.build() {
-        w.paint_path(path, rgba(color_rgba));
-    }
-}
-
-#[allow(dead_code)]
-pub fn paint_dashed_line(
-    w: &mut Window,
-    b: Bounds<Pixels>,
-    x0: f32,
-    y0: f32,
-    x1: f32,
-    y1: f32,
-    stroke_px: f32,
-    color_rgba: u32,
-    dashes: usize,
-) {
-    let n = dashes.max(2);
-    let col = rgba(color_rgba);
-    // Use fast quads for axis-aligned dashed lines (avoids 4x MSAA path passes).
-    if (y1 - y0).abs() < 1e-4 {
-        let y = f32::from(b.origin.y) + f32::from(b.size.height) * y0 - stroke_px * 0.5;
-        let ox = f32::from(b.origin.x);
-        let bw = f32::from(b.size.width);
-        for i in 0..n {
-            let t0 = i as f32 / n as f32;
-            let t1 = ((i as f32 + 0.55) / n as f32).min(1.0);
-            let xa = x0 + (x1 - x0) * t0;
-            let xb = x0 + (x1 - x0) * t1;
-            let left = xa.min(xb);
-            let width = (xb - xa).abs() * bw;
-            if width > 0.25 {
-                w.paint_quad(fill(
-                    Bounds::new(
-                        point(px(ox + left * bw), px(y)),
-                        size(px(width), px(stroke_px)),
-                    ),
-                    col,
-                ));
-            }
-        }
-        return;
-    }
-    if (x1 - x0).abs() < 1e-4 {
-        let x = f32::from(b.origin.x) + f32::from(b.size.width) * x0 - stroke_px * 0.5;
-        let oy = f32::from(b.origin.y);
-        let bh = f32::from(b.size.height);
-        for i in 0..n {
-            let t0 = i as f32 / n as f32;
-            let t1 = ((i as f32 + 0.55) / n as f32).min(1.0);
-            let ya = y0 + (y1 - y0) * t0;
-            let yb = y0 + (y1 - y0) * t1;
-            let top = ya.min(yb);
-            let height = (yb - ya).abs() * bh;
-            if height > 0.25 {
-                w.paint_quad(fill(
-                    Bounds::new(
-                        point(px(x), px(oy + top * bh)),
-                        size(px(stroke_px), px(height)),
-                    ),
-                    col,
-                ));
-            }
-        }
-        return;
-    }
-    // Batch all diagonal dash segments into one path draw instead of N separate MSAA passes.
-    let mut pb = PathBuilder::stroke(px(stroke_px));
-    for i in 0..n {
-        let t0 = i as f32 / n as f32;
-        let t1 = ((i as f32 + 0.55) / n as f32).min(1.0);
-        pb.move_to(norm_pt(b, x0 + (x1 - x0) * t0, y0 + (y1 - y0) * t0));
-        pb.line_to(norm_pt(b, x0 + (x1 - x0) * t1, y0 + (y1 - y0) * t1));
-    }
-    if let Ok(path) = pb.build() {
-        w.paint_path(path, col);
-    }
-}
-
-#[allow(dead_code)]
-pub fn paint_filled_area(w: &mut Window, b: Bounds<Pixels>, pts: &[(f32, f32)], color_rgba: u32) {
-    if pts.len() < 2 {
-        return;
-    }
-    let mut pb = PathBuilder::fill();
-    pb.move_to(norm_pt(b, pts[0].0, 1.0));
-    for &(x, y) in pts {
-        pb.line_to(norm_pt(b, x, y));
-    }
-    pb.line_to(norm_pt(b, pts[pts.len() - 1].0, 1.0));
-    pb.close();
-    if let Ok(path) = pb.build() {
-        w.paint_path(path, rgba(color_rgba));
-    }
-}
-
-#[allow(dead_code)]
-pub fn paint_arc(
-    w: &mut Window,
-    b: Bounds<Pixels>,
-    fraction: f32,
-    stroke_px: f32,
-    radius_frac: f32,
-    color_rgba: u32,
-) {
-    let f = fraction.clamp(0.0, 1.0);
-    if f <= 0.001 {
-        return;
-    }
-    let samples = ((48.0 * f).ceil() as usize).max(4);
-    let mut pb = PathBuilder::stroke(px(stroke_px));
-    for i in 0..=samples {
-        let angle =
-            -std::f32::consts::FRAC_PI_2 + std::f32::consts::TAU * f * (i as f32 / samples as f32);
-        let p = norm_pt(
-            b,
-            0.5 + radius_frac * angle.cos(),
-            0.5 + radius_frac * angle.sin(),
-        );
-        if i == 0 {
-            pb.move_to(p);
-        } else {
-            pb.line_to(p);
-        }
-    }
-    if let Ok(path) = pb.build() {
-        w.paint_path(path, rgba(color_rgba));
-    }
-}
-
-#[allow(dead_code)]
-pub fn paint_ring_gauge(
-    w: &mut Window,
-    b: Bounds<Pixels>,
-    fraction: f32,
-    stroke_px: f32,
-    track_rgba: u32,
-    fill_rgba: u32,
-) {
-    paint_arc(w, b, 1.0, stroke_px, 0.40, track_rgba);
-    paint_arc(w, b, fraction, stroke_px, 0.40, fill_rgba);
-}
+use gpui::{AnyElement, Image, ImageFormat, img, prelude::*, px};
 
 #[derive(Clone, Copy, PartialEq, Eq, Hash)]
 struct RingKey {
@@ -244,7 +71,7 @@ pub fn external_arrow_icon(color_rgba: u32, size_px: f32) -> AnyElement {
     svg_icon(svg, size_px, size_px)
 }
 
-/// Renders and caches an inline SVG string at the given logical size (`resvg`-safe: no `rgba()`).
+/// Swaps `#RRGGBB` to `#BBGGRR` to compensate for GPUI 0.2.2 Windows SVG R/B channel swap.
 pub fn swap_svg_rb(svg: &str) -> String {
     let bytes = svg.as_bytes();
     let mut out = String::with_capacity(svg.len());
@@ -271,6 +98,7 @@ pub fn swap_svg_rb(svg: &str) -> String {
     out
 }
 
+/// Renders and caches an inline SVG string at the given logical size (`resvg`-safe: no `rgba()`).
 pub fn svg_icon(svg: String, width_px: f32, height_px: f32) -> AnyElement {
     thread_local! {
         static SVG_CACHE: RefCell<HashMap<String, Arc<Image>>> = RefCell::new(HashMap::new());
@@ -280,7 +108,6 @@ pub fn svg_icon(svg: String, width_px: f32, height_px: f32) -> AnyElement {
         if let Some(existing) = map.get(&svg) {
             return existing.clone();
         }
-        // GPUI 0.2.2 on Windows swaps R/B channels when rasterizing ImageFormat::Svg.
         let fixed = swap_svg_rb(&svg);
         let built = Arc::new(Image::from_bytes(ImageFormat::Svg, fixed.into_bytes()));
         if map.len() > 64 {
@@ -318,6 +145,7 @@ fn hash_f32_q(hash: &mut u64, v: f32) {
 }
 
 /// Builds a resvg-safe SVG for the Overview history line chart (5 grid lines + provider series).
+#[cfg(test)]
 pub fn history_chart_svg(
     series: &[(u32, Vec<(f32, f32)>)],
     grid_col: u32,
@@ -367,55 +195,7 @@ pub fn history_chart_svg(
     svg
 }
 
-/// Renders the Overview history line chart as a cached HiDPI SVG sprite (zero 4x MSAA paths).
-#[allow(dead_code)]
-pub fn history_chart_svg_el(
-    series: &[(u32, Vec<(f32, f32)>)],
-    grid_col: u32,
-    width_px: f32,
-    height_px: f32,
-    dpr: f32,
-) -> AnyElement {
-    thread_local! {
-        static HIST_CACHE: RefCell<HashMap<u64, Arc<Image>>> = RefCell::new(HashMap::new());
-    }
-    let w = width_px.clamp(120.0, 3200.0).round();
-    let h = height_px.clamp(40.0, 800.0).round();
-    let scale = dpr.clamp(1.0, 3.0);
-    let pw = (w * scale).round() as u32;
-    let ph = (h * scale).round() as u32;
-    let mut key = 0xcbf29ce484222325_u64;
-    fnv1a_step(&mut key, &pw.to_le_bytes());
-    fnv1a_step(&mut key, &ph.to_le_bytes());
-    fnv1a_step(&mut key, &grid_col.to_le_bytes());
-    for (col, pts) in series {
-        fnv1a_step(&mut key, &col.to_le_bytes());
-        fnv1a_step(&mut key, &(pts.len() as u32).to_le_bytes());
-        for &(x, y) in pts {
-            hash_f32_q(&mut key, x);
-            hash_f32_q(&mut key, y);
-        }
-    }
-    let image = HIST_CACHE.with(|cache| {
-        let mut map = cache.borrow_mut();
-        if let Some(existing) = map.get(&key) {
-            return existing.clone();
-        }
-        if map.len() >= 32 {
-            map.clear();
-        }
-        let svg = history_chart_svg(series, grid_col, w, h, scale);
-        let built = Arc::new(Image::from_bytes(ImageFormat::Svg, svg.into_bytes()));
-        map.insert(key, built.clone());
-        built
-    });
-    img(image)
-        .w_full()
-        .h_full()
-        .object_fit(gpui::ObjectFit::Fill)
-        .into_any_element()
-}
-
+#[cfg(test)]
 pub struct BurnDownSeriesSvg {
     pub color_rgba: u32,
     pub points: Vec<(f32, f32)>,
@@ -423,6 +203,7 @@ pub struct BurnDownSeriesSvg {
 }
 
 /// Builds a resvg-safe SVG for the Insights Burn-Down Forecast chart.
+#[cfg(test)]
 #[allow(clippy::too_many_arguments)]
 pub fn burndown_chart_svg(
     tracks: &[BurnDownSeriesSvg],
@@ -463,7 +244,6 @@ pub fn burndown_chart_svg(
             r#"<line x1="0" y1="{y:.2}" x2="{w:.0}" y2="{y:.2}" stroke="{grid_hex}" stroke-opacity="{grid_a:.3}" stroke-width="1"/>"#
         );
     }
-    // Alert zone fill + dashed threshold line
     let ay = alert_y.clamp(0.0, 1.0) * h;
     let ah = (h - ay).max(0.0);
     let _ = write!(
@@ -474,18 +254,15 @@ pub fn burndown_chart_svg(
         svg,
         r#"<line x1="0" y1="{ay:.2}" x2="{w:.0}" y2="{ay:.2}" stroke="{err_hex}" stroke-opacity="{err_a:.3}" stroke-width="1.2" stroke-dasharray="8 6"/>"#
     );
-    // Ideal linear pace diagonal
     let _ = write!(
         svg,
         r#"<line x1="0" y1="0" x2="{w:.0}" y2="{h:.0}" stroke="{ideal_hex}" stroke-opacity="{ideal_a:.3}" stroke-width="1.2" stroke-dasharray="8 6"/>"#
     );
-    // NOW vertical marker
     let nx = now_ratio.clamp(0.0, 1.0) * w;
     let _ = write!(
         svg,
         r#"<line x1="{nx:.2}" y1="0" x2="{nx:.2}" y2="{h:.0}" stroke="{now_hex}" stroke-opacity="{now_a:.3}" stroke-width="1.2"/>"#
     );
-    // Series fills, polylines, forecasts, and endpoint dots
     let max_x = (w - 4.0).max(4.0);
     let max_y = (h - 4.0).max(4.0);
     for tr in tracks {
@@ -494,7 +271,6 @@ pub fn burndown_chart_svg(
         }
         let (hex, alpha) = svg_hex_alpha(tr.color_rgba);
         let fill_a = (alpha * 0.14).clamp(0.0, 1.0);
-        // Area polygon
         let _ = write!(
             svg,
             r#"<polygon fill="{hex}" fill-opacity="{fill_a:.3}" points="{:.2},{h:.2} "#,
@@ -512,7 +288,6 @@ pub fn burndown_chart_svg(
         let lx = last.0.clamp(0.0, 1.0) * w;
         let ly = last.1.clamp(0.0, 1.0) * h;
         let _ = write!(svg, r#"{lx:.2},{h:.2}"/>"#);
-        // Solid actual polyline
         let _ = write!(
             svg,
             r#"<polyline fill="none" stroke="{hex}" stroke-opacity="{alpha:.3}" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" points=""#
@@ -529,7 +304,6 @@ pub fn burndown_chart_svg(
             );
         }
         svg.push_str(r#""/>"#);
-        // Forecast dashed line + projected endpoint marker clamped inside plot bounds
         if let Some((fx, fy)) = tr.forecast_end {
             let fpx = (fx.clamp(0.0, 1.0) * w).clamp(4.0, max_x);
             let fpy = (fy.clamp(0.0, 1.0) * h).clamp(4.0, max_y);
@@ -544,7 +318,6 @@ pub fn burndown_chart_svg(
                 (alpha * 0.90).clamp(0.0, 1.0)
             );
         }
-        // Now dot with outer card-solid ring
         let npx = lx.clamp(4.0, max_x);
         let npy = ly.clamp(4.0, max_y);
         let _ = write!(
@@ -558,95 +331,6 @@ pub fn burndown_chart_svg(
     }
     svg.push_str("</svg>");
     svg
-}
-
-/// Renders the Insights Burn-Down Forecast chart as a cached HiDPI SVG sprite (zero 4x MSAA paths).
-#[allow(clippy::too_many_arguments)]
-#[allow(dead_code)]
-pub fn burndown_chart_svg_el(
-    tracks: &[BurnDownSeriesSvg],
-    alert_y: f32,
-    now_ratio: f32,
-    grid_col: u32,
-    err_band: u32,
-    err_col: u32,
-    ideal_col: u32,
-    now_col: u32,
-    dot_ring_col: u32,
-    width_px: f32,
-    height_px: f32,
-    dpr: f32,
-) -> AnyElement {
-    thread_local! {
-        static BD_CACHE: RefCell<HashMap<u64, Arc<Image>>> = RefCell::new(HashMap::new());
-    }
-    let w = width_px.clamp(120.0, 3200.0).round();
-    let h = height_px.clamp(60.0, 800.0).round();
-    let scale = dpr.clamp(1.0, 3.0);
-    let pw = (w * scale).round() as u32;
-    let ph = (h * scale).round() as u32;
-    let mut key = 0xcbf29ce484222325_u64;
-    fnv1a_step(&mut key, &pw.to_le_bytes());
-    fnv1a_step(&mut key, &ph.to_le_bytes());
-    hash_f32_q(&mut key, alert_y);
-    hash_f32_q(&mut key, now_ratio);
-    for col in [
-        grid_col,
-        err_band,
-        err_col,
-        ideal_col,
-        now_col,
-        dot_ring_col,
-    ] {
-        fnv1a_step(&mut key, &col.to_le_bytes());
-    }
-    for tr in tracks {
-        fnv1a_step(&mut key, &tr.color_rgba.to_le_bytes());
-        fnv1a_step(&mut key, &(tr.points.len() as u32).to_le_bytes());
-        for &(x, y) in &tr.points {
-            hash_f32_q(&mut key, x);
-            hash_f32_q(&mut key, y);
-        }
-        match tr.forecast_end {
-            Some((fx, fy)) => {
-                fnv1a_step(&mut key, &[1]);
-                hash_f32_q(&mut key, fx);
-                hash_f32_q(&mut key, fy);
-            }
-            None => fnv1a_step(&mut key, &[0]),
-        }
-    }
-    let image = BD_CACHE.with(|cache| {
-        let mut map = cache.borrow_mut();
-        if let Some(existing) = map.get(&key) {
-            return existing.clone();
-        }
-        if map.len() >= 32 {
-            map.clear();
-        }
-        let svg = burndown_chart_svg(
-            tracks,
-            alert_y,
-            now_ratio,
-            grid_col,
-            err_band,
-            err_col,
-            ideal_col,
-            now_col,
-            dot_ring_col,
-            w,
-            h,
-            scale,
-        );
-        let built = Arc::new(Image::from_bytes(ImageFormat::Svg, svg.into_bytes()));
-        map.insert(key, built.clone());
-        built
-    });
-    img(image)
-        .w_full()
-        .h_full()
-        .object_fit(gpui::ObjectFit::Fill)
-        .into_any_element()
 }
 
 /// Builds a resvg-safe SVG for `SkinId::Lines` sparklines.
@@ -739,60 +423,6 @@ pub fn sparkline_svg_el(
 pub fn rgba_from_rgb(rgb24: u32, alpha: f32) -> u32 {
     let a = (alpha.clamp(0.0, 1.0) * 255.0).round() as u32;
     (rgb24 << 8) | a
-}
-
-/// Draws a crisp concave inverted fillet triangle with circular cutout for notch blending.
-#[allow(dead_code)]
-pub fn paint_concave_fillet(w: &mut Window, b: Bounds<Pixels>, corner: FilletCorner, rgb24: u32) {
-    let steps = 12usize;
-    let mut pb = PathBuilder::fill();
-    match corner {
-        FilletCorner::TopLeft => {
-            pb.move_to(norm_pt(b, 0.0, 0.0));
-            pb.line_to(norm_pt(b, 1.0, 0.0));
-            for i in 0..=steps {
-                let a = std::f32::consts::FRAC_PI_2 * (i as f32 / steps as f32);
-                pb.line_to(norm_pt(b, 1.0 - a.sin(), 1.0 - a.cos()));
-            }
-        }
-        FilletCorner::TopRight => {
-            pb.move_to(norm_pt(b, 1.0, 0.0));
-            pb.line_to(norm_pt(b, 1.0, 1.0));
-            for i in 0..=steps {
-                let a = std::f32::consts::FRAC_PI_2 * (i as f32 / steps as f32);
-                pb.line_to(norm_pt(b, a.cos(), 1.0 - a.sin()));
-            }
-        }
-        FilletCorner::BottomLeft => {
-            pb.move_to(norm_pt(b, 0.0, 1.0));
-            pb.line_to(norm_pt(b, 0.0, 0.0));
-            for i in 0..=steps {
-                let a = std::f32::consts::FRAC_PI_2 * (i as f32 / steps as f32);
-                pb.line_to(norm_pt(b, 1.0 - a.cos(), a.sin()));
-            }
-        }
-        FilletCorner::BottomRight => {
-            pb.move_to(norm_pt(b, 1.0, 1.0));
-            pb.line_to(norm_pt(b, 0.0, 1.0));
-            for i in 0..=steps {
-                let a = std::f32::consts::FRAC_PI_2 * (i as f32 / steps as f32);
-                pb.line_to(norm_pt(b, a.sin(), a.cos()));
-            }
-        }
-    }
-    pb.close();
-    if let Ok(path) = pb.build() {
-        w.paint_path(path, rgba(rgba_from_rgb(rgb24, 1.0)));
-    }
-}
-
-#[allow(dead_code)]
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub enum FilletCorner {
-    TopLeft,
-    TopRight,
-    BottomLeft,
-    BottomRight,
 }
 
 #[cfg(test)]

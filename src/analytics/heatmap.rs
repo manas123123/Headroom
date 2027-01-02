@@ -331,7 +331,7 @@ pub fn compute_yearly_heatmap(
         .map(|d| d.as_secs() as i64)
         .unwrap_or(0);
     let today_days = secs.div_euclid(86_400);
-    let today_dow = (today_days + 3).rem_euclid(7) as i64; // Mon=0..Sun=6
+    let today_dow = (today_days + 3).rem_euclid(7); // Mon=0..Sun=6
     let start_days = today_days - today_dow - 51 * 7;
 
     let mut cols = Vec::with_capacity(52);
