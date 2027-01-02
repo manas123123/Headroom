@@ -1045,8 +1045,10 @@ where
                         crate::tray::mark_drag_active_ms(120);
                         if !was_dragging && ctrl_move.is_dragging() {
                             on_start(w, cx);
+                            w.refresh();
+                        } else {
+                            w.request_animation_frame();
                         }
-                        w.refresh();
                     }
                     DragMoveOutcome::Reorder { from, to } => {
                         #[cfg(windows)]

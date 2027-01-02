@@ -55,8 +55,8 @@ pub fn render_provider_drag_ghost(
     let id = ProviderId(info.key);
     let e = info.elevation.clamp(0.0, 1.0);
     let border_col = lerp_rgb_rgba(t.stroke, t.accent, e);
-    let shadow_y = 3.0 + 13.0 * e;
-    let shadow_blur = 8.0 + 14.0 * e;
+    let shadow_y = 3.0 + 10.0 * e;
+    let shadow_blur = 8.0 + 10.0 * e;
     let shadow_alpha = 0.40 + 0.12 * e;
     let shadows = vec![gpui::BoxShadow {
         color: rgb_a(0x000000, shadow_alpha).into(),
