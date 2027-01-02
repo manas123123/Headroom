@@ -1,3 +1,13 @@
+#[allow(dead_code)]
+pub mod adapter;
+#[allow(dead_code)]
+pub mod antigravity;
+#[allow(dead_code)]
+pub mod claude;
+#[allow(dead_code)]
+pub mod codex;
+#[allow(dead_code)]
+pub mod gemini;
 pub mod registry;
 
 use crate::domain::{ConnectionState, ProviderId, ProviderMeta, QuotaWindow, Scenario};

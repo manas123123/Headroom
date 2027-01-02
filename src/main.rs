@@ -1,6 +1,7 @@
 #![cfg_attr(target_os = "windows", windows_subsystem = "windows")]
 
 mod analytics;
+mod auth;
 mod design;
 mod domain;
 mod providers;
