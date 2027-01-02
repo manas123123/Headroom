@@ -1,5 +1,6 @@
 mod hot_corner;
 mod icon;
+pub mod os_integration;
 mod pacer;
 mod placement;
 mod popup_window;

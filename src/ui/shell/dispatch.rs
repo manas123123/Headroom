@@ -291,7 +291,16 @@ impl HeadroomApp {
         };
 
         let is_drag_reorder = matches!(action, Action::ReorderProvider { .. });
+        let is_launch_toggle = matches!(action, Action::ToggleLaunchAtSignin);
         let effect = reduce(&mut self.state, action);
+        if is_launch_toggle {
+            #[cfg(windows)]
+            if let Err(err) =
+                crate::tray::os_integration::set_launch_at_signin(self.state.launch_at_signin)
+            {
+                self.state.notice = Some(format!("Could not update startup setting: {err}"));
+            }
+        }
         match effect {
             SideEffect::SyncTrayState => {
                 if !(is_drag_reorder
@@ -371,11 +380,26 @@ impl HeadroomApp {
             }
             SideEffect::StartUpdateCheck => {
                 cx.spawn(async move |this, cx| {
-                    cx.background_executor()
-                        .timer(std::time::Duration::from_millis(850))
+                    let result = cx
+                        .background_executor()
+                        .spawn(async {
+                            #[cfg(windows)]
+                            {
+                                crate::tray::os_integration::check_latest_github_release(
+                                    env!("CARGO_PKG_VERSION"),
+                                )
+                            }
+                            #[cfg(not(windows))]
+                            {
+                                Ok::<Option<String>, String>(None)
+                            }
+                        })
                         .await;
                     let _ = this.update(cx, |app, cx| {
                         app.state.update_state = UpdateState::UpToDate;
+                        if let Ok(Some(tag)) = result {
+                            app.state.notice = Some(format!("Update available: {tag}"));
+                        }
                         cx.notify();
                     });
                 })
