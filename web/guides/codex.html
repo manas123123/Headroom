@@ -1,0 +1,20 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>OpenAI Codex Setup Guide — Headroom</title>
+  <meta name="description" content="How to connect OpenAI Codex to Headroom on Windows using Codex CLI auth.json, OAuth, or API keys." />
+  <style>body{font-family:"Segoe UI",system-ui,sans-serif;background:#070708;color:#f4f4f6;line-height:1.65;max-width:760px;margin:0 auto;padding:36px 24px}a{color:#60cdff;text-decoration:none}code,pre{background:#141418;border:1px solid rgba(255,255,255,.1);border-radius:6px;padding:2px 6px}pre{padding:14px;overflow-x:auto}h1{margin:16px 0 8px}h2{margin-top:28px}.muted{color:#9ca3af}</style>
+</head>
+<body>
+  <a href="../index.html">← Back to Headroom</a>
+  <h1>OpenAI Codex Setup Guide</h1>
+  <p class="muted">Track your 5-hour rolling window, weekly limit, and credit balance.</p>
+  <h2>Option 1: Local Codex CLI (Recommended)</h2>
+  <p>Sign in once with the official Codex CLI. Headroom reads <code>%USERPROFILE%\.codex\auth.json</code> (or <code>$CODEX_HOME\auth.json</code>) strictly read-only and queries <code>/wham/usage</code>.</p>
+  <p>If you override the backend URL in <code>config.toml</code> via <code>chatgpt_base_url</code>, Headroom respects it automatically.</p>
+  <h2>Option 2: API Key / OAuth</h2>
+  <p>Paste an API key or use browser sign-in from the Providers tab. Headroom stores credentials securely in Windows Credential Manager.</p>
+</body>
+</html>

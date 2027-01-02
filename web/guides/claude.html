@@ -1,0 +1,18 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Claude Code Setup Guide — Headroom</title>
+  <meta name="description" content="How to track Claude Code 5-hour and weekly usage limits in Headroom on Windows without invalidating your CLI session." />
+  <style>body{font-family:"Segoe UI",system-ui,sans-serif;background:#070708;color:#f4f4f6;line-height:1.65;max-width:760px;margin:0 auto;padding:36px 24px}a{color:#60cdff;text-decoration:none}code{background:#141418;border:1px solid rgba(255,255,255,.1);border-radius:6px;padding:2px 6px}.note{background:rgba(245,158,11,.1);border:1px solid rgba(245,158,11,.35);padding:14px;border-radius:10px;margin:18px 0}h1{margin:16px 0 8px}h2{margin-top:28px}.muted{color:#9ca3af}</style>
+</head>
+<body>
+  <a href="../index.html">← Back to Headroom</a>
+  <h1>Claude Code Setup Guide</h1>
+  <p class="muted">Track your shared 5-hour session and weekly caps across Claude Web, Desktop, and Claude Code.</p>
+  <h2>Option 1: Local Claude Code Session (Recommended)</h2>
+  <p>Sign in with <code>claude /login</code>. Headroom reads <code>%USERPROFILE%\.claude\.credentials.json</code> strictly read-only and queries Anthropic's OAuth usage endpoint.</p>
+  <div class="note"><strong>Why Headroom never refreshes Claude Code's token:</strong> Anthropic uses single-use rotating refresh tokens. Headroom keeps your CLI credentials strictly read-only so it never logs you out of Claude Code. If it expires, simply run <code>claude /login</code> again.</div>
+</body>
+</html>

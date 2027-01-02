@@ -1,0 +1,80 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Headroom — Always-On AI Quota Monitor for Windows</title>
+  <meta name="description" content="Track Codex, Claude Code, Antigravity, and Gemini quotas in your Windows taskbar and tray. Native Rust + GPUI, 100% local, zero cloud, sub-1% idle CPU." />
+  <meta property="og:title" content="Headroom — AI Quota Monitor for Windows" />
+  <meta property="og:description" content="100% local Windows desktop app for Codex, Claude Code, Antigravity, and Gemini usage limits. Built with Rust and GPUI." />
+  <meta property="og:type" content="website" />
+  <meta name="twitter:card" content="summary_large_image" />
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "SoftwareApplication",
+    "name": "Headroom",
+    "operatingSystem": "Windows 10, Windows 11",
+    "applicationCategory": "DeveloperApplication",
+    "offers": { "@type": "Offer", "price": "0", "priceCurrency": "USD" }
+  }
+  </script>
+  <style>
+    :root { --bg: #070708; --card: #111114; --stroke: rgba(255,255,255,0.09); --text: #f4f4f6; --muted: #9ca3af; --accent: #60cdff; }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body { font-family: "Segoe UI Variable", "Segoe UI", system-ui, sans-serif; background: radial-gradient(circle at 50% 0%, #111827 0%, var(--bg) 52%); color: var(--text); line-height: 1.6; }
+    .wrap { max-width: 1040px; margin: 0 auto; padding: 28px 24px 80px; }
+    nav { display: flex; justify-content: space-between; align-items: center; padding-bottom: 48px; }
+    nav a { color: var(--muted); text-decoration: none; font-size: 14px; margin-left: 20px; }
+    nav a:hover { color: var(--text); }
+    .brand { font-weight: 700; font-size: 17px; color: var(--text); margin-left: 0; }
+    .hero { text-align: center; padding: 36px 0 56px; }
+    .pill { display: inline-block; padding: 4px 12px; border-radius: 999px; font-size: 12px; color: #4ade80; border: 1px solid rgba(74,222,128,0.28); background: rgba(74,222,128,0.08); margin-bottom: 20px; }
+    h1 { font-size: clamp(36px, 5vw, 56px); line-height: 1.1; letter-spacing: -0.03em; margin-bottom: 18px; }
+    .lead { max-width: 640px; margin: 0 auto 30px; color: var(--muted); font-size: 18px; }
+    .cta-row { display: flex; gap: 12px; justify-content: center; flex-wrap: wrap; }
+    .btn { padding: 12px 22px; border-radius: 10px; font-size: 14px; font-weight: 600; text-decoration: none; border: 1px solid var(--stroke); color: var(--text); background: var(--card); }
+    .btn.primary { background: var(--text); color: #09090b; border-color: transparent; }
+    .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 16px; margin-top: 40px; }
+    .card { background: var(--card); border: 1px solid var(--stroke); border-radius: 14px; padding: 22px; }
+    .card h3 { font-size: 16px; margin-bottom: 8px; }
+    .card p { font-size: 14px; color: var(--muted); }
+    footer { margin-top: 64px; padding-top: 24px; border-top: 1px solid var(--stroke); display: flex; justify-content: space-between; flex-wrap: wrap; gap: 12px; color: var(--muted); font-size: 13px; }
+    footer a { color: var(--muted); text-decoration: none; }
+    footer a:hover { color: var(--text); }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <nav>
+      <a class="brand" href="./index.html">Headroom</a>
+      <div>
+        <a href="./guides/codex.html">Codex</a>
+        <a href="./guides/claude.html">Claude</a>
+        <a href="./guides/gemini.html">Gemini</a>
+        <a href="./guides/troubleshooting.html">Troubleshooting</a>
+        <a href="./privacy.html">Privacy</a>
+      </div>
+    </nav>
+    <section class="hero">
+      <div class="pill">Native Rust + GPUI · 100% Local · Windows 10/11</div>
+      <h1>Your AI quota headroom,<br/>always one glance away.</h1>
+      <p class="lead">Track OpenAI Codex, Claude Code, Antigravity (Gemini &amp; Claude pools), and Gemini Web right from your Windows taskbar and system tray. Zero Electron bloat, zero cloud relay.</p>
+      <div class="cta-row">
+        <a class="btn primary" href="https://github.com/manas123123/Headroom/releases/latest">Download for Windows</a>
+        <a class="btn" href="https://github.com/manas123123/Headroom">View on GitHub</a>
+      </div>
+    </section>
+    <section class="grid">
+      <div class="card"><h3>Zero-Friction Local Auth</h3><p>Auto-detects existing local CLI sessions read-only — no passwords, no cloud proxy, no invalidated tokens.</p></div>
+      <div class="card"><h3>Contributor Themes &amp; Skins</h3><p>Every theme and skin is a standalone TOML file. Customize or share presets without editing Rust code.</p></div>
+      <div class="card"><h3>Taskbar &amp; Hot Corner</h3><p>Pin a minimal readout pill to your taskbar or glide into any screen corner for an instant floating popup.</p></div>
+      <div class="card"><h3>Ultra-Low Footprint</h3><p>Single ~9 MB native binary, SQLite local history, event-driven tray idle loop, and smooth 60 FPS drag-and-drop.</p></div>
+    </section>
+    <footer>
+      <span>Headroom — Local-first AI quota monitor for Windows.</span>
+      <span><a href="./guides/troubleshooting.html">Help</a> · <a href="./privacy.html">Privacy</a> · <a href="https://github.com/manas123123/Headroom">GitHub</a></span>
+    </footer>
+  </div>
+</body>
+</html>
