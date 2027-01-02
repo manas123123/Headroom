@@ -1064,19 +1064,7 @@ fn interactive_monitor(
         .border_1()
         .border_color(c(t.stroke_strong))
         .overflow_hidden()
-        .when(!enabled, |d| d.opacity(0.42))
-        .child(
-            div()
-                .absolute()
-                .left_0()
-                .right_0()
-                .bottom_0()
-                .h(px(16.))
-                .rounded_b(px(9.))
-                .border_t_1()
-                .border_color(c(t.stroke))
-                .bg(c(t.card_solid)),
-        );
+        .when(!enabled, |d| d.opacity(0.42));
 
     for pos in HotPosition::ALL {
         let active = selected == pos;
@@ -1119,6 +1107,7 @@ fn interactive_monitor(
                 .h(px(34.))
                 .border_t_0()
                 .border_l_0()
+                .rounded_tl(px(9.))
                 .rounded_br(px(10.))
                 .into_any_element(),
             HotPosition::TopCenter => div()
@@ -1138,12 +1127,13 @@ fn interactive_monitor(
                 .h(px(34.))
                 .border_t_0()
                 .border_r_0()
+                .rounded_tr(px(9.))
                 .rounded_bl(px(10.))
                 .into_any_element(),
             HotPosition::MiddleLeft => div()
                 .absolute()
                 .top_0()
-                .bottom(px(16.))
+                .bottom_0()
                 .left_0()
                 .flex()
                 .items_center()
@@ -1152,7 +1142,7 @@ fn interactive_monitor(
             HotPosition::MiddleRight => div()
                 .absolute()
                 .top_0()
-                .bottom(px(16.))
+                .bottom_0()
                 .right_0()
                 .flex()
                 .items_center()
@@ -1160,17 +1150,18 @@ fn interactive_monitor(
                 .into_any_element(),
             HotPosition::BottomLeft => z
                 .absolute()
-                .bottom(px(16.))
+                .bottom_0()
                 .left_0()
                 .w(px(58.))
                 .h(px(34.))
                 .border_l_0()
                 .border_b_0()
+                .rounded_bl(px(9.))
                 .rounded_tr(px(10.))
                 .into_any_element(),
             HotPosition::BottomCenter => div()
                 .absolute()
-                .bottom(px(16.))
+                .bottom_0()
                 .left_0()
                 .right_0()
                 .flex()
@@ -1179,12 +1170,13 @@ fn interactive_monitor(
                 .into_any_element(),
             HotPosition::BottomRight => z
                 .absolute()
-                .bottom(px(16.))
+                .bottom_0()
                 .right_0()
                 .w(px(58.))
                 .h(px(34.))
                 .border_r_0()
                 .border_b_0()
+                .rounded_br(px(9.))
                 .rounded_tl(px(10.))
                 .into_any_element(),
         };

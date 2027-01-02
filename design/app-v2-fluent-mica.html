@@ -1183,15 +1183,15 @@ input[type="range"] { width: 100%; accent-color: var(--accent); cursor: pointer;
 .stlab-layout-grid { flex: 1; min-height: 0; display: grid; grid-template-columns: minmax(260px, 0.92fr) minmax(0, 1.08fr); gap: 14px; align-items: stretch; }
 .stlab-layout-grid .studio-hot-body { height: 100%; }
 .stlab-layout-grid .monitor { height: 100%; aspect-ratio: auto; width: 100%; }
-.stlab-layout-grid .mon-tb { height: 16px; }
+.stlab-layout-grid .mon-tb { display: none; }
 .stlab-layout-grid .ez.top-left     { width: 68px; height: 38px; border-radius: 0 0 12px 0; }
 .stlab-layout-grid .ez.top-center   { width: 104px; height: 32px; border-radius: 0 0 12px 12px; }
 .stlab-layout-grid .ez.top-right    { width: 68px; height: 38px; border-radius: 0 0 0 12px; }
-.stlab-layout-grid .ez.middle-left  { top: calc(50% - 8px); width: 34px; height: 76px; border-radius: 0 12px 12px 0; }
-.stlab-layout-grid .ez.middle-right { top: calc(50% - 8px); width: 34px; height: 76px; border-radius: 12px 0 0 12px; }
-.stlab-layout-grid .ez.bottom-left  { bottom: 16px; width: 68px; height: 38px; border-radius: 0 12px 0 0; }
-.stlab-layout-grid .ez.bottom-center{ bottom: 16px; width: 104px; height: 32px; border-radius: 12px 12px 0 0; }
-.stlab-layout-grid .ez.bottom-right { bottom: 16px; width: 68px; height: 38px; border-radius: 12px 0 0 0; }
+.stlab-layout-grid .ez.middle-left  { top: 50%; width: 34px; height: 76px; border-radius: 0 12px 12px 0; }
+.stlab-layout-grid .ez.middle-right { top: 50%; width: 34px; height: 76px; border-radius: 12px 0 0 12px; }
+.stlab-layout-grid .ez.bottom-left  { bottom: 0; width: 68px; height: 38px; border-radius: 0 12px 0 0; }
+.stlab-layout-grid .ez.bottom-center{ bottom: 0; width: 104px; height: 32px; border-radius: 12px 12px 0 0; }
+.stlab-layout-grid .ez.bottom-right { bottom: 0; width: 68px; height: 38px; border-radius: 12px 0 0 0; }
 .stlab-fmt-list {
   display: flex; flex-direction: column; border-radius: 10px;
   background: var(--card-solid); border: 1px solid var(--stroke); overflow: hidden;
