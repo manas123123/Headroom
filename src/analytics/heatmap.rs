@@ -408,3 +408,74 @@ pub fn compute_yearly_heatmap(
         peak_label,
     }
 }
+
+/// Builds the 52-week heatmap strictly from real recorded `day_index -> max_used_pct` buckets.
+/// Days without recorded snapshots stay at `0` (blank) — never fabricated.
+pub fn compute_yearly_heatmap_from_daily(
+    daily_used: &std::collections::HashMap<i64, u32>,
+    no_history: bool,
+) -> YearlyHeatmap {
+    let secs = std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .map(|d| d.as_secs() as i64)
+        .unwrap_or(0);
+    let today_days = secs.div_euclid(86_400);
+    let today_dow = (today_days + 3).rem_euclid(7); // Mon=0..Sun=6
+    let start_days = today_days - today_dow - 51 * 7;
+
+    let mut cols = Vec::with_capacity(52);
+    let mut month_labels = Vec::new();
+    let mut last_month = 0u32;
+    let mut peak_pct = 0u32;
+    let mut peak_label = "—".to_string();
+
+    for w in 0..52usize {
+        let week_start = start_days + (w as i64) * 7;
+        let (_, wm, _) = civil_from_days(week_start);
+        if wm != last_month {
+            month_labels.push((w, month_short(wm)));
+            last_month = wm;
+        }
+        let mut col = Vec::with_capacity(7);
+        for d in 0..7usize {
+            let day = week_start + d as i64;
+            let (yy, mm, dd) = civil_from_days(day);
+            let is_future = day > today_days;
+            let is_today = day == today_days;
+            let pct = if is_future || no_history {
+                0
+            } else {
+                daily_used.get(&day).copied().unwrap_or(0)
+            };
+            let level = match pct {
+                0 => 0,
+                1..=15 => 1,
+                16..=35 => 2,
+                36..=55 => 3,
+                56..=75 => 4,
+                76..=90 => 5,
+                _ => 6,
+            };
+            let label = format!("{} {dd}", month_short(mm));
+            if !is_future && pct > peak_pct {
+                peak_pct = pct;
+                peak_label = label.clone();
+            }
+            col.push(YearlyHmCell {
+                key: format!("{yy}-{mm:02}-{dd:02}"),
+                label,
+                pct,
+                level,
+                is_future,
+                is_today,
+            });
+        }
+        cols.push(col);
+    }
+
+    YearlyHeatmap {
+        cols,
+        month_labels,
+        peak_label,
+    }
+}

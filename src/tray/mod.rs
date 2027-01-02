@@ -254,6 +254,8 @@ pub fn run(cx: &mut App) {
                     let mut next = cx.global::<TrayState>().0.clone();
                     let _ = reduce(&mut next, Action::ApplyLiveSnapshot(snap));
                     cx.set_global(TrayState(next));
+                    crate::ui::pages::overview::clear_cache();
+                    crate::ui::pages::insights::clear_cache();
                     if let Some(win) = cx.try_global::<FullWindow>().map(|w| w.0) {
                         let _ = win.update(cx, |view, _, cx| {
                             let _ = reduce(&mut view.state, Action::ApplyLiveSnapshot(snap));

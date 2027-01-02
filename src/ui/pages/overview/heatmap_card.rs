@@ -1,8 +1,12 @@
 use crate::{
-    analytics::heatmap::{YEARLY_HM_COLORS, YearlyHeatmap, compute_yearly_heatmap},
+    analytics::heatmap::{
+        YEARLY_HM_COLORS, YearlyHeatmap, compute_yearly_heatmap_from_daily,
+    },
+    auth::now_epoch_secs,
     design::{ShellTokens, c, dur_ms, rgb_a},
     domain::ProviderId,
     state::{Action, AppState},
+    storage::{DbHandle, history_repo::daily_max_used},
     ui::components::f_card,
 };
 use gpui::{
@@ -37,7 +41,31 @@ fn cached_yearly_heatmap(
         {
             return hm.clone();
         }
-        let built = Arc::new(compute_yearly_heatmap(inputs, history_cleared));
+        let built = if history_cleared || inputs.is_empty() {
+            Arc::new(compute_yearly_heatmap_from_daily(
+                &std::collections::HashMap::new(),
+                true,
+            ))
+        } else {
+            let pids: Vec<usize> = inputs.iter().map(|(id, _)| id.0).collect();
+            let since = now_epoch_secs() - 370 * 86_400;
+            let mut daily = DbHandle::open_default()
+                .ok()
+                .and_then(|db| daily_max_used(&db, &pids, since).ok())
+                .unwrap_or_default();
+            // Reflect the latest live reading for today immediately even before the next poll.
+            let today = now_epoch_secs().div_euclid(86_400);
+            for &(_, rem_opt) in inputs {
+                if let Some(rem) = rem_opt {
+                    let used = 100u32.saturating_sub(u32::from(rem));
+                    daily
+                        .entry(today)
+                        .and_modify(|cur| *cur = (*cur).max(used))
+                        .or_insert(used);
+                }
+            }
+            Arc::new(compute_yearly_heatmap_from_daily(&daily, false))
+        };
         *slot = Some((inputs.to_vec(), history_cleared, built.clone()));
         built
     })

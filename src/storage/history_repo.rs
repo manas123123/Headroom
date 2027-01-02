@@ -79,6 +79,39 @@ pub fn clear_history(db: &DbHandle) -> Result<usize> {
     db.conn().execute("DELETE FROM quota_snapshots", [])
 }
 
+/// Returns `day_epoch_index -> max_used_pct` (`100 - remaining`) for the given providers.
+/// Days with no recorded snapshots are omitted (never fabricated).
+pub fn daily_max_used(
+    db: &DbHandle,
+    provider_ids: &[usize],
+    since_epoch: i64,
+) -> Result<std::collections::HashMap<i64, u32>> {
+    use std::collections::HashMap;
+    let mut map: HashMap<i64, u32> = HashMap::new();
+    if provider_ids.is_empty() {
+        return Ok(map);
+    }
+    let mut stmt = db.conn().prepare(
+        "SELECT captured_at, remaining
+         FROM quota_snapshots
+         WHERE provider_id = ?1 AND remaining IS NOT NULL AND captured_at >= ?2",
+    )?;
+    for &pid in provider_ids {
+        let rows = stmt.query_map(params![pid as i64, since_epoch], |row| {
+            Ok((row.get::<_, i64>(0)?, row.get::<_, i64>(1)?))
+        })?;
+        for r in rows {
+            let (ts, rem) = r?;
+            let day = ts.div_euclid(86_400);
+            let used = 100u32.saturating_sub(rem.clamp(0, 100) as u32);
+            map.entry(day)
+                .and_modify(|cur| *cur = (*cur).max(used))
+                .or_insert(used);
+        }
+    }
+    Ok(map)
+}
+
 fn map_snapshot_row(row: &rusqlite::Row<'_>) -> rusqlite::Result<SnapshotRow> {
     Ok(SnapshotRow {
         provider_id: row.get::<_, i64>(0)? as usize,
