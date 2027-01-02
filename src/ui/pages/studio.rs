@@ -8,7 +8,7 @@ use crate::{
     },
     ui::components::{
         BtnSize, BtnVariant, f_btn, f_card, page_title, seg_btn, seg_group, step_slider,
-        toggle_switch, zebra_well, zebra_well_bold,
+        toggle_switch, zebra_well_bold, zebra_well_stage,
     },
 };
 use gpui::{Animation, AnimationExt, AnyElement, FontWeight, div, ease_out_quint, prelude::*, px, rgb};
@@ -53,9 +53,7 @@ pub fn render_studio(
     };
     let est_h = 64.0 + rows_on_page as f32 * 96.0 + if total_pages > 1 { 26.0 } else { 0.0 };
     let fit_scale = (276.0 / est_h).clamp(0.45, 1.0);
-    let mut stage_state = state.clone();
-    stage_state.popup_scale =
-        ((state.popup_scale as f32 * fit_scale).round().clamp(52.0, 125.0)) as u16;
+    let stage_scale = (state.popup_scale as f32 * fit_scale / 100.0).clamp(0.52, 1.25);
 
     let mut popups_row = div()
         .id("st-popups-row")
@@ -69,10 +67,8 @@ pub fn render_studio(
         .gap(px(14.));
     if total_pages > 1 {
         for p_idx in 0..total_pages {
-            let mut page_state = stage_state.clone();
-            page_state.popup_page = p_idx;
             popups_row = popups_row.child(render_popup(
-                &page_state,
+                state,
                 PopupOpts {
                     skin: state.skin,
                     live: true,
@@ -83,6 +79,9 @@ pub fn render_studio(
                     id_prefix: "st-live",
                     max_width: Some(292.),
                     fill_window: false,
+                    scale_override: Some(stage_scale),
+                    theme_override: None,
+                    page_override: Some(p_idx),
                 },
                 on_action.clone(),
             ));
@@ -94,7 +93,7 @@ pub fn render_studio(
             310.
         };
         popups_row = popups_row.child(render_popup(
-            &stage_state,
+            state,
             PopupOpts {
                 skin: state.skin,
                 live: true,
@@ -105,6 +104,9 @@ pub fn render_studio(
                 id_prefix: "st-live",
                 max_width: Some(single_w),
                 fill_window: false,
+                scale_override: Some(stage_scale),
+                theme_override: None,
+                page_override: None,
             },
             on_action.clone(),
         ));
@@ -276,7 +278,7 @@ pub fn render_studio(
                 ),
         )
         .child(
-            zebra_well(t)
+            zebra_well_stage(t)
                 .rounded_none()
                 .border_0()
                 .h(px(370.))
@@ -496,10 +498,6 @@ fn render_themes_dock(
     for tid in themes {
         let active = state.theme_id == tid;
         let cb = on_action.clone();
-        let mut preview_state = state.clone();
-        preview_state.theme_id = tid;
-        preview_state.popup_page = 0;
-        preview_state.popup_scale = 84;
 
         strip = strip.child(
             div()
@@ -539,7 +537,7 @@ fn render_themes_dock(
                         .justify_center()
                         .overflow_hidden()
                         .child(render_popup(
-                            &preview_state,
+                            state,
                             PopupOpts {
                                 skin: SkinId::Inline,
                                 live: false,
@@ -550,6 +548,9 @@ fn render_themes_dock(
                                 id_prefix: "th-prev",
                                 max_width: Some(252.),
                                 fill_window: false,
+                                scale_override: Some(0.84),
+                                theme_override: Some(tid),
+                                page_override: Some(0),
                             },
                             on_action.clone(),
                         )),
@@ -792,25 +793,24 @@ fn render_skins_dock(
                         .items_center()
                         .justify_center()
                         .overflow_hidden()
-                        .child({
-                            let mut sk_state = state.clone();
-                            sk_state.popup_scale = 80;
-                            render_popup(
-                                &sk_state,
-                                PopupOpts {
-                                    skin: sk,
-                                    live: false,
-                                    interactive: false,
-                                    fillets: None,
-                                    external_fillets: false,
-                                    scaled: true,
-                                    id_prefix: "sk-prev",
-                                    max_width: None,
-                                    fill_window: false,
-                                },
-                                on_action.clone(),
-                            )
-                        }),
+                        .child(render_popup(
+                            state,
+                            PopupOpts {
+                                skin: sk,
+                                live: false,
+                                interactive: false,
+                                fillets: None,
+                                external_fillets: false,
+                                scaled: true,
+                                id_prefix: "sk-prev",
+                                max_width: None,
+                                fill_window: false,
+                                scale_override: Some(0.80),
+                                theme_override: None,
+                                page_override: None,
+                            },
+                            on_action.clone(),
+                        )),
                 ),
         );
     }

@@ -30,6 +30,9 @@ pub struct PopupOpts<'a> {
     pub id_prefix: &'a str,
     pub max_width: Option<f32>,
     pub fill_window: bool,
+    pub scale_override: Option<f32>,
+    pub theme_override: Option<crate::domain::ThemeId>,
+    pub page_override: Option<usize>,
 }
 
 pub fn render_popup(
@@ -37,9 +40,13 @@ pub fn render_popup(
     opts: PopupOpts<'_>,
     on_action: impl Fn(Action, &mut gpui::Window, &mut gpui::App) + 'static + Clone,
 ) -> AnyElement {
-    let theme = state.active_theme();
+    let theme = opts
+        .theme_override
+        .map_or_else(|| state.active_theme(), |tid| crate::design::popup_theme(tid, state.custom_theme));
     let sample = !opts.live;
-    let scale = if opts.scaled {
+    let scale = if let Some(s_ov) = opts.scale_override {
+        s_ov
+    } else if opts.scaled {
         state.popup_scale as f32 / 100.0
     } else {
         1.0
@@ -55,7 +62,7 @@ pub fn render_popup(
     let cur_page = if sample {
         0
     } else {
-        state.popup_page.min(total_pages - 1)
+        opts.page_override.unwrap_or(state.popup_page).min(total_pages - 1)
     };
     let ids: &[ProviderId] = if sample {
         &all_ids
@@ -96,6 +103,7 @@ pub fn render_popup(
                     state,
                     id,
                     &opts,
+                    theme,
                     scale,
                     true,
                     card_inner_w,
@@ -127,6 +135,7 @@ pub fn render_popup(
                 state,
                 id,
                 &opts,
+                theme,
                 scale,
                 false,
                 card_inner_w,
@@ -172,9 +181,9 @@ pub fn render_popup(
                 .border_1()
                 .border_color(rgb_a(theme.text, 0.14))
                 .shadow(vec![gpui::BoxShadow {
-                    color: rgb_a(0x0000_00, 0.55).into(),
-                    offset: gpui::point(px(0.), px(10.)),
-                    blur_radius: px(28.),
+                    color: rgb_a(0x0000_00, 0.48).into(),
+                    offset: gpui::point(px(0.), px(6.)),
+                    blur_radius: px(14.),
                     spread_radius: px(0.),
                 }])
         })
@@ -440,13 +449,13 @@ fn render_provider_card(
     state: &AppState,
     id: ProviderId,
     opts: &PopupOpts<'_>,
+    theme: crate::domain::PopupTheme,
     scale: f32,
     two_col: bool,
     card_inner_w: f32,
     on_action: &(impl Fn(Action, &mut gpui::Window, &mut gpui::App) + 'static + Clone),
 ) -> AnyElement {
     let s = |v: f32| px(v * scale);
-    let theme = state.active_theme();
     let sample = !opts.live;
     let meta = registry::get(id).meta;
     let conn = if sample {

@@ -1,7 +1,7 @@
 use crate::{
-    analytics::heatmap::{YEARLY_HM_COLORS, compute_yearly_heatmap},
+    analytics::heatmap::{YEARLY_HM_COLORS, YearlyHeatmap, compute_yearly_heatmap},
     design::{ShellTokens, c, dur_ms, rgb_a},
-    domain::{Page, StudioTab, format_display_summary},
+    domain::{Page, ProviderId, StudioTab, format_display_summary},
     providers::registry,
     state::{Action, AppState},
     surfaces::{
@@ -13,7 +13,37 @@ use crate::{
         zebra_well,
     },
 };
-use gpui::{Animation, AnimationExt, AnyElement, FontWeight, div, ease_out_quint, prelude::*, px, rgb};
+use gpui::{
+    Animation, AnimationExt, AnyElement, Bounds, FontWeight, Pixels, canvas, div, ease_out_quint,
+    fill, point, prelude::*, px, rgb, size,
+};
+use std::{
+    cell::{Cell, RefCell},
+    rc::Rc,
+    sync::Arc,
+};
+
+fn cached_yearly_heatmap(
+    inputs: &[(ProviderId, Option<u8>)],
+    history_cleared: bool,
+) -> Arc<YearlyHeatmap> {
+    thread_local! {
+        static HM_CACHE: RefCell<Option<(Vec<(ProviderId, Option<u8>)>, bool, Arc<YearlyHeatmap>)>> =
+            const { RefCell::new(None) };
+    }
+    HM_CACHE.with(|cache| {
+        let mut slot = cache.borrow_mut();
+        if let Some((prev_in, prev_clr, hm)) = slot.as_ref()
+            && *prev_clr == history_cleared
+            && prev_in.as_slice() == inputs
+        {
+            return hm.clone();
+        }
+        let built = Arc::new(compute_yearly_heatmap(inputs, history_cleared));
+        *slot = Some((inputs.to_vec(), history_cleared, built.clone()));
+        built
+    })
+}
 
 pub fn render_overview(
     state: &AppState,
@@ -192,7 +222,6 @@ pub fn render_overview(
                 .flex_1()
                 .h_full()
                 .min_w_0()
-                .overflow_hidden()
                 .gap(px(12.))
                 .p(px(16.))
                 .child(
@@ -254,11 +283,8 @@ pub fn render_overview(
                                 + rows_on_page as f32 * 96.0
                                 + if total_pages > 1 { 26.0 } else { 0.0 };
                             let fit_scale = (304.0 / est_h).clamp(0.45, 1.0);
-                            let mut ov_state = state.clone();
-                            ov_state.popup_scale =
-                                ((fit_scale * 100.0).round().clamp(55.0, 100.0)) as u16;
                             render_popup(
-                                &ov_state,
+                                state,
                                 PopupOpts {
                                     skin: state.skin,
                                     live: true,
@@ -269,6 +295,9 @@ pub fn render_overview(
                                     id_prefix: "ov-prev",
                                     max_width: Some(300.),
                                     fill_window: false,
+                                    scale_override: Some(fit_scale.clamp(0.55, 1.0)),
+                                    theme_override: None,
+                                    page_override: None,
                                 },
                                 on_action.clone(),
                             )
@@ -288,7 +317,6 @@ pub fn render_overview(
                         .id("ov-bento-readout")
                         .flex_1()
                         .min_h_0()
-                        .overflow_hidden()
                         .gap(px(10.))
                         .p(px(16.))
                         .child(
@@ -347,7 +375,6 @@ pub fn render_overview(
                         .id("ov-bento-hotcorner")
                         .flex_1()
                         .min_h_0()
-                        .overflow_hidden()
                         .gap(px(10.))
                         .p(px(16.))
                         .child(
@@ -432,12 +459,12 @@ pub fn render_overview(
         },
     ));
 
-    // 3. Full-width 52-week Yearly Activity Heatmap (charcoal-to-coral ramp)
+    // 3. Full-width 52-week Yearly Activity Heatmap (charcoal-to-coral ramp, single-canvas GPU batch)
     let hm_inputs: Vec<_> = ids
         .iter()
         .map(|&id| (id, state.quota(id, 0, false).remaining))
         .collect();
-    let hm = compute_yearly_heatmap(&hm_inputs, state.history_cleared);
+    let hm = cached_yearly_heatmap(&hm_inputs, state.history_cleared);
 
     let mut months_row = div()
         .flex()
@@ -477,57 +504,111 @@ pub fn render_overview(
         .child("Fri");
 
     let cell_sz = ((content_width - 32. - 34. - 51. * 3.) / 52.).clamp(10., 22.);
+    let grid_h = cell_sz * 7.0 + 3.0 * 6.0;
+    let selected_key = state.ins_selected_cell.clone();
+    let mut selected_pos: Option<(usize, usize)> = None;
+    let mut hovered_tip: Option<(usize, usize, String)> = None;
+    if let Some(ref sel_k) = selected_key {
+        'find_sel: for (ci, col) in hm.cols.iter().enumerate() {
+            for (ri, cell) in col.iter().enumerate() {
+                if cell.key == *sel_k {
+                    selected_pos = Some((ci, ri));
+                    hovered_tip = Some((ci, ri, format!("{} · {}% used", cell.label, cell.pct)));
+                    break 'find_sel;
+                }
+            }
+        }
+    }
+
+    let bounds_cell: Rc<Cell<Bounds<Pixels>>> = Rc::new(Cell::new(Bounds::default()));
+    let bounds_paint = bounds_cell.clone();
+    let bounds_move = bounds_cell;
+    let hm_paint = hm.clone();
+    let hm_move = hm.clone();
+    let on_grid_move = on_action.clone();
     let on_grid_leave = on_action.clone();
+    let last_hover_idx: Rc<Cell<Option<(usize, usize)>>> = Rc::new(Cell::new(selected_pos));
+    let last_hover_leave = last_hover_idx.clone();
+    let border_col = c(t.text);
+
+    let hm_canvas = canvas(
+        move |b, _, _| {
+            bounds_paint.set(b);
+            b
+        },
+        move |b, _, w, _| {
+            let ox = f32::from(b.origin.x);
+            let oy = f32::from(b.origin.y);
+            let bw = f32::from(b.size.width);
+            let gap = 3.0_f32;
+            let cw = ((bw - gap * 51.0) / 52.0).max(4.0);
+            let ch = cell_sz;
+            for (ci, col) in hm_paint.cols.iter().enumerate() {
+                let x = ox + ci as f32 * (cw + gap);
+                for (ri, cell) in col.iter().enumerate() {
+                    let y = oy + ri as f32 * (ch + gap);
+                    let hex = YEARLY_HM_COLORS[cell.level.min(6)];
+                    let fill_col = if cell.is_future {
+                        rgb_a(hex, 0.28)
+                    } else {
+                        rgb(hex)
+                    };
+                    let mut quad = fill(
+                        Bounds::new(point(px(x), px(y)), size(px(cw), px(ch))),
+                        fill_col,
+                    )
+                    .corner_radii(px(3.));
+                    if cell.is_today || selected_pos == Some((ci, ri)) {
+                        quad = quad.border_widths(px(1.)).border_color(border_col);
+                    }
+                    w.paint_quad(quad);
+                }
+            }
+        },
+    )
+    .size_full();
+
     let mut grid = div()
         .id("hm-grid")
         .relative()
         .flex_1()
         .min_w_0()
-        .flex()
-        .gap(px(3.))
+        .h(px(grid_h))
+        .cursor_pointer()
+        .on_mouse_move(move |ev, w, cx| {
+            let b = bounds_move.get();
+            let bw = f32::from(b.size.width);
+            if bw <= 1.0 {
+                return;
+            }
+            let gap = 3.0_f32;
+            let cw = ((bw - gap * 51.0) / 52.0).max(4.0);
+            let rx = f32::from(ev.position.x - b.origin.x);
+            let ry = f32::from(ev.position.y - b.origin.y);
+            if rx < 0.0 || ry < 0.0 || rx >= bw || ry >= grid_h {
+                return;
+            }
+            let ci = (rx / (cw + gap)).floor() as usize;
+            let ri = (ry / (cell_sz + gap)).floor() as usize;
+            if ci < hm_move.cols.len() && ri < hm_move.cols[ci].len() {
+                if last_hover_idx.get() != Some((ci, ri)) {
+                    last_hover_idx.set(Some((ci, ri)));
+                    on_grid_move(
+                        Action::OverviewHoverHmCell(Some(hm_move.cols[ci][ri].key.clone())),
+                        w,
+                        cx,
+                    );
+                }
+            }
+        })
         .on_hover(move |hovered, w, cx| {
-            if !*hovered {
-                on_grid_leave(Action::InsightsPickHmCell(String::new()), w, cx);
+            if !*hovered && last_hover_leave.get().is_some() {
+                last_hover_leave.set(None);
+                on_grid_leave(Action::OverviewHoverHmCell(None), w, cx);
             }
-        });
-    let mut hovered_tip: Option<(usize, usize, String)> = None;
-    for (ci, col) in hm.cols.iter().enumerate() {
-        let mut col_el = div().flex_1().min_w_0().flex().flex_col().gap(px(3.));
-        for (ri, cell) in col.iter().enumerate() {
-            let bg_hex = YEARLY_HM_COLORS[cell.level.min(6)];
-            let key = cell.key.clone();
-            let hover_key = key.clone();
-            let selected = state.ins_selected_cell.as_deref() == Some(key.as_str());
-            if selected {
-                hovered_tip = Some((ci, ri, format!("{} · {}% used", cell.label, cell.pct)));
-            }
-            let on_pick = on_action.clone();
-            let on_hov = on_action.clone();
-            col_el = col_el.child(
-                div()
-                    .id(gpui::ElementId::Name(format!("hm-{ci}-{ri}").into()))
-                    .w_full()
-                    .h(px(cell_sz))
-                    .rounded(px(3.))
-                    .bg(rgb(bg_hex))
-                    .when(cell.is_future, |d| d.opacity(0.28))
-                    .when(cell.is_today || selected, |d| {
-                        d.border_1().border_color(c(t.text))
-                    })
-                    .cursor_pointer()
-                    .hover(move |s| s.border_1().border_color(rgb_a(0xffffff, 0.85)))
-                    .on_hover(move |hovered, w, cx| {
-                        if *hovered {
-                            on_hov(Action::InsightsPickHmCell(hover_key.clone()), w, cx);
-                        }
-                    })
-                    .on_click(move |_, w, cx| {
-                        on_pick(Action::InsightsPickHmCell(key.clone()), w, cx)
-                    }),
-            );
-        }
-        grid = grid.child(col_el);
-    }
+        })
+        .child(hm_canvas);
+
     if let Some((ci, ri, text)) = hovered_tip {
         let tip_w = 132.0_f32;
         let x_frac = (ci as f32 + 0.5) / 52.0;
@@ -542,7 +623,12 @@ pub fn render_overview(
             .bg(c(t.card_solid))
             .border_1()
             .border_color(c(t.stroke_strong))
-            .shadow_lg()
+            .shadow(vec![gpui::BoxShadow {
+                color: rgb_a(0x0000_00, 0.42).into(),
+                offset: point(px(0.), px(4.)),
+                blur_radius: px(6.),
+                spread_radius: px(0.),
+            }])
             .flex()
             .items_center()
             .justify_center()

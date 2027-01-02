@@ -96,18 +96,21 @@ pub fn zebra_well(t: ShellTokens) -> Div {
                     10.0,
                 )),
         )
-        .child(
-            div()
-                .absolute()
-                .top_0()
-                .left_0()
-                .right_0()
-                .h(px(240.))
-                .rounded_t(px(8.))
-                .bg(gpui::linear_gradient(
-                    180.0,
-                    gpui::linear_color_stop(crate::design::rgb_a(t.accent >> 8, 0.065), 0.0),
-                    gpui::linear_color_stop(crate::design::rgb_a(t.accent >> 8, 0.0), 1.0),
-                )),
-        )
+}
+
+pub fn zebra_well_stage(t: ShellTokens) -> Div {
+    zebra_well(t).child(
+        div()
+            .absolute()
+            .top_0()
+            .left_0()
+            .right_0()
+            .h(px(220.))
+            .rounded_t(px(8.))
+            .bg(gpui::linear_gradient(
+                180.0,
+                gpui::linear_color_stop(crate::design::rgb_a(t.accent >> 8, 0.065), 0.0),
+                gpui::linear_color_stop(crate::design::rgb_a(t.accent >> 8, 0.0), 1.0),
+            )),
+    )
 }

@@ -121,6 +121,9 @@ pub fn reduce(state: &mut AppState, action: Action) -> SideEffect {
                 Some(key)
             };
         }
+        Action::OverviewHoverHmCell(opt) => {
+            state.ins_selected_cell = opt;
+        }
         Action::InsightsHoverBurndownEnter(i) => {
             state.ins_bd_hover = Some(i.min(crate::analytics::burndown::HIST_STEPS));
         }

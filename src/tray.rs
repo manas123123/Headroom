@@ -307,6 +307,9 @@ impl Render for TrayPopup {
                     id_prefix: "tray-pop",
                     max_width: None,
                     fill_window: false,
+                    scale_override: None,
+                    theme_override: None,
+                    page_override: None,
                 },
                 on_action,
             );
@@ -398,6 +401,9 @@ impl Render for TrayPopup {
                     id_prefix: "tray-pop",
                     max_width: None,
                     fill_window: false,
+                    scale_override: None,
+                    theme_override: None,
+                    page_override: None,
                 },
                 on_action,
             );
@@ -623,6 +629,12 @@ fn install_hwnd_frame_pacer(hwnd: HWND, is_readout: bool) {
         return;
     }
     let orig_proc: WNDPROC = unsafe { std::mem::transmute::<isize, WNDPROC>(prev) };
+    let mut rc = RECT::default();
+    let initial_pixels = if unsafe { GetClientRect(hwnd, &mut rc) } != 0 {
+        ((rc.right - rc.left).max(0) as u32).saturating_mul((rc.bottom - rc.top).max(0) as u32)
+    } else {
+        0
+    };
     if let Ok(mut guard) = pacer_map().lock() {
         guard.insert(
             key,
@@ -635,7 +647,7 @@ fn install_hwnd_frame_pacer(hwnd: HWND, is_readout: bool) {
                 last_size_lparam: -1,
                 in_size_move: false,
                 size_changed_in_loop: false,
-                client_pixels: 0,
+                client_pixels: initial_pixels,
                 is_readout,
             },
         );
@@ -689,7 +701,7 @@ unsafe extern "system" fn frame_pacer_proc(
                         // opt into 60 FPS via mark_drag_active_ms().
                     } else {
                         // Plain cursor hover uses crisp hover cadence on the main shell.
-                        entry.hover_until_ms = entry.hover_until_ms.max(now.saturating_add(50));
+                        entry.hover_until_ms = entry.hover_until_ms.max(now.saturating_add(36));
                     }
                 }
             }
@@ -759,31 +771,36 @@ unsafe extern "system" fn frame_pacer_proc(
                 entry.active_until_ms = entry.active_until_ms.max(now.saturating_add(220));
             }
             WM_PAINT => {
-                let global_active = UI_ACTIVE_UNTIL_MS.load(Ordering::Relaxed);
-                let global_drag = DRAG_ACTIVE_UNTIL_MS.load(Ordering::Relaxed);
-                let is_active = now <= entry.active_until_ms || now <= global_active;
-                let is_hover = now <= entry.hover_until_ms;
-                let is_large = entry.client_pixels > 400_000;
-                let _ = entry.is_readout;
-                if entry.in_size_move && !entry.size_changed_in_loop {
-                    // Suppress redundant GPUI paints while dragging the window across the desktop.
+                if unsafe { IsWindowVisible(hwnd) } == 0 {
                     drop_paint = true;
                 } else {
-                    let min_gap_ms = if entry.in_size_move {
-                        33
-                    } else if now <= global_drag {
-                        16
-                    } else if is_active {
-                        16
-                    } else if is_hover {
-                        if is_large { 24 } else { 16 }
-                    } else {
-                        1000
-                    };
-                    if now.saturating_sub(entry.last_paint_ms) < min_gap_ms {
+                    let global_active = UI_ACTIVE_UNTIL_MS.load(Ordering::Relaxed);
+                    let global_drag = DRAG_ACTIVE_UNTIL_MS.load(Ordering::Relaxed);
+                    let is_active = now <= entry.active_until_ms || now <= global_active;
+                    let is_hover = now <= entry.hover_until_ms;
+                    let is_large = entry.client_pixels > 400_000;
+                    if entry.in_size_move && !entry.size_changed_in_loop {
+                        // Suppress redundant GPUI paints while dragging the window across the desktop.
                         drop_paint = true;
                     } else {
-                        entry.last_paint_ms = now;
+                        let min_gap_ms = if entry.in_size_move {
+                            33
+                        } else if now <= global_drag {
+                            16
+                        } else if is_active {
+                            16
+                        } else if is_hover {
+                            if is_large { 33 } else { 16 }
+                        } else if entry.is_readout {
+                            5000
+                        } else {
+                            2000
+                        };
+                        if now.saturating_sub(entry.last_paint_ms) < min_gap_ms {
+                            drop_paint = true;
+                        } else {
+                            entry.last_paint_ms = now;
+                        }
                     }
                 }
             }
@@ -1488,6 +1505,7 @@ fn create_popup(cx: &mut AsyncApp) -> Result<HWND, Box<dyn Error>> {
     })??;
     let hwnd = handle.update(cx, |_, window, _| native_handle(window))??;
     disable_dwm_popup_border(hwnd);
+    install_hwnd_frame_pacer(hwnd, false);
     let _ = cx.update(|cx| {
         cx.set_global(PopupWindow(handle));
         if let Some(shared) = cx.try_global::<HotWatchState>().map(|w| w.0.clone())
@@ -1506,16 +1524,8 @@ pub fn enable_window_backdrop(window: &Window) {
 }
 
 fn enable_hwnd_backdrop(hwnd: HWND) {
-    #[repr(C)]
-    struct Margins {
-        cx_left_width: i32,
-        cx_right_width: i32,
-        cy_top_height: i32,
-        cy_bottom_height: i32,
-    }
     #[link(name = "dwmapi")]
     unsafe extern "system" {
-        fn DwmExtendFrameIntoClientArea(hwnd: HWND, margins: *const Margins) -> i32;
         fn DwmSetWindowAttribute(
             hwnd: HWND,
             dwattribute: u32,
@@ -1524,17 +1534,8 @@ fn enable_hwnd_backdrop(hwnd: HWND) {
         ) -> i32;
     }
     const DWMWA_USE_IMMERSIVE_DARK_MODE: u32 = 20;
-    const DWMWA_SYSTEMBACKDROP_TYPE: u32 = 38;
-    const DWMSBT_MAINWINDOW: u32 = 2; // Mica
-    const DWMSBT_TRANSIENTWINDOW: u32 = 3; // Acrylic blur
-    let margins = Margins {
-        cx_left_width: -1,
-        cx_right_width: -1,
-        cy_top_height: -1,
-        cy_bottom_height: -1,
-    };
+    // Keep native dark frame/shadow without extending Mica/Acrylic blur behind our opaque #070707 canvas.
     unsafe {
-        let _ = DwmExtendFrameIntoClientArea(hwnd, &margins);
         let dark: u32 = 1;
         let _ = DwmSetWindowAttribute(
             hwnd,
@@ -1542,22 +1543,6 @@ fn enable_hwnd_backdrop(hwnd: HWND) {
             (&dark as *const u32).cast(),
             size_of::<u32>() as u32,
         );
-        let mica: u32 = DWMSBT_MAINWINDOW;
-        let hr = DwmSetWindowAttribute(
-            hwnd,
-            DWMWA_SYSTEMBACKDROP_TYPE,
-            (&mica as *const u32).cast(),
-            size_of::<u32>() as u32,
-        );
-        if hr < 0 {
-            let acrylic: u32 = DWMSBT_TRANSIENTWINDOW;
-            let _ = DwmSetWindowAttribute(
-                hwnd,
-                DWMWA_SYSTEMBACKDROP_TYPE,
-                (&acrylic as *const u32).cast(),
-                size_of::<u32>() as u32,
-            );
-        }
     }
 }
 
@@ -2261,9 +2246,9 @@ async fn watch_hot_corner(
             }
         }
         let interval = if next.is_some() {
-            if near_target { 40 } else { 100 }
+            if near_target { 40 } else { 150 }
         } else {
-            250
+            500
         };
         cx.background_executor()
             .timer(Duration::from_millis(interval))

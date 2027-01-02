@@ -63,6 +63,9 @@ impl HeadroomApp {
             Action::InsightsHoverBurndownLeave(i) if self.state.ins_bd_hover != Some(i) => {
                 return;
             }
+            Action::OverviewHoverHmCell(ref opt) if self.state.ins_selected_cell == *opt => {
+                return;
+            }
             Action::SetPopupScale(s) if s.clamp(75, 125) == self.state.popup_scale => {
                 return;
             }
@@ -289,6 +292,9 @@ impl HeadroomApp {
                 | Action::SetAlert5hPct(_)
                 | Action::SetAlertWkPct(_)
                 | Action::SetCustomColor { .. }
+                | Action::OverviewHoverHmCell(_)
+                | Action::InsightsHoverBurndownEnter(_)
+                | Action::InsightsHoverBurndownLeave(_)
         ) {
             16
         } else {
@@ -1110,6 +1116,9 @@ impl Render for HeadroomApp {
                     id_prefix: "live-pop",
                     max_width: None,
                     fill_window: false,
+                    scale_override: None,
+                    theme_override: None,
+                    page_override: None,
                 },
                 on_action.clone(),
             );

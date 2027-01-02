@@ -1470,8 +1470,8 @@ fn build_sawtooth_svg(
 
     format!(
         r#"<svg xmlns="http://www.w3.org/2000/svg" width="{rw:.0}" height="{rh:.0}" viewBox="0 0 {w:.0} {h:.0}" preserveAspectRatio="none"><defs>{defs}</defs>{body}</svg>"#,
-        rw = w * 2.0,
-        rh = h * 2.0,
+        rw = w * 1.5,
+        rh = h * 1.5,
     )
 }
 
@@ -1497,6 +1497,6 @@ fn build_donut_svg(segs: &[(u8, u32, bool)], t: ShellTokens) -> String {
         offset += raw_len;
     }
     format!(
-        r#"<svg xmlns="http://www.w3.org/2000/svg" width="560" height="560" viewBox="0 0 140 140">{circles}</svg>"#
+        r#"<svg xmlns="http://www.w3.org/2000/svg" width="280" height="280" viewBox="0 0 140 140">{circles}</svg>"#
     )
 }
