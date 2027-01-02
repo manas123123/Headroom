@@ -4,6 +4,11 @@ mod kpi_row;
 mod share_card;
 mod timeline_card;
 
+pub fn clear_cache() {
+    data::clear_cache();
+    timeline_card::clear_cache();
+}
+
 use crate::{
     design::{ShellTokens, c, dur_ms},
     domain::{InsightsRange, Page},

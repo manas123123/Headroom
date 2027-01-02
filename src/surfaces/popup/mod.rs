@@ -19,6 +19,14 @@ thread_local! {
         RefCell::new(HashMap::new());
 }
 
+pub fn clear_transient_caches() {
+    POPUP_PAGE_CACHE.with(|c| {
+        let mut m = c.borrow_mut();
+        m.clear();
+        m.shrink_to_fit();
+    });
+}
+
 use gpui::{
     Animation, AnimationExt, AnyElement, FontWeight, Image, ImageFormat, div, ease_out_quint, img,
     prelude::*, px, rgb,
@@ -307,6 +315,9 @@ pub fn render_popup(
             let mut map = cache.borrow_mut();
             match map.get_mut(&key) {
                 None => {
+                    if map.len() > 32 {
+                        map.clear();
+                    }
                     map.insert(key, (cur_page, 1.0, None));
                     None
                 }

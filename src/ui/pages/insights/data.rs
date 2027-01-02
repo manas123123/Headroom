@@ -19,6 +19,15 @@ struct InsightsCacheKey {
     custom_theme: (u32, u32, u32, u32, u32),
 }
 
+thread_local! {
+    static INS_CACHE: RefCell<Option<(InsightsCacheKey, Arc<InsightsData>)>> =
+        const { RefCell::new(None) };
+}
+
+pub(super) fn clear_cache() {
+    INS_CACHE.with(|c| *c.borrow_mut() = None);
+}
+
 pub(super) fn cached_insights_data(state: &AppState) -> Arc<InsightsData> {
     let active = state.active_providers();
     let win = state.ins_window;
@@ -46,10 +55,6 @@ pub(super) fn cached_insights_data(state: &AppState) -> Arc<InsightsData> {
         theme_id: state.theme_id,
         custom_theme: (ct.bg, ct.card, ct.accent, ct.text, ct.alert),
     };
-    thread_local! {
-        static INS_CACHE: RefCell<Option<(InsightsCacheKey, Arc<InsightsData>)>> =
-            const { RefCell::new(None) };
-    }
     INS_CACHE.with(|cache| {
         let mut slot = cache.borrow_mut();
         if let Some((prev_key, prev_data)) = slot.as_ref()

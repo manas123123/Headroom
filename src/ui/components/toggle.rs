@@ -10,6 +10,14 @@ thread_local! {
         RefCell::new(HashMap::new());
 }
 
+pub fn clear_toggle_cache() {
+    TOGGLE_CACHE.with(|c| {
+        let mut m = c.borrow_mut();
+        m.clear();
+        m.shrink_to_fit();
+    });
+}
+
 pub fn toggle_switch(
     id: impl Into<ElementId>,
     on: bool,
@@ -28,6 +36,9 @@ pub fn toggle_switch(
         let mut map = cache.borrow_mut();
         match map.get_mut(&eid) {
             None => {
+                if map.len() > 64 {
+                    map.clear();
+                }
                 // First mount renders statically at the resting position (no GPU redraw burst).
                 map.insert(eid.clone(), (on, None));
                 false

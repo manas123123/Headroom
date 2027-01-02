@@ -2,6 +2,8 @@ mod bento_cards;
 mod heatmap_card;
 mod kpi_strip;
 
+pub use heatmap_card::clear_cache;
+
 use crate::{
     design::{ShellTokens, c},
     domain::Page,

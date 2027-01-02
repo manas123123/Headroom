@@ -589,7 +589,9 @@ impl DragFlipController {
     pub fn reset_layout_snapshots(&self) {
         let mut inner = self.inner.borrow_mut();
         inner.slots.clear();
+        inner.slots.shrink_to_fit();
         inner.flights.clear();
+        inner.flights.shrink_to_fit();
         inner.initialized = false;
         inner.suppress_flip_this_frame = false;
         inner.pending_toggle_key = None;

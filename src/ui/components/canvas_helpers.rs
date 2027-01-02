@@ -11,6 +11,30 @@ struct RingKey {
     fill_rgba: u32,
 }
 
+thread_local! {
+    static RING_CACHE: RefCell<HashMap<RingKey, Arc<Image>>> = RefCell::new(HashMap::new());
+    static SVG_CACHE: RefCell<HashMap<String, Arc<Image>>> = RefCell::new(HashMap::new());
+    static SPARK_CACHE: RefCell<HashMap<u64, Arc<Image>>> = RefCell::new(HashMap::new());
+}
+
+pub fn clear_canvas_caches() {
+    RING_CACHE.with(|c| {
+        let mut m = c.borrow_mut();
+        m.clear();
+        m.shrink_to_fit();
+    });
+    SVG_CACHE.with(|c| {
+        let mut m = c.borrow_mut();
+        m.clear();
+        m.shrink_to_fit();
+    });
+    SPARK_CACHE.with(|c| {
+        let mut m = c.borrow_mut();
+        m.clear();
+        m.shrink_to_fit();
+    });
+}
+
 /// Renders a crisp ring gauge as a cached SVG sprite (avoids 4x MSAA path passes).
 pub fn ring_gauge_el(
     fraction: f32,
@@ -19,9 +43,6 @@ pub fn ring_gauge_el(
     track_rgba: u32,
     fill_rgba: u32,
 ) -> AnyElement {
-    thread_local! {
-        static RING_CACHE: RefCell<HashMap<RingKey, Arc<Image>>> = RefCell::new(HashMap::new());
-    }
     let pct = (fraction.clamp(0.0, 1.0) * 100.0).round() as u8;
     let key = RingKey {
         pct,
@@ -100,9 +121,6 @@ pub fn swap_svg_rb(svg: &str) -> String {
 
 /// Renders and caches an inline SVG string at the given logical size (`resvg`-safe: no `rgba()`).
 pub fn svg_icon(svg: String, width_px: f32, height_px: f32) -> AnyElement {
-    thread_local! {
-        static SVG_CACHE: RefCell<HashMap<String, Arc<Image>>> = RefCell::new(HashMap::new());
-    }
     let image = SVG_CACHE.with(|cache| {
         let mut map = cache.borrow_mut();
         if let Some(existing) = map.get(&svg) {
@@ -382,9 +400,6 @@ pub fn sparkline_svg_el(
     height_px: f32,
     dpr: f32,
 ) -> AnyElement {
-    thread_local! {
-        static SPARK_CACHE: RefCell<HashMap<u64, Arc<Image>>> = RefCell::new(HashMap::new());
-    }
     let w = width_px.clamp(40.0, 800.0).round();
     let h = height_px.clamp(12.0, 120.0).round();
     let scale = dpr.clamp(1.0, 3.0);

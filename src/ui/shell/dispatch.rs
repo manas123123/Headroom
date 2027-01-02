@@ -301,6 +301,12 @@ impl HeadroomApp {
                 }
             }
             SideEffect::HideMainWindow => {
+                self.prov_drag.reset_layout_snapshots();
+                self.studio_drag.reset_layout_snapshots();
+                crate::ui::pages::overview::clear_cache();
+                crate::ui::pages::insights::clear_cache();
+                crate::ui::components::clear_transient_caches();
+                crate::surfaces::popup::clear_transient_caches();
                 if let Some(f) = &self.on_hide_or_quit {
                     f(false, cx);
                 } else {

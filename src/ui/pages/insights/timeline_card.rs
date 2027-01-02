@@ -13,6 +13,17 @@ use std::{cell::RefCell, sync::Arc};
 
 use gpui::{AnyElement, FontWeight, div, prelude::*, px, relative, rgb};
 
+type SawtoothCacheEntry = ((usize, u8, bool), String);
+
+thread_local! {
+    static SAWTOOTH_SVG_CACHE: RefCell<Option<SawtoothCacheEntry>> =
+        const { RefCell::new(None) };
+}
+
+pub(super) fn clear_cache() {
+    SAWTOOTH_SVG_CACHE.with(|c| *c.borrow_mut() = None);
+}
+
 pub(super) fn render_timeline_card(
     state: &AppState,
     data: &Arc<InsightsData>,
@@ -57,11 +68,6 @@ pub(super) fn render_timeline_card(
         InsightsRange::All => vec!["Start", "1y ago", "6m ago", "2m ago", "Now"],
     };
 
-    type SawtoothCacheEntry = ((usize, u8, bool), String);
-    thread_local! {
-        static SAWTOOTH_SVG_CACHE: RefCell<Option<SawtoothCacheEntry>> =
-            const { RefCell::new(None) };
-    }
     let svg_key = (Arc::as_ptr(data) as usize, data.alert_pct, t.is_light());
     let timeline_svg = SAWTOOTH_SVG_CACHE.with(|cache| {
         let mut slot = cache.borrow_mut();

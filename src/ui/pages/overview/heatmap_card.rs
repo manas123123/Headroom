@@ -15,15 +15,20 @@ use std::{
     sync::Arc,
 };
 
+type HmCacheEntry = (Vec<(ProviderId, Option<u8>)>, bool, Arc<YearlyHeatmap>);
+
+thread_local! {
+    static HM_CACHE: RefCell<Option<HmCacheEntry>> = const { RefCell::new(None) };
+}
+
+pub fn clear_cache() {
+    HM_CACHE.with(|c| *c.borrow_mut() = None);
+}
+
 fn cached_yearly_heatmap(
     inputs: &[(ProviderId, Option<u8>)],
     history_cleared: bool,
 ) -> Arc<YearlyHeatmap> {
-    type HmCacheEntry = (Vec<(ProviderId, Option<u8>)>, bool, Arc<YearlyHeatmap>);
-    thread_local! {
-        static HM_CACHE: RefCell<Option<HmCacheEntry>> =
-            const { RefCell::new(None) };
-    }
     HM_CACHE.with(|cache| {
         let mut slot = cache.borrow_mut();
         if let Some((prev_in, prev_clr, hm)) = slot.as_ref()
