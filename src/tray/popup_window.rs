@@ -20,7 +20,7 @@ use crate::{
 use super::{
     Event, FullWindow, TrayEvents, TrayState,
     hot_corner::{HotWatchState, sync_hot_watch},
-    pacer::install_hwnd_frame_pacer,
+    pacer::{install_hwnd_frame_pacer, mark_ui_active_ms},
     placement::{POPUP_HEIGHT, client_flush_origin, fillet_insets, popup_placement},
     window_ops::{disable_dwm_popup_border, hide_popup, native_handle, open_external_url},
 };
@@ -386,8 +386,12 @@ pub(super) fn hide_popup_animated(hwnd: HWND, cx: &mut App) {
         target_w: prev.target_w,
         target_h: prev.target_h,
     });
+    mark_ui_active_ms(wait_ms + 80);
     if let Some(pop) = cx.try_global::<PopupWindow>().map(|p| p.0) {
-        let _ = pop.update(cx, |_, _, cx| cx.notify());
+        let _ = pop.update(cx, |_, win, cx| {
+            win.refresh();
+            cx.notify();
+        });
     }
     cx.spawn(async move |cx| {
         cx.background_executor()
