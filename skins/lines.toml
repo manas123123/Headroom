@@ -1,0 +1,7 @@
+id = "lines"
+name = "Trend Line"
+desc = "Inline sparkline"
+category = "data"
+width = 320.0
+stacked = false
+visualizer = "lines"

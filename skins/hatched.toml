@@ -1,0 +1,7 @@
+id = "hatched"
+name = "Hatched Bar"
+desc = "Solid vs hatched rest"
+category = "minimal"
+width = 320.0
+stacked = false
+visualizer = "hatched"

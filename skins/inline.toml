@@ -1,0 +1,7 @@
+id = "inline"
+name = "Classic"
+desc = "Inline bars & pace tick"
+category = "minimal"
+width = 288.0
+stacked = true
+visualizer = "bars"

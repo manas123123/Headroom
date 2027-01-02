@@ -1,0 +1,7 @@
+id = "numerals_compact"
+name = "Compact Type"
+desc = "Tight numeral card"
+category = "compact"
+width = 292.0
+stacked = false
+visualizer = "numerals_compact"

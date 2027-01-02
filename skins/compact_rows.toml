@@ -1,0 +1,7 @@
+id = "compact_rows"
+name = "Compact Rows"
+desc = "Dense single-line rows"
+category = "compact"
+width = 320.0
+stacked = true
+visualizer = "bars"
