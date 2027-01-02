@@ -6,7 +6,11 @@ pub use reducer::*;
 
 use crate::{
     auth::DetectedAccount,
-    design::popup_theme,
+    design::{
+        popup_theme,
+        skin_registry::skin_id_key,
+        theme_registry::theme_id_key,
+    },
     domain::{
         AlertDnd, AlertOverride, AlertResetScope, AlertScope, AppModal, ConnectionState,
         HeatmapMode, HotPosition, InsightsCardId, InsightsRange, OnboardingStep, Page, PopupMode,
@@ -14,6 +18,7 @@ use crate::{
         ShellPolarity, SkinFilter, SkinId, StudioTab, ThemeFilter, ThemeId, UpdateState,
     },
     providers::{ProviderPlugin, registry},
+    storage::settings_repo::PersistedSettings,
 };
 
 #[derive(Clone, Debug)]
@@ -111,6 +116,7 @@ pub struct AppState {
     pub notice: Option<String>,
     pub toast: Option<ToastMessage>,
     pub running: bool,
+    pub onboarding_completed: bool,
     pub onboarding_open: bool,
     pub onboarding_step: OnboardingStep,
     pub onboarding_detected: Vec<DetectedAccount>,
@@ -218,6 +224,7 @@ impl AppState {
             notice: None,
             toast: None,
             running: true,
+            onboarding_completed: false,
             onboarding_open: false,
             onboarding_step: OnboardingStep::Welcome,
             onboarding_detected: Vec::new(),
@@ -355,5 +362,79 @@ impl AppState {
             .iter()
             .filter(|id| self.alert_overrides.get(id.0).and_then(|x| *x).is_some())
             .count()
+    }
+
+    pub fn to_persisted_settings(&self) -> PersistedSettings {
+        let reset_scope = match self.alert_reset_scope {
+            AlertResetScope::FiveHour => "5h",
+            AlertResetScope::Weekly => "weekly",
+            AlertResetScope::Both => "both",
+        };
+        PersistedSettings {
+            onboarding_completed: self.onboarding_completed,
+            theme_id: theme_id_key(self.theme_id).to_string(),
+            skin_id: skin_id_key(self.skin).to_string(),
+            refresh_sec: self.refresh_sec,
+            retention_days: self.retention_days,
+            alert_enabled: self.alert_enabled,
+            alert_reset: self.alert_reset,
+            alert_reset_scope: reset_scope.to_string(),
+            enabled_order: self.enabled_order.iter().map(|id| id.0).collect(),
+        }
+    }
+
+    pub fn apply_persisted_settings(&mut self, p: &PersistedSettings) {
+        self.onboarding_completed = p.onboarding_completed;
+        self.theme_id = match p.theme_id.as_str() {
+            "mono" => ThemeId::Mono,
+            "obs" => ThemeId::Obs,
+            "spruce" => ThemeId::Spruce,
+            "swiss" => ThemeId::Swiss,
+            "espresso" => ThemeId::Espresso,
+            "nord" => ThemeId::Nord,
+            "braun" => ThemeId::Braun,
+            "paper" => ThemeId::Paper,
+            "sage" => ThemeId::Sage,
+            "sky" => ThemeId::Sky,
+            "sand" => ThemeId::Sand,
+            "blush" => ThemeId::Blush,
+            "custom" => ThemeId::Custom,
+            _ => self.theme_id,
+        };
+        self.skin = match p.skin_id.as_str() {
+            "inline" => SkinId::Inline,
+            "dots" => SkinId::Dots,
+            "numerals" => SkinId::Numerals,
+            "numerals_compact" => SkinId::NumeralsCompact,
+            "grid" => SkinId::Grid,
+            "lines" => SkinId::Lines,
+            "columns" => SkinId::Columns,
+            "hatched" => SkinId::Hatched,
+            "balance" => SkinId::Balance,
+            "compact_rows" => SkinId::CompactRows,
+            "quota_columns" => SkinId::QuotaColumns,
+            "provider_columns" => SkinId::ProviderColumns,
+            _ => self.skin,
+        };
+        self.refresh_sec = p.refresh_sec.max(15);
+        self.retention_days = p.retention_days;
+        self.alert_enabled = p.alert_enabled;
+        self.alert_reset = p.alert_reset;
+        self.alert_reset_scope = match p.alert_reset_scope.as_str() {
+            "5h" => AlertResetScope::FiveHour,
+            "weekly" => AlertResetScope::Weekly,
+            _ => AlertResetScope::Both,
+        };
+        let valid_order: Vec<ProviderId> = p
+            .enabled_order
+            .iter()
+            .copied()
+            .filter(|&id| id < registry::PROVIDER_COUNT)
+            .map(ProviderId)
+            .collect();
+        if !valid_order.is_empty() {
+            self.enabled_order = valid_order;
+        }
+        self.normalize();
     }
 }

@@ -494,6 +494,7 @@ pub fn reduce(state: &mut AppState, action: Action) -> SideEffect {
         }
         Action::FinishOnboarding => {
             state.onboarding_open = false;
+            state.onboarding_completed = true;
             state.page = Page::Overview;
             return SideEffect::SyncTrayState;
         }
@@ -1089,6 +1090,34 @@ mod tests {
         let eff = reduce(&mut s, Action::FinishOnboarding);
         assert!(matches!(eff, SideEffect::SyncTrayState));
         assert!(!s.onboarding_open);
+        assert!(s.onboarding_completed);
         assert_eq!(s.page, Page::Overview);
+    }
+
+    #[test]
+    fn persisted_settings_roundtrip_on_app_state() {
+        let mut s = AppState::new();
+        s.theme_id = ThemeId::Nord;
+        s.skin = SkinId::Dots;
+        s.refresh_sec = 60;
+        s.retention_days = 90;
+        s.alert_enabled = false;
+        s.alert_reset = false;
+        s.alert_reset_scope = AlertResetScope::Weekly;
+        s.onboarding_completed = true;
+        s.enabled_order = vec![ProviderId(4), ProviderId(0)];
+
+        let p = s.to_persisted_settings();
+        let mut restored = AppState::new();
+        restored.apply_persisted_settings(&p);
+        assert_eq!(restored.theme_id, ThemeId::Nord);
+        assert_eq!(restored.skin, SkinId::Dots);
+        assert_eq!(restored.refresh_sec, 60);
+        assert_eq!(restored.retention_days, 90);
+        assert!(!restored.alert_enabled);
+        assert!(!restored.alert_reset);
+        assert_eq!(restored.alert_reset_scope, AlertResetScope::Weekly);
+        assert!(restored.onboarding_completed);
+        assert_eq!(restored.enabled_order, vec![ProviderId(4), ProviderId(0)]);
     }
 }

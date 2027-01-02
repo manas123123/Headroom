@@ -44,6 +44,21 @@ impl BackendHandle {
         let _ = self.cmd_tx.send(BackendCommand::RefreshOne(id));
     }
 
+    pub fn update_config(
+        &self,
+        enabled_order: Vec<ProviderId>,
+        refresh_sec: u32,
+        retention_days: u32,
+        record_history: bool,
+    ) {
+        let _ = self.cmd_tx.send(BackendCommand::UpdateConfig {
+            enabled_order,
+            refresh_sec,
+            retention_days,
+            record_history,
+        });
+    }
+
     pub fn save_settings(&self, settings: PersistedSettings) {
         let _ = self.cmd_tx.send(BackendCommand::SaveSettings(settings));
     }

@@ -34,8 +34,15 @@ use windows_sys::Win32::{
 use windows_sys::w;
 
 use crate::{
-    domain::{Page, PopupMode},
-    state::AppState,
+    backend::{BackendEvent, BackendHandle, PollerConfig},
+    domain::{
+        AlertDnd, AlertResetScope, ConnectionState, Page, PopupMode, ProviderSnapshot, QuotaWindow,
+    },
+    providers::registry,
+    state::{Action, AppState, ToastMessage, reduce},
+    storage::{
+        DbHandle, history_repo::latest_for_provider, settings_repo::load_settings,
+    },
     ui::HeadroomApp,
 };
 
@@ -57,6 +64,9 @@ impl Global for FullWindow {}
 
 pub(super) struct TrayEvents(pub(super) Sender<Event>);
 impl Global for TrayEvents {}
+
+pub(super) struct BackendGlobal(pub(super) BackendHandle);
+impl Global for BackendGlobal {}
 
 const HOVER_DELAY_MS: u64 = 220;
 
@@ -134,6 +144,15 @@ pub fn open_full_window(page: Page, cx: &mut App) -> gpui::Result<()> {
                 let mut app = HeadroomApp::new(initial_state, cx);
                 app.on_sync_tray = Some(Box::new(|next_state, cx| {
                     cx.set_global(TrayState(next_state.clone()));
+                    if let Some(bg) = cx.try_global::<BackendGlobal>() {
+                        bg.0.save_settings(next_state.to_persisted_settings());
+                        bg.0.update_config(
+                            next_state.enabled_order.clone(),
+                            next_state.refresh_sec,
+                            next_state.retention_days,
+                            next_state.record_history,
+                        );
+                    }
                     sync_hot_watch(cx);
                 }));
                 app.on_desktop_popup = Some(Box::new(move |mode, _| {
@@ -176,7 +195,125 @@ pub fn run(cx: &mut App) {
         cx.quit();
         return;
     }
-    cx.set_global(TrayState(AppState::new()));
+    let mut initial_state = AppState::new();
+    let mut show_onboarding = true;
+    if let Ok(db) = DbHandle::open_default() {
+        if let Ok(Some(saved)) = load_settings(&db) {
+            initial_state.apply_persisted_settings(&saved);
+            show_onboarding = !saved.onboarding_completed;
+        }
+        // Hydrate latest persisted snapshots for instant first-frame display.
+        for &pid in &initial_state.enabled_order.clone() {
+            let w0 = latest_for_provider(&db, pid.0, 0).ok().flatten();
+            let w1 = latest_for_provider(&db, pid.0, 1).ok().flatten();
+            if w0.is_some() || w1.is_some() {
+                let captured_at = w0
+                    .as_ref()
+                    .or(w1.as_ref())
+                    .map_or(0, |r| r.captured_at);
+                let to_win = |r: Option<crate::storage::history_repo::SnapshotRow>| QuotaWindow {
+                    remaining: r.as_ref().and_then(|x| x.remaining),
+                    reset: None,
+                    clock: None,
+                    reset_at: r.as_ref().and_then(|x| x.reset_at),
+                    elapsed: 0,
+                    unused: false,
+                };
+                let credits = w0.as_ref().and_then(|x| x.credits);
+                if let Some(slot) = initial_state.live_snapshots.get_mut(pid.0) {
+                    *slot = Some(ProviderSnapshot {
+                        provider_id: pid,
+                        captured_at,
+                        connection: ConnectionState::Ready,
+                        windows: [to_win(w0), to_win(w1)],
+                        credits,
+                        resets_avail: None,
+                    });
+                }
+            }
+        }
+    }
+    if show_onboarding {
+        initial_state.onboarding_open = true;
+        initial_state.onboarding_detected = crate::auth::cli_probe::scan_all();
+    }
+    let poller_cfg = PollerConfig {
+        enabled_order: initial_state.enabled_order.clone(),
+        refresh_sec: initial_state.refresh_sec,
+        retention_days: initial_state.retention_days,
+        record_history: initial_state.record_history,
+    };
+    let backend = BackendHandle::spawn(poller_cfg);
+    let backend_rx = backend.event_rx.clone();
+    cx.set_global(BackendGlobal(backend));
+    cx.set_global(TrayState(initial_state));
+    cx.spawn(async move |cx| {
+        while let Ok(ev) = backend_rx.recv().await {
+            let _ = cx.update(|cx| match ev {
+                BackendEvent::Snapshot(snap) => {
+                    let mut next = cx.global::<TrayState>().0.clone();
+                    let _ = reduce(&mut next, Action::ApplyLiveSnapshot(snap));
+                    cx.set_global(TrayState(next));
+                    if let Some(win) = cx.try_global::<FullWindow>().map(|w| w.0) {
+                        let _ = win.update(cx, |view, _, cx| {
+                            let _ = reduce(&mut view.state, Action::ApplyLiveSnapshot(snap));
+                            cx.notify();
+                        });
+                    }
+                }
+                BackendEvent::ResetDetected {
+                    provider_id,
+                    window_idx,
+                } => {
+                    let s = &cx.global::<TrayState>().0;
+                    if !s.alert_enabled || s.alert_dnd != AlertDnd::Off {
+                        return;
+                    }
+                    let ov = s
+                        .alert_overrides
+                        .get(provider_id.0)
+                        .and_then(|x| *x);
+                    if ov.is_some_and(|o| o.muted) {
+                        return;
+                    }
+                    let reset_on = ov.map_or(s.alert_reset, |o| o.reset_on);
+                    let scope = ov.map_or(s.alert_reset_scope, |o| o.reset_scope);
+                    let matches_scope = matches!(
+                        (scope, window_idx),
+                        (AlertResetScope::Both, _)
+                            | (AlertResetScope::FiveHour, 0)
+                            | (AlertResetScope::Weekly, 1)
+                    );
+                    if !reset_on || !matches_scope {
+                        return;
+                    }
+                    let win_lbl = if window_idx == 0 { "5h" } else { "Weekly" };
+                    let toast = ToastMessage {
+                        title: format!("{} quota reset", registry::get(provider_id).meta.short),
+                        body: format!("{win_lbl} window is back at 100%."),
+                    };
+                    if let Some(win) = cx.try_global::<FullWindow>().map(|w| w.0) {
+                        let _ = win.update(cx, |view, _, cx| {
+                            view.state.toast = Some(toast);
+                            cx.notify();
+                        });
+                    }
+                }
+                BackendEvent::HistoryCleared => {
+                    let mut next = cx.global::<TrayState>().0.clone();
+                    next.history_cleared = true;
+                    cx.set_global(TrayState(next));
+                    if let Some(win) = cx.try_global::<FullWindow>().map(|w| w.0) {
+                        let _ = win.update(cx, |view, _, cx| {
+                            view.state.history_cleared = true;
+                            cx.notify();
+                        });
+                    }
+                }
+            });
+        }
+    })
+    .detach();
     cx.set_global(PopupAnim::default());
     let (wake_tx, wake_rx) = async_channel::bounded::<()>(1);
     let watch_shared = Arc::new(Mutex::new(HotWatchShared {
