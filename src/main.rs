@@ -5,6 +5,7 @@ mod design;
 mod domain;
 mod providers;
 mod state;
+mod storage;
 mod surfaces;
 #[cfg(windows)]
 mod tray;

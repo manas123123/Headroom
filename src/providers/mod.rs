@@ -64,6 +64,7 @@ impl ProviderPlugin for ProviderFixture {
                 remaining: None,
                 reset: None,
                 clock: None,
+                reset_at: None,
                 elapsed: self.elapsed[w],
                 unused: false,
             };
@@ -81,6 +82,7 @@ impl ProviderPlugin for ProviderFixture {
             remaining: Some(rem),
             reset: if unused { None } else { Some(self.resets[w]) },
             clock: if unused { None } else { Some(self.clock[w]) },
+            reset_at: None,
             elapsed: self.elapsed[w],
             unused,
         }

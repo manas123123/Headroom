@@ -26,13 +26,43 @@ impl PaceKind {
     }
 }
 
+use super::provider::{ConnectionState, ProviderId};
+
 #[derive(Clone, Copy, Debug)]
 pub struct QuotaWindow {
     pub remaining: Option<u8>,
     pub reset: Option<&'static str>,
     pub clock: Option<&'static str>,
+    pub reset_at: Option<i64>,
     pub elapsed: u8,
     pub unused: bool,
+}
+
+#[derive(Clone, Copy, Debug)]
+pub struct ProviderSnapshot {
+    pub provider_id: ProviderId,
+    pub captured_at: i64,
+    pub connection: ConnectionState,
+    pub windows: [QuotaWindow; 2],
+    pub credits: Option<u32>,
+    pub resets_avail: Option<u32>,
+}
+
+pub fn fmt_countdown_secs(secs: i64) -> String {
+    if secs <= 0 {
+        return "now".to_string();
+    }
+    let total_mins = secs / 60;
+    let days = total_mins / (60 * 24);
+    let hours = (total_mins / 60) % 24;
+    let mins = total_mins % 60;
+    if days > 0 {
+        format!("{days}d {hours}h")
+    } else if hours > 0 {
+        format!("{hours}h {mins}m")
+    } else {
+        format!("{mins}m")
+    }
 }
 
 impl QuotaWindow {
