@@ -185,7 +185,7 @@ pub fn render_popup(
             d.rounded(s(14.))
                 .border_1()
                 .border_color(rgb_a(theme.text, 0.14))
-                .when(opts.id_prefix != "tray-pop", |d| {
+                .when(opts.live && opts.id_prefix != "tray-pop", |d| {
                     d.shadow(vec![gpui::BoxShadow {
                         color: rgb_a(0x000000, 0.48).into(),
                         offset: gpui::point(px(0.), px(6.)),

@@ -33,23 +33,15 @@ pub fn render_popup_card_drag_ghost(
     }
     .max(48.0);
     let e = info.elevation.clamp(0.0, 1.0);
-    let shadow_y = 3.0 + 13.0 * e;
-    let shadow_blur = 8.0 + 28.0 * e;
+    let shadow_y = 3.0 + 11.0 * e;
+    let shadow_blur = 8.0 + 14.0 * e;
     let shadow_alpha = 0.40 + 0.08 * e;
-    let mut shadows = vec![gpui::BoxShadow {
+    let shadows = vec![gpui::BoxShadow {
         color: rgb_a(0x000000, shadow_alpha).into(),
         offset: gpui::point(px(0.), px(shadow_y)),
         blur_radius: px(shadow_blur),
         spread_radius: px(0.),
     }];
-    if e > 0.02 {
-        shadows.push(gpui::BoxShadow {
-            color: rgb_a(theme.accent, 0.90 * e).into(),
-            offset: gpui::point(px(0.), px(0.)),
-            blur_radius: px(0.),
-            spread_radius: px(1.0 * e),
-        });
-    }
     let opts = PopupOpts {
         skin: state.skin,
         live: true,
@@ -82,6 +74,9 @@ pub fn render_popup_card_drag_ghost(
         .top(px(f32::from(info.origin.y)))
         .w(px(f32::from(info.size.width).max(60.)))
         .rounded(px(9.0 * stage_scale))
+        .when(e > 0.02, |d| {
+            d.border_1().border_color(rgb_a(theme.accent, 0.90 * e))
+        })
         .shadow(shadows)
         .opacity(1.0 - 0.05 * e)
         .child(card)

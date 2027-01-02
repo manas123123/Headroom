@@ -55,23 +55,15 @@ pub fn render_provider_drag_ghost(
     let id = ProviderId(info.key);
     let e = info.elevation.clamp(0.0, 1.0);
     let border_col = lerp_rgb_rgba(t.stroke, t.accent, e);
-    let shadow_y = 3.0 + 17.0 * e;
-    let shadow_blur = 8.0 + 26.0 * e;
+    let shadow_y = 3.0 + 13.0 * e;
+    let shadow_blur = 8.0 + 14.0 * e;
     let shadow_alpha = 0.40 + 0.12 * e;
-    let mut shadows = vec![gpui::BoxShadow {
+    let shadows = vec![gpui::BoxShadow {
         color: rgb_a(0x000000, shadow_alpha).into(),
         offset: point(px(0.), px(shadow_y)),
         blur_radius: px(shadow_blur),
         spread_radius: px(0.),
     }];
-    if e > 0.02 {
-        shadows.push(gpui::BoxShadow {
-            color: rgb_a(t.accent >> 8, 0.90 * e).into(),
-            offset: point(px(0.), px(0.)),
-            blur_radius: px(0.),
-            spread_radius: px(1.0 * e),
-        });
-    }
     let noop = |_: Action, _: &mut gpui::Window, _: &mut gpui::App| {};
     let inner = render_enabled_card_inner(state, id, t, &ClosingFlags::default(), false, &noop);
     div()
@@ -120,10 +112,11 @@ pub(super) fn render_enabled_card(
 
     card = match placeholder {
         PlaceholderState::DraggingSlot => card
+            .shadow(Vec::new())
             .opacity(0.42)
             .border_color(rgb_a(t.accent >> 8, 0.42))
             .bg(rgb_a(t.accent >> 8, 0.035)),
-        PlaceholderState::SettlingHidden => card.opacity(0.0),
+        PlaceholderState::SettlingHidden => card.shadow(Vec::new()).opacity(0.0),
         PlaceholderState::None => card,
     };
 
