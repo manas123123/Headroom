@@ -95,6 +95,9 @@ impl TaskbarReadout {
 
 impl Render for TaskbarReadout {
     fn render(&mut self, _window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
+        if cx.global::<TrayState>().0.tray_only {
+            return gpui::div().into_any_element();
+        }
         let state = cx.global::<TrayState>().0.clone();
         let theme = state.active_theme();
         let events = cx.try_global::<TrayEvents>().map(|e| e.0.clone());
@@ -118,6 +121,7 @@ impl Render for TaskbarReadout {
                 }
             })
             .child(render_readout(&state, state.readout, false))
+            .into_any_element()
     }
 }
 

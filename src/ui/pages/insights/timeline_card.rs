@@ -9,11 +9,13 @@ use crate::{
         pages::insights::data::{InsightsData, SVG_H, SVG_W, TIMELINE_STEPS, TimelineSeries, format_ago},
     },
 };
+use std::{cell::RefCell, sync::Arc};
+
 use gpui::{AnyElement, FontWeight, div, prelude::*, px, relative, rgb};
 
 pub(super) fn render_timeline_card(
     state: &AppState,
-    data: &InsightsData,
+    data: &Arc<InsightsData>,
     t: ShellTokens,
     content_width: f32,
     on_action: &(impl Fn(Action, &mut gpui::Window, &mut gpui::App) + 'static + Clone),
@@ -55,7 +57,23 @@ pub(super) fn render_timeline_card(
         InsightsRange::All => vec!["Start", "1y ago", "6m ago", "2m ago", "Now"],
     };
 
-    let timeline_svg = build_sawtooth_svg(&data.series_list, data.alert_pct, t, SVG_W, SVG_H);
+    type SawtoothCacheEntry = ((usize, u8, bool), String);
+    thread_local! {
+        static SAWTOOTH_SVG_CACHE: RefCell<Option<SawtoothCacheEntry>> =
+            const { RefCell::new(None) };
+    }
+    let svg_key = (Arc::as_ptr(data) as usize, data.alert_pct, t.is_light());
+    let timeline_svg = SAWTOOTH_SVG_CACHE.with(|cache| {
+        let mut slot = cache.borrow_mut();
+        if let Some((prev_key, prev_svg)) = slot.as_ref()
+            && *prev_key == svg_key
+        {
+            return prev_svg.clone();
+        }
+        let built = build_sawtooth_svg(&data.series_list, data.alert_pct, t, SVG_W, SVG_H);
+        *slot = Some((svg_key, built.clone()));
+        built
+    });
     let chart_w = (content_width - 88.).clamp(280., 1240.);
     let chart_h = 192.0_f32;
     let mut plot = div()

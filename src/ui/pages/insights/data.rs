@@ -1,7 +1,67 @@
+use std::{cell::RefCell, sync::Arc};
+
 use crate::{
-    domain::{InsightsRange, ProviderId, Scenario},
+    domain::{InsightsRange, ProviderId, Scenario, ThemeId},
     state::AppState,
 };
+
+#[derive(PartialEq, Eq)]
+struct InsightsCacheKey {
+    active: Vec<ProviderId>,
+    ins_selected: Option<Vec<ProviderId>>,
+    ins_window: usize,
+    ins_range: InsightsRange,
+    alert_pct: u8,
+    history_cleared: bool,
+    scenario: Scenario,
+    quota_rems: Vec<(ProviderId, Option<u8>, bool)>,
+    theme_id: ThemeId,
+    custom_theme: (u32, u32, u32, u32, u32),
+}
+
+pub(super) fn cached_insights_data(state: &AppState) -> Arc<InsightsData> {
+    let active = state.active_providers();
+    let win = state.ins_window;
+    let alert_pct = if win == 0 {
+        state.alert_5h_pct
+    } else {
+        state.alert_wk_pct
+    };
+    let ct = &state.custom_theme;
+    let key = InsightsCacheKey {
+        active: active.to_vec(),
+        ins_selected: state.ins_selected.clone(),
+        ins_window: win,
+        ins_range: state.ins_range,
+        alert_pct,
+        history_cleared: state.history_cleared,
+        scenario: state.scenario,
+        quota_rems: active
+            .iter()
+            .map(|&id| {
+                let q = state.quota(id, win, false);
+                (id, q.remaining, q.unused)
+            })
+            .collect(),
+        theme_id: state.theme_id,
+        custom_theme: (ct.bg, ct.card, ct.accent, ct.text, ct.alert),
+    };
+    thread_local! {
+        static INS_CACHE: RefCell<Option<(InsightsCacheKey, Arc<InsightsData>)>> =
+            const { RefCell::new(None) };
+    }
+    INS_CACHE.with(|cache| {
+        let mut slot = cache.borrow_mut();
+        if let Some((prev_key, prev_data)) = slot.as_ref()
+            && *prev_key == key
+        {
+            return prev_data.clone();
+        }
+        let built = Arc::new(compute_insights_data(state));
+        *slot = Some((key, built.clone()));
+        built
+    })
+}
 
 pub(super) const TIMELINE_STEPS: usize = 28;
 pub(super) const SVG_W: f32 = 1000.0;

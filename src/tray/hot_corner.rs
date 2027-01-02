@@ -3,7 +3,7 @@ use std::{
     time::{Duration, Instant},
 };
 
-use async_channel::Sender;
+use async_channel::{Receiver, Sender};
 use gpui::{App, AsyncApp, Global};
 use windows_sys::Win32::{
     Foundation::{HWND, POINT},
@@ -14,12 +14,12 @@ use crate::domain::HotPosition;
 
 use super::{Event, TrayState, placement::corner_target, readout_window::ReadoutWindow};
 
-#[derive(Default)]
 pub(super) struct HotWatchShared {
     pub(super) hot: Option<(HotPosition, bool, u32)>,
     pub(super) tray_only: bool,
     pub(super) rw_hwnd: isize,
     pub(super) popup_hwnd: isize,
+    pub(super) wake_tx: Option<Sender<()>>,
 }
 
 #[derive(Clone)]
@@ -34,12 +34,22 @@ pub(super) fn sync_hot_watch(cx: &App) {
     let rw_hwnd = cx
         .try_global::<ReadoutWindow>()
         .map_or(0, |r| r.hwnd as isize);
-    if let Ok(mut guard) = shared.lock() {
-        guard.hot = s
+    let wake_tx = if let Ok(mut guard) = shared.lock() {
+        let next_hot = s
             .hot_enabled
             .then_some((s.hot_position, s.second_display, s.delay_ms));
+        let changed = guard.hot != next_hot
+            || guard.tray_only != s.tray_only
+            || guard.rw_hwnd != rw_hwnd;
+        guard.hot = next_hot;
         guard.tray_only = s.tray_only;
         guard.rw_hwnd = rw_hwnd;
+        if changed { guard.wake_tx.clone() } else { None }
+    } else {
+        None
+    };
+    if let Some(tx) = wake_tx {
+        let _ = tx.try_send(());
     }
 }
 
@@ -47,6 +57,7 @@ pub(super) async fn watch_hot_corner(
     cx: &mut AsyncApp,
     sender: Sender<Event>,
     shared: Arc<Mutex<HotWatchShared>>,
+    wake_rx: Receiver<()>,
 ) {
     let mut configuration = None;
     let mut target = None;
@@ -123,10 +134,17 @@ pub(super) async fn watch_hot_corner(
                 opened = false;
             }
         }
+        if next.is_none() && (tray_only || rw_hwnd.is_null()) {
+            while wake_rx.try_recv().is_ok() {}
+            if wake_rx.recv().await.is_err() {
+                return;
+            }
+            continue;
+        }
         let interval = if next.is_some() {
             if near_target { 40 } else { 150 }
         } else {
-            500
+            2000
         };
         cx.background_executor()
             .timer(Duration::from_millis(interval))

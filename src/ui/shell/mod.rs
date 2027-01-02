@@ -72,6 +72,10 @@ impl HeadroomApp {
 
 impl Render for HeadroomApp {
     fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
+        #[cfg(windows)]
+        if crate::tray::is_window_hidden_or_minimized(window) {
+            return div().into_any_element();
+        }
         let t = ShellTokens::for_polarity(self.state.shell);
         let entity = cx.entity();
         let on_action = move |act: Action, w: &mut Window, cx: &mut gpui::App| {
@@ -379,6 +383,6 @@ impl Render for HeadroomApp {
             root = root.child(handles);
         }
 
-        root
+        root.into_any_element()
     }
 }

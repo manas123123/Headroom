@@ -62,7 +62,7 @@ pub fn render_insights(
 
     let win = state.ins_window;
     let range = state.ins_range;
-    let data = data::compute_insights_data(state);
+    let data = data::cached_insights_data(state);
 
     let on_w0 = on_action.clone();
     let on_w1 = on_action.clone();

@@ -35,7 +35,7 @@ pub fn ring_gauge_el(
         if let Some(existing) = map.get(&key) {
             return existing.clone();
         }
-        if map.len() > 48 {
+        if map.len() > 96 {
             map.clear();
         }
         let r = 14.4_f32;
@@ -110,7 +110,7 @@ pub fn svg_icon(svg: String, width_px: f32, height_px: f32) -> AnyElement {
         }
         let fixed = swap_svg_rb(&svg);
         let built = Arc::new(Image::from_bytes(ImageFormat::Svg, fixed.into_bytes()));
-        if map.len() > 64 {
+        if map.len() > 128 {
             map.clear();
         }
         map.insert(svg, built.clone());

@@ -8,8 +8,8 @@ mod window_ops;
 
 pub use pacer::{install_frame_pacer, mark_drag_active_ms, mark_ui_active_ms};
 pub use window_ops::{
-    TopResizeEdge, begin_top_resize, begin_window_drag, enable_window_backdrop, open_external_url,
-    set_window_icon, toggle_maximize,
+    TopResizeEdge, begin_top_resize, begin_window_drag, enable_window_backdrop,
+    is_window_hidden_or_minimized, open_external_url, set_window_icon, toggle_maximize,
 };
 
 use std::{
@@ -91,13 +91,13 @@ pub fn open_full_window(page: Page, cx: &mut App) -> gpui::Result<()> {
             let synced = cx.global::<TrayState>().0.clone();
             view.state.ins_selected = synced.ins_selected;
             view.state.ins_window = synced.ins_window;
-            mark_ui_active_ms(220);
-            cx.notify();
             let hwnd = native_handle(window)?;
             unsafe {
                 ShowWindowAsync(hwnd, SW_RESTORE);
                 SetForegroundWindow(hwnd);
             }
+            mark_ui_active_ms(220);
+            cx.notify();
             Ok::<_, io::Error>(())
         })
     {
@@ -177,7 +177,14 @@ pub fn run(cx: &mut App) {
     }
     cx.set_global(TrayState(AppState::new()));
     cx.set_global(PopupAnim::default());
-    let watch_shared = Arc::new(Mutex::new(HotWatchShared::default()));
+    let (wake_tx, wake_rx) = async_channel::bounded::<()>(1);
+    let watch_shared = Arc::new(Mutex::new(HotWatchShared {
+        hot: None,
+        tray_only: false,
+        rw_hwnd: 0,
+        popup_hwnd: 0,
+        wake_tx: Some(wake_tx),
+    }));
     cx.set_global(HotWatchState(watch_shared.clone()));
     sync_hot_watch(cx);
     let (mut tray, events) = match Tray::new() {
@@ -191,7 +198,7 @@ pub fn run(cx: &mut App) {
     cx.set_global(TrayEvents(tray.callbacks.events.clone()));
     let hot_corner = cx.spawn({
         let sender = tray.callbacks.events.clone();
-        async move |cx| watch_hot_corner(cx, sender, watch_shared).await
+        async move |cx| watch_hot_corner(cx, sender, watch_shared, wake_rx).await
     });
     cx.spawn(async move |cx| {
         let _ = create_readout_window(cx);

@@ -118,6 +118,10 @@ pub fn begin_window_drag(window: &Window) {
     }
 }
 
+pub fn is_window_hidden_or_minimized(window: &Window) -> bool {
+    native_handle(window).is_ok_and(|h| unsafe { IsWindowVisible(h) == 0 || IsIconic(h) != 0 })
+}
+
 pub fn hide_popup(window: &Window) {
     if let Ok(hwnd) = native_handle(window) {
         unsafe { ShowWindowAsync(hwnd, SW_HIDE) };

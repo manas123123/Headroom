@@ -1,8 +1,9 @@
 use std::{
+    cell::RefCell,
     collections::HashMap,
     ptr::null,
     sync::{
-        Mutex, OnceLock,
+        OnceLock,
         atomic::{AtomicU64, Ordering},
     },
     time::Instant,
@@ -33,14 +34,13 @@ struct PacerEntry {
 static PACER_EPOCH: OnceLock<Instant> = OnceLock::new();
 static UI_ACTIVE_UNTIL_MS: AtomicU64 = AtomicU64::new(0);
 static DRAG_ACTIVE_UNTIL_MS: AtomicU64 = AtomicU64::new(0);
-static PACER_MAP: OnceLock<Mutex<HashMap<isize, PacerEntry>>> = OnceLock::new();
+
+thread_local! {
+    static PACER_MAP: RefCell<HashMap<isize, PacerEntry>> = RefCell::new(HashMap::new());
+}
 
 fn pacer_now_ms() -> u64 {
     PACER_EPOCH.get_or_init(Instant::now).elapsed().as_millis() as u64
-}
-
-fn pacer_map() -> &'static Mutex<HashMap<isize, PacerEntry>> {
-    PACER_MAP.get_or_init(|| Mutex::new(HashMap::new()))
 }
 
 pub fn mark_ui_active_ms(duration_ms: u64) {
@@ -65,9 +65,7 @@ pub fn install_frame_pacer(window: &Window) {
 
 pub(super) fn install_hwnd_frame_pacer(hwnd: HWND, is_readout: bool) {
     let key = hwnd as isize;
-    if let Ok(guard) = pacer_map().lock()
-        && guard.contains_key(&key)
-    {
+    if PACER_MAP.with(|m| m.borrow().contains_key(&key)) {
         return;
     }
     let prev = unsafe {
@@ -87,8 +85,8 @@ pub(super) fn install_hwnd_frame_pacer(hwnd: HWND, is_readout: bool) {
     } else {
         0
     };
-    if let Ok(mut guard) = pacer_map().lock() {
-        guard.insert(
+    PACER_MAP.with(|m| {
+        m.borrow_mut().insert(
             key,
             PacerEntry {
                 orig_proc,
@@ -103,7 +101,7 @@ pub(super) fn install_hwnd_frame_pacer(hwnd: HWND, is_readout: bool) {
                 is_readout,
             },
         );
-    }
+    });
 }
 
 unsafe extern "system" fn frame_pacer_proc(
@@ -121,7 +119,7 @@ unsafe extern "system" fn frame_pacer_proc(
     let now = pacer_now_ms();
 
     if msg == WM_NCDESTROY {
-        let removed = pacer_map().lock().ok().and_then(|mut m| m.remove(&key));
+        let removed = PACER_MAP.with(|m| m.borrow_mut().remove(&key));
         if let Some(entry) = removed
             && entry.orig_proc.is_some()
         {
@@ -135,13 +133,9 @@ unsafe extern "system" fn frame_pacer_proc(
         return unsafe { DefWindowProcW(hwnd, msg, wparam, lparam) };
     }
 
-    let (orig_proc, drop_paint, drop_msg) = {
-        let Ok(mut guard) = pacer_map().lock() else {
-            return unsafe { DefWindowProcW(hwnd, msg, wparam, lparam) };
-        };
-        let Some(entry) = guard.get_mut(&key) else {
-            return unsafe { DefWindowProcW(hwnd, msg, wparam, lparam) };
-        };
+    let Some((orig_proc, drop_paint, drop_msg)) = PACER_MAP.with(|m| {
+        let mut guard = m.borrow_mut();
+        let entry = guard.get_mut(&key)?;
         let orig = entry.orig_proc;
         let mut drop_paint = false;
         let mut drop_msg = false;
@@ -216,7 +210,7 @@ unsafe extern "system" fn frame_pacer_proc(
                 entry.active_until_ms = entry.active_until_ms.max(now.saturating_add(220));
             }
             WM_PAINT => {
-                if unsafe { IsWindowVisible(hwnd) } == 0 {
+                if unsafe { IsWindowVisible(hwnd) == 0 || IsIconic(hwnd) != 0 } {
                     drop_paint = true;
                 } else {
                     let global_active = UI_ACTIVE_UNTIL_MS.load(Ordering::Relaxed);
@@ -238,7 +232,7 @@ unsafe extern "system" fn frame_pacer_proc(
                         } else if entry.is_readout {
                             5000
                         } else {
-                            2000
+                            4000
                         };
                         if now.saturating_sub(entry.last_paint_ms) < min_gap_ms {
                             drop_paint = true;
@@ -250,7 +244,9 @@ unsafe extern "system" fn frame_pacer_proc(
             }
             _ => {}
         }
-        (orig, drop_paint, drop_msg)
+        Some((orig, drop_paint, drop_msg))
+    }) else {
+        return unsafe { DefWindowProcW(hwnd, msg, wparam, lparam) };
     };
 
     if drop_msg {
