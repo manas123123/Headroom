@@ -1,6 +1,7 @@
 use crate::{
     domain::{
-        AlertDnd, AlertOverride, AppModal, CONNECTED_DISPLAYS, ConnectionState, HotPosition, Page,
+        AlertDnd, AlertOverride, AlertResetScope, AppModal, CONNECTED_DISPLAYS, ConnectionState,
+        HotPosition, Page,
         PopupMode, ProviderFilter, Scenario, SkinId, ThemeId, UpdateState,
     },
     providers::registry,
@@ -393,6 +394,8 @@ pub fn reduce(state: &mut AppState, action: Action) -> SideEffect {
                         pct_5h: state.alert_5h_pct,
                         enabled_wk: state.alert_wk_on,
                         pct_wk: state.alert_wk_pct,
+                        reset_on: state.alert_reset,
+                        reset_scope: state.alert_reset_scope,
                         muted: false,
                     });
                 }
@@ -450,7 +453,22 @@ pub fn reduce(state: &mut AppState, action: Action) -> SideEffect {
             }
         }
         Action::SetAlertDnd(d) => state.alert_dnd = d,
-        Action::ToggleAlertReset => state.alert_reset = !state.alert_reset,
+        Action::ToggleAlertReset => match state.alert_target {
+            None => state.alert_reset = !state.alert_reset,
+            Some(id) => {
+                if let Some(Some(ov)) = state.alert_overrides.get_mut(id.0) {
+                    ov.reset_on = !ov.reset_on;
+                }
+            }
+        },
+        Action::SetAlertResetScope(scope) => match state.alert_target {
+            None => state.alert_reset_scope = scope,
+            Some(id) => {
+                if let Some(Some(ov)) = state.alert_overrides.get_mut(id.0) {
+                    ov.reset_scope = scope;
+                }
+            }
+        },
         Action::SetTrayOnly(v) => {
             state.tray_only = v;
             return SideEffect::SyncTrayState;
@@ -542,6 +560,7 @@ pub fn reduce(state: &mut AppState, action: Action) -> SideEffect {
             state.alert_wk_pct = 40;
             state.alert_overrides = [None; registry::PROVIDER_COUNT];
             state.alert_reset = true;
+            state.alert_reset_scope = AlertResetScope::Both;
             state.alert_dnd = AlertDnd::Off;
             state.refresh_sec = 120;
             state.retention_days = 30;

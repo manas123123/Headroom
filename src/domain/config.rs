@@ -454,11 +454,32 @@ impl AlertDnd {
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum AlertResetScope {
+    FiveHour,
+    Weekly,
+    Both,
+}
+
+impl AlertResetScope {
+    pub const ALL: [Self; 3] = [Self::FiveHour, Self::Weekly, Self::Both];
+
+    pub fn label(self) -> &'static str {
+        match self {
+            Self::FiveHour => "5h",
+            Self::Weekly => "Weekly",
+            Self::Both => "Both",
+        }
+    }
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct AlertOverride {
     pub enabled_5h: bool,
     pub pct_5h: u8,
     pub enabled_wk: bool,
     pub pct_wk: u8,
+    pub reset_on: bool,
+    pub reset_scope: AlertResetScope,
     pub muted: bool,
 }
 

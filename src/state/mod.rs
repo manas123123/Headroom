@@ -7,7 +7,8 @@ pub use reducer::*;
 use crate::{
     design::popup_theme,
     domain::{
-        AlertDnd, AlertOverride, AlertScope, AppModal, ConnectionState, HeatmapMode, HotPosition,
+        AlertDnd, AlertOverride, AlertResetScope, AlertScope, AppModal, ConnectionState,
+        HeatmapMode, HotPosition,
         InsightsCardId, InsightsRange, Page, PopupMode, PopupTheme, ProviderFilter, ProviderId,
         QuotaWindow, ReadoutId, Scenario, ShellPolarity, SkinFilter, SkinId, StudioTab,
         ThemeFilter, ThemeId, UpdateState,
@@ -80,6 +81,7 @@ pub struct AppState {
     pub alert_threshold: u8,
     pub alert_scope: AlertScope,
     pub alert_reset: bool,
+    pub alert_reset_scope: AlertResetScope,
     pub alert_dnd: AlertDnd,
     pub alert_target: Option<ProviderId>,
     pub alert_5h_on: bool,
@@ -182,6 +184,7 @@ impl AppState {
             alert_threshold: 20,
             alert_scope: AlertScope::Both,
             alert_reset: true,
+            alert_reset_scope: AlertResetScope::Both,
             alert_dnd: AlertDnd::Off,
             alert_target: None,
             alert_5h_on: true,

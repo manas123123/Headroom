@@ -249,6 +249,7 @@ impl HeadroomApp {
                     | Action::ToggleHotCorner
                     | Action::ToggleAlert
                     | Action::ToggleAlertReset
+                    | Action::SetAlertResetScope(_)
                     | Action::ToggleAlert5h
                     | Action::ToggleAlertWk
                     | Action::ToggleAlertOverride(_)
@@ -347,7 +348,7 @@ impl HeadroomApp {
             SideEffect::CopySettingsJson => {
                 let s = &self.state;
                 let json = format!(
-                    "{{\n  \"theme\": \"{:?}\",\n  \"skin\": \"{:?}\",\n  \"readout\": \"{:?}\",\n  \"popup_scale\": {},\n  \"hotkey\": \"{}\",\n  \"refresh_sec\": {},\n  \"retention_days\": {},\n  \"record_history\": {},\n  \"debug_log\": {},\n  \"alert_enabled\": {},\n  \"alert_5h_on\": {},\n  \"alert_5h_pct\": {},\n  \"alert_wk_on\": {},\n  \"alert_wk_pct\": {},\n  \"alert_reset\": {},\n  \"alert_dnd\": \"{:?}\"\n}}",
+                    "{{\n  \"theme\": \"{:?}\",\n  \"skin\": \"{:?}\",\n  \"readout\": \"{:?}\",\n  \"popup_scale\": {},\n  \"hotkey\": \"{}\",\n  \"refresh_sec\": {},\n  \"retention_days\": {},\n  \"record_history\": {},\n  \"debug_log\": {},\n  \"alert_enabled\": {},\n  \"alert_5h_on\": {},\n  \"alert_5h_pct\": {},\n  \"alert_wk_on\": {},\n  \"alert_wk_pct\": {},\n  \"alert_reset\": {},\n  \"alert_reset_scope\": \"{:?}\",\n  \"alert_dnd\": \"{:?}\"\n}}",
                     s.theme_id,
                     s.skin,
                     s.readout,
@@ -363,6 +364,7 @@ impl HeadroomApp {
                     s.alert_wk_on,
                     s.alert_wk_pct,
                     s.alert_reset,
+                    s.alert_reset_scope,
                     s.alert_dnd,
                 );
                 cx.write_to_clipboard(ClipboardItem::new_string(json));

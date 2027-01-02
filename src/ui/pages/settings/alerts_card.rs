@@ -1,6 +1,6 @@
 use crate::{
     design::{ShellTokens, c, rgb_a},
-    domain::AlertDnd,
+    domain::{AlertDnd, AlertResetScope},
     providers::registry,
     state::{Action, AppState},
     ui::{
@@ -60,6 +60,8 @@ pub(super) fn render_alerts_card(
     let rule_5h_pct = ov.map_or(state.alert_5h_pct, |o| o.pct_5h);
     let rule_wk_on = ov.map_or(state.alert_wk_on, |o| o.enabled_wk);
     let rule_wk_pct = ov.map_or(state.alert_wk_pct, |o| o.pct_wk);
+    let rule_reset_on = ov.map_or(state.alert_reset, |o| o.reset_on);
+    let rule_reset_scope = ov.map_or(state.alert_reset_scope, |o| o.reset_scope);
     let locked = (!is_all && !is_custom) || is_muted;
 
     let mut pills = div()
@@ -245,6 +247,50 @@ pub(super) fn render_alerts_card(
         );
     }
 
+    let mut reset_scope_bar = div()
+        .flex()
+        .gap(px(4.))
+        .p(px(3.))
+        .rounded(px(8.))
+        .bg(c(t.card_solid))
+        .border_1()
+        .border_color(c(t.stroke))
+        .when(!rule_reset_on || locked, |d| d.opacity(0.45));
+    for scope in AlertResetScope::ALL {
+        let act = rule_reset_scope == scope;
+        let cb = on_action.clone();
+        reset_scope_bar = reset_scope_bar.child(
+            div()
+                .id(gpui::ElementId::Name(
+                    format!("rst-scope-{}", scope.label()).into(),
+                ))
+                .flex_1()
+                .py(px(5.))
+                .rounded(px(6.))
+                .flex()
+                .items_center()
+                .justify_center()
+                .text_size(px(11.5))
+                .font_weight(if act {
+                    FontWeight::SEMIBOLD
+                } else {
+                    FontWeight::MEDIUM
+                })
+                .when(!locked && rule_reset_on, |d| d.cursor_pointer())
+                .when(act, |d| d.bg(c(t.card_hover)).text_color(c(t.text)))
+                .when(!act, |d| {
+                    d.text_color(c(t.text_2))
+                        .when(!locked && rule_reset_on, |d| {
+                            d.hover(move |s| s.text_color(c(t.text)))
+                        })
+                })
+                .when(!locked && rule_reset_on, |d| {
+                    d.on_click(move |_, w, cx| cb(Action::SetAlertResetScope(scope), w, cx))
+                })
+                .child(scope.label()),
+        );
+    }
+
     body = body
         .child(alert_window_row(
             "5h",
@@ -271,21 +317,52 @@ pub(super) fn render_alerts_card(
         .child(
             div()
                 .flex()
-                .items_center()
-                .justify_between()
+                .flex_col()
+                .gap(px(8.))
                 .pt(px(12.))
                 .border_t_1()
                 .border_color(c(t.stroke))
+                .when(locked, |d| d.opacity(0.45))
                 .child(
                     div()
-                        .text_size(px(12.5))
-                        .text_color(c(t.text_2))
-                        .child("Notify on 100% reset"),
+                        .flex()
+                        .items_center()
+                        .justify_between()
+                        .gap(px(10.))
+                        .child(
+                            div()
+                                .flex()
+                                .flex_col()
+                                .gap(px(2.))
+                                .child(
+                                    div()
+                                        .text_size(px(12.5))
+                                        .font_weight(FontWeight::MEDIUM)
+                                        .text_color(c(t.text))
+                                        .child("Usage limit reset"),
+                                )
+                                .child(
+                                    div()
+                                        .text_size(px(11.))
+                                        .text_color(c(t.text_3))
+                                        .child("Notify when a window refills to 100%"),
+                                ),
+                        )
+                        .child(
+                            toggle_switch(
+                                "set-alert-reset",
+                                rule_reset_on,
+                                state.reduced_motion,
+                                t,
+                            )
+                            .when(!locked, |d| {
+                                d.on_click(move |_, w, cx| {
+                                    on_rst_tog(Action::ToggleAlertReset, w, cx)
+                                })
+                            }),
+                        ),
                 )
-                .child(
-                    toggle_switch("set-alert-reset", state.alert_reset, state.reduced_motion, t)
-                        .on_click(move |_, w, cx| on_rst_tog(Action::ToggleAlertReset, w, cx)),
-                ),
+                .child(reset_scope_bar),
         )
         .child(
             div()
