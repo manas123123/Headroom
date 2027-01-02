@@ -210,7 +210,11 @@ fn render_enabled_card_inner(
                                 .flex()
                                 .items_center()
                                 .gap(px(8.))
-                                .child(div().text_color(c(t.text_3)).child(q.reset.unwrap_or("—")))
+                                .child(
+                                    div()
+                                        .text_color(c(t.text_3))
+                                        .child(q.fmt_reset(state.show_clock)),
+                                )
                                 .child(
                                     div()
                                         .font_weight(FontWeight::SEMIBOLD)

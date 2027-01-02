@@ -118,6 +118,15 @@ impl QuotaWindow {
         match if show_clock { self.clock } else { self.reset } {
             Some(s) if show_clock => format!("at {s}"),
             Some(s) => format!("in {s}"),
+            None if self.reset_at.is_some() => {
+                let target = self.reset_at.unwrap_or(0);
+                let now = std::time::SystemTime::now()
+                    .duration_since(std::time::UNIX_EPOCH)
+                    .map(|d| d.as_secs() as i64)
+                    .unwrap_or(0);
+                let diff = target.saturating_sub(now);
+                format!("in {}", fmt_countdown_secs(diff))
+            }
             None if self.remaining.is_none() => "Unavailable".to_string(),
             None => String::new(),
         }
