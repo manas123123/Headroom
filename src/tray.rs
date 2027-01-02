@@ -915,7 +915,9 @@ fn create_readout_window(cx: &mut AsyncApp) -> Result<(), Box<dyn Error>> {
                     origin: point(px(0.), px(0.)),
                     size: size(px(w), px(h)),
                 })),
-                window_background: gpui::WindowBackgroundAppearance::Transparent,
+                // Use Opaque (ACCENT_DISABLED) so Windows 11 does not paint a faint dark
+                // ACCENT_ENABLE_TRANSPARENTGRADIENT box behind DirectComposition's per-pixel alpha.
+                window_background: gpui::WindowBackgroundAppearance::Opaque,
                 titlebar: None,
                 show: false,
                 focus: false,
@@ -1483,7 +1485,9 @@ fn create_popup(cx: &mut AsyncApp) -> Result<HWND, Box<dyn Error>> {
                     origin: point(px(0.), px(0.)),
                     size: size(px(SkinId::Inline.width()), px(POPUP_HEIGHT)),
                 })),
-                window_background: gpui::WindowBackgroundAppearance::Transparent,
+                // Use Opaque (ACCENT_DISABLED) so Windows 11 does not paint a faint dark
+                // ACCENT_ENABLE_TRANSPARENTGRADIENT box behind DirectComposition's per-pixel alpha.
+                window_background: gpui::WindowBackgroundAppearance::Opaque,
                 titlebar: None,
                 show: false,
                 focus: false,
